@@ -1,0 +1,5 @@
+# v_totem (model.mjs üretir)
+mermer__0 = box(2.5,1,0.35,at=(0,0,0.175))
+koyu__1 = box(2.2,0.36,6.55,at=(0,0,3.625)) | bevel(vertical,0.06,1)
+ic_serit__2 = box(0.03,0.24,6.45,at=(-1.115,0,3.625))
+ic_serit__3 = box(0.03,0.24,6.45,at=(1.115,0,3.625))

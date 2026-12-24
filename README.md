@@ -1,0 +1,25 @@
+# Batman'da Koş
+
+Batman'ın sokaklarında geçen, tarayıcıda oynanan koşu oyunu: Elma Sokağı → Alo Tevşo Çarşısı → Gülistan Caddesi → Atatürk Bulvarı → fıskiyeli dörtyol → Turgut Özal Bulvarı (akşam) → İstiklal Parkı ve Batman Çayı → Kıra Dağı → Malabadi → Hasankeyf. Kararlar ve plan: [YENI-OYUN-PLANI.md](YENI-OYUN-PLANI.md)
+
+## Çalıştırma
+
+`OYUNU-AC.bat` dosyasına çift tıkla. (İlk kurulumda bir kez `npm install` gerekir.)
+
+| Hareket | Klavye | Telefon |
+|---|---|---|
+| Koşan seç (başlama ekranı) | ← → | Yüze dokun |
+| Şerit değiştir | ← → / A D | Yana kaydır |
+| Zıpla (bulvarlarda araçların üstüne de) | ↑ / W / Boşluk | Yukarı kaydır |
+| Eğil | ↓ / S | Aşağı kaydır |
+| Duraklat | Esc / P | Sağ üstteki düğme |
+
+## Klasörler
+
+| Yer | Ne |
+|---|---|
+| `yetistir/src` | Oyunun kodu: kurallar `sim.ts`, görüntü `view.ts`, ekranlar `main.ts`, koşanlar `kosanlar.ts`, koşu hareketi `kosu.ts`, tabela ve reklamlar `afis.ts`, bulvarlar `ata.ts` ve `bulvar.ts`, araç yazıları ve yol panoları `yol.ts`, dörtyol `dortyol.ts`, şehir dışı `gezi.ts` ve `geziesya.ts` |
+| `yetistir/public` | Oyunun yüklediği modeller ve dokular |
+| `yetistir/test` | Zorluk ölçümü (`npm run denge`) ve otomatik oyuncu |
+| `assets_src/gulistan` | Modellerin kaynağı: `model.mjs` (Sculta), `insan.py` (kalabalık), `kosan.py` ve `kbak.sh` (oynanan beş karakter), `pisir.py` (gölge pişirme), `paketle.sh` (oyuna koyma) |
+| `referans` | Sokak fotoğrafları; yalnız bakmak için, oyuna girmez |

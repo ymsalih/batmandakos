@@ -1,0 +1,5 @@
+# a_cop (model.mjs üretir)
+boya_yesil__0 = cyl(0.2,0.55,14,axis=z,at=(0,0,0.62))
+koyu__1 = cyl(0.215,0.05,14,axis=z,at=(0,0,0.9))
+demir_siyah__2 = box(0.06,0.06,1.05,at=(-0.24,0,0.525))
+demir_siyah__3 = box(0.06,0.06,1.05,at=(0.24,0,0.525))

@@ -1,0 +1,20 @@
+{
+  "name": "batmanda-kos",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite yetistir --host --port 5173 --strictPort",
+    "build": "tsc -p yetistir && vite build yetistir",
+    "denge": "node yetistir/test/denge.ts"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

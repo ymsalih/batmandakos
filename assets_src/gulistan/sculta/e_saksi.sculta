@@ -1,0 +1,3 @@
+# e_saksi (model.mjs üretir)
+tas_kaplama__0 = box(2.0,0.7,0.6) | bevel(vertical,0.06,1) | move(0,0,0.3)
+toprak__1 = box(1.8,0.54,0.04,at=(0,0,0.6))

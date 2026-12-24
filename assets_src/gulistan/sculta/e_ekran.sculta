@@ -1,0 +1,5 @@
+# e_ekran (model.mjs üretir)
+galvaniz__0 = box(0.28,0.28,4.4,at=(-1.3,0,2.2))
+galvaniz__1 = box(0.28,0.28,4.4,at=(1.3,0,2.2))
+koyu__2 = box(5.5,0.58,3.1,at=(0,0.01,5.75)) | bevel(sharp,0.12,2)
+galvaniz__3 = box(5.7,0.45,3.3,at=(0,0.175,5.75)) | bevel(sharp,0.15,2)
