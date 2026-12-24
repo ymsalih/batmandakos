@@ -3,6 +3,7 @@
  * Yolun enine ölçüleri Turgut Özal ile aynıdır (bulvar.ts YOL).
  */
 import * as THREE from 'three';
+import { tuvalDoku } from './hazir.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { yolZemini } from './bulvar.ts';
 import type { Tabela, Tur } from './afis.ts';
@@ -36,15 +37,12 @@ export const TABELA: Record<Tur, [Tabela, Tabela]> = {
   manav: [{ ad: 'BAĞ BAHÇE MANAV', alt: 'KÖYDEN GÜNLÜK', bg: '#2f6a34', fg: '#fff6da' }, { ad: 'BU TABELA SENİN OLSUN', bg: '#12324a', fg: '#ffc93c' }],
 };
 
-function doku(w: number, h: number, ciz: (c: C) => void, aniso = 4): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  [cv.width, cv.height] = [w, h];
-  const c = cv.getContext('2d')!;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  ciz(c);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
+function doku(ad: string, w: number, h: number, ciz: (c: C) => void, aniso = 4): THREE.CanvasTexture {
+  const t = tuvalDoku(ad, w, h, (c) => {
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    ciz(c);
+  });
   t.anisotropy = aniso;
   return t;
 }
@@ -63,7 +61,7 @@ export const zemin = (aniso: number): THREE.CanvasTexture => yolZemini(aniso, tr
 // ------------------------------------------------------------------ Ağaçlar ve çiçekler
 /** 1024×512: solda çam dalı, ortada palmiye yaprağı, sağda yukarıdan aşağı dört sıra çiçek */
 function yaprakDokusu(): THREE.CanvasTexture {
-  return doku(1024, 512, (c) => {
+  return doku('yaprak', 1024, 512, (c) => {
     const R = rasgele(5);
     c.lineCap = 'round';
     // Saydam yerlerin rengi de yeşil olsun ki kenarlar beyazlamasın
@@ -229,7 +227,7 @@ export function bitkiler(): Bitki {
 // ------------------------------------------------------------------ Yan duvar resimleri
 /** İki kare resim: ayçiçekleri; kiralık reklam duvarı */
 export const duvarResmi = (aniso: number): THREE.CanvasTexture =>
-  doku(2048, 1024, (c) => {
+  doku('duvar_ata', 2048, 1024, (c) => {
     const R = rasgele(9);
     const g = c.createLinearGradient(0, 0, 0, 1024);
     ['#9cc4d4', '#c4dadb', '#dfe4d2'].forEach((q, i) => g.addColorStop(i / 2, q));
@@ -319,7 +317,7 @@ export const babaGeo = (): G => {
 };
 /** Kuryenin arkasındaki kutu; yüzü oyunun kendi uydurma markası */
 export const kuryeKutu = bir((): THREE.Mesh => {
-  const map = doku(128, 128, (c) => {
+  const map = doku('', 128, 128, (c) => {
     c.fillStyle = '#c8451c';
     c.fillRect(0, 0, 128, 128);
     c.fillStyle = '#fff3dc';

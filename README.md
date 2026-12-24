@@ -31,4 +31,8 @@ Batman'ın sokaklarında geçen, tarayıcıda oynanan koşu oyunu: Elma Sokağı
 - Gölge hesabına yalnız ilk 46 metredekiler girer. Telefonda gölge iki karede bir yenilenir.
 - Toplananların uzaktaki kopyaları sade modeldir.
 - Bütün dokular, engeller ve yol parçaları menüdeyken hazırlanır; koşarken yükleme yapılmaz. Yeni engel eklenirse `view.ts` içindeki `SEHIR_ENGEL` listesine de yazılır.
-- Kare hızı 45'in altında kalırsa oyun çözünürlüğü ve gölgeyi kendi düşürür, ayarı hatırlar.
+- Telefon, tabela, yol ve gök resimlerini kendisi çizmez; hazır `public/m/t` resimlerini ve `gok.webp` göğünü yükler. `afis`, `ata`, `bulvar`, `dortyol`, `esya`, `gezi`, `geziesya`, `kulliye` ya da `yol` dosyası, koşanlar ya da Elma Sokağı'nın görünüşü değişince `npm run doku` çalıştırılır. Unutulursa derleme uyarı verir; telefon resimleri kendisi çizer, oyun bozulmaz ama geç açılır.
+- Telefonda başlama ekranı hemen gelir; oyun arkada yüklenirken koşan seçilir. BAŞLA'ya erken basılırsa hazır olunca kendiliğinden başlar.
+- Telefon ilk açılışta gücünü ölçer, çözünürlük ve gölge ayarını seçip hatırlar (`view.ts` içindeki `KALITE`). Koşarken kare hızı 45'in altında kalırsa bir basamak iner; hızlanma olmazsa geri çıkar.
+- `localhost:5173/?hazir` adresi telefon biçiminde açılan geliştirme sayfasında hazır resimleri kullanır (deneme için).
+- `vercel.json` model ve resimleri telefonda saklatır; ikinci açılışta yeniden inmezler. Dosya değişince adresindeki sürüm de değişir.

@@ -4,6 +4,7 @@
  * Yerel ölçü: x yolun enine (sol eksi), q yerin başından ileri; metre. Dünyada z = -(yerin başı + q).
  */
 import * as THREE from 'three';
+import { tuvalDoku, yerMat } from './hazir.ts';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GEZI, SOKAKLAR, mulberry32 } from './sim.ts';
 
@@ -220,12 +221,8 @@ function kayalikKur(sira: number, y: number): G | null {
 }
 
 // ------------------------------------------------------------------ Dokular
-function doku(w: number, h: number, aniso: number, ciz: (c: CanvasRenderingContext2D, R: () => number) => void): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  [cv.width, cv.height] = [w, h];
-  ciz(cv.getContext('2d')!, mulberry32(w + h));
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
+function doku(ad: string, w: number, h: number, aniso: number, ciz: (c: CanvasRenderingContext2D, R: () => number) => void): THREE.CanvasTexture {
+  const t = tuvalDoku(ad, w, h, (c) => ciz(c, mulberry32(w + h)));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = aniso;
   return t;
@@ -235,7 +232,7 @@ const sar = (W: number, H: number, x: number, y: number, r: number, f: (x: numbe
   for (const a of x < r ? [0, W] : x > W - r ? [0, -W] : [0]) for (const b of y < r ? [0, H] : y > H - r ? [0, -H] : [0]) f(x + a, y + b);
 };
 const otDokusu = (aniso: number) =>
-  doku(512, 512, aniso, (c, R) => {
+  doku('ot', 512, 512, aniso, (c, R) => {
     c.fillStyle = '#d9d6cc';
     c.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 160; i++) {
@@ -261,7 +258,7 @@ const otDokusu = (aniso: number) =>
   });
 /** Kaya yüzü: 34 m; yatay katmanlar, dikey çatlaklar, oyma mağara ağızları */
 const kayaDokusu = (aniso: number) =>
-  doku(1024, 1024, aniso, (c, R) => {
+  doku('kaya', 1024, 1024, aniso, (c, R) => {
     c.fillStyle = '#cdb48c';
     c.fillRect(0, 0, 1024, 1024);
     for (let y = 0; y < 1024; ) {
@@ -325,7 +322,7 @@ function yolDokusu(id: Yer, aniso: number): THREE.CanvasTexture {
   const W = 1024;
   const K = W / (b - a);
   const H = 1024;
-  return doku(W, H, aniso, (c, R) => {
+  return doku(`yol_${id}`, W, H, aniso, (c, R) => {
     if (id === 'istiklal') {
       // Gri kilit parke, çay kenarında ve enine kuşaklarda kiremit rengi
       const [tx, ty] = [K * 0.24, H / 66];
@@ -366,7 +363,7 @@ function yolDokusu(id: Yer, aniso: number): THREE.CanvasTexture {
 }
 /** Anıt taşlarının yakın dokusu: 4 m; pişmiş dokuyla çarpılır */
 const tasDokusu = (aniso: number) =>
-  doku(512, 512, aniso, (c, R) => {
+  doku('tas', 512, 512, aniso, (c, R) => {
     levhaTas(c, R, 512, 512, 512 / 10, [50, 110], [226, 224, 218], 40, 'rgba(110,96,76,.55)');
     for (let i = 0; i < 6000; i++) {
       c.fillStyle = R() < 0.5 ? 'rgba(80,66,48,.13)' : 'rgba(255,255,250,.16)';
@@ -377,7 +374,7 @@ const tasDokusu = (aniso: number) =>
 /** Kahverengi turizm levhaları ve park takı: beş satır yazı */
 const LEVHA = ['İSTİKLAL PARKI', 'KIRA DAĞI', 'MALABADİ KÖPRÜSÜ', 'HASANKEYF', 'BATMAN ÇAYI'];
 const levhaDokusu = (aniso: number) =>
-  doku(1024, 1024, aniso, (c) => {
+  doku('levha', 1024, 1024, aniso, (c) => {
     LEVHA.forEach((t, i) => {
       const y = i * 204;
       c.fillStyle = i === 4 ? '#1f4f9c' : i ? '#6b3f22' : '#2d5a3f';
@@ -400,7 +397,7 @@ const levhaYuz = (i: number, w: number, h: number) => {
 };
 
 const bayrakDokusu = () =>
-  doku(384, 256, 4, (c) => {
+  doku('', 384, 256, 4, (c) => {
     c.fillStyle = '#c8141d';
     c.fillRect(0, 0, 384, 256);
     const daire = (x: number, r: number, h: string) => {
@@ -422,7 +419,7 @@ const bayrakDokusu = () =>
 
 /** Ot öbeği ve gelincik kartları (yan yana iki göz) */
 const otKartDokusu = (aniso: number) => {
-  const t = doku(512, 256, aniso, (c, R) => {
+  const t = doku('ot_kart', 512, 256, aniso, (c, R) => {
     for (const k of [0, 1])
       for (let i = 0; i < 120; i++) {
         const x = 128 + (R() + R() + R() - 1.5) * 118;
@@ -470,7 +467,7 @@ function ufukDokusu(id: Yer): THREE.CanvasTexture {
     malabadi: [['#a2aaa8', 84, 50, 6], ['#ab9870', 60, 34, 9]],
     hasankeyf: [['#a09c92', 120, 66, 5], ['#a68c62', 84, 40, 8]],
   };
-  const t = doku(2048, 256, 1, (c) => {
+  const t = doku(`ufuk_${id}`, 2048, 256, 1, (c) => {
     KAT[id].forEach(([r, tb, oy, f], j) => {
       const Y = (x: number) => {
         // Uçlar birleşsin: gürültü çember üstünde okunur
@@ -544,7 +541,7 @@ export interface GeziMat {
   toprak: THREE.MeshLambertMaterial;
   su: THREE.MeshStandardMaterial;
   kaya: THREE.MeshLambertMaterial;
-  yol: Record<Yer, THREE.MeshStandardMaterial>;
+  yol: Record<Yer, THREE.Material>;
   levha: THREE.MeshLambertMaterial;
   ot: THREE.MeshLambertMaterial;
   duz: THREE.Material;
@@ -559,7 +556,7 @@ export function malzemeler(aniso: number, duz: THREE.Material, suN: THREE.Textur
   dalga.repeat.set(1, 1);
   dalga.needsUpdate = true;
   const yol = {} as GeziMat['yol'];
-  for (const id of GEZI as Yer[]) yol[id] = new THREE.MeshStandardMaterial({ map: yolDokusu(id, aniso), color: { istiklal: 0xb4b0aa, kira: 0xc2bcb2, malabadi: 0xbab5ab, hasankeyf: 0xc4beb2 }[id], roughness: 0.9, envMapIntensity: 0.3 });
+  for (const id of GEZI as Yer[]) yol[id] = yerMat({ map: yolDokusu(id, aniso), color: { istiklal: 0xb4b0aa, kira: 0xc2bcb2, malabadi: 0xbab5ab, hasankeyf: 0xc4beb2 }[id], roughness: 0.9, envMapIntensity: 0.3 });
   return {
     toprak: new THREE.MeshLambertMaterial({ map: otDokusu(aniso), vertexColors: true }),
     su: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, normalMap: dalga, normalScale: new THREE.Vector2(0.2, 0.2), envMapIntensity: 0.85 }),

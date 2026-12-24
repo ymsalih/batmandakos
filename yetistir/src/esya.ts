@@ -36,6 +36,18 @@ function tuval(w: number, h: number, ciz: (c: CanvasRenderingContext2D) => void)
 
 export const renkli = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, envMapIntensity: 0.6 });
 
+/** Yumuşak kenarlı koyu leke: gölgesiz ayarda nesnelerin altına konur */
+export const golgeMat = bir(() => new THREE.MeshBasicMaterial({
+  map: tuval(64, 64, (c) => {
+    const g = c.createRadialGradient(32, 32, 4, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,.5)');
+    g.addColorStop(0.55, 'rgba(0,0,0,.28)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
+}));
+
 /** Açmış gül: üç kat taç yaprağı, çanak, sap ve iki yaprak. Merkezi çiçeğin ortası */
 export function gulGeo(): G {
   const l: G[] = [];
@@ -389,7 +401,7 @@ const balonGeo = bir(() => {
   }
   return kat(l);
 });
-const parlakMat = bir(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, envMapIntensity: 1.1 }));
+export const parlakMat = bir(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, envMapIntensity: 1.1 }));
 export const balonlar = (): THREE.Mesh => ag(balonGeo(), parlakMat());
 
 const simitGeo = bir(() => {

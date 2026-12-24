@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite yetistir --host --port 5173 --strictPort",
     "build": "tsc -p yetistir && vite build yetistir",
+    "doku": "node assets_src/gulistan/doku.mjs",
     "denge": "node yetistir/test/denge.ts"
   },
   "dependencies": {

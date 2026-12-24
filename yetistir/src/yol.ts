@@ -38,7 +38,7 @@ const T = {
   otobus: px(0, 768, 512, 256), dolmus: px(512, 768, 512, 256),
 };
 export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
-  doku(1024, 1024, (c) => {
+  doku('tasit', 1024, 1024, (c) => {
     c.clearRect(0, 0, 1024, 1024);
     const yaz = (t: string, x: number, y: number, en: number, boy: number, renk: string, yazi = SANS, kalin = 800) => {
       c.font = `${kalin} ${boy}px ${yazi}`;
@@ -133,7 +133,7 @@ const R = {
 };
 /** Adlar uydurmadır; işletme gelince yalnız burası değişir */
 export const reklamYol = (aniso: number): THREE.CanvasTexture =>
-  doku(2048, 1024, (c) => {
+  doku('reklam_yol', 2048, 1024, (c) => {
     const goz = (uv: UV, z0: string, z1: string, l: [string, number, number, number, string, string?][]) => {
       const [x, y, w, h] = [uv[0] * 2048, (1 - uv[3]) * 1024, (uv[2] - uv[0]) * 2048, (uv[3] - uv[1]) * 1024];
       const g = c.createLinearGradient(0, y, 0, y + h);
@@ -217,7 +217,7 @@ export function ayracCit(): G {
 // ------------------------------------------------------------------ Caddeye gerilen flamalar
 
 export const flamaDokusu = (): THREE.CanvasTexture =>
-  doku(384, 192, (c) => {
+  doku('', 384, 192, (c) => {
     for (const [i, renk] of [[0, '#b3202a'], [1, '#2f8f9c'], [2, '#c0121d']] as const) {
       c.fillStyle = renk;
       c.fillRect(i * 128, 0, 128, 192);

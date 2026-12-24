@@ -25,8 +25,15 @@ export class Sfx {
       if (this.ctx?.state === 'suspended') void this.ctx.resume();
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
+    // Telefonda dokunma ancak parmak kalkınca sayılır
+    window.addEventListener('pointerup', unlock, { passive: true });
     window.addEventListener('keydown', unlock);
     void this.loadVoices();
+  }
+
+  /** Ses düzeneği yükleme sırasında kurulur; ilk seste oyun takılmasın */
+  hazirla(): void {
+    this.ensure();
   }
 
   private ensure(): AudioContext | null {

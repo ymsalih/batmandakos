@@ -1,5 +1,6 @@
 /** Tabela ve reklam yüzeyleri: hepsi oyun açılırken çizilir, işletme değişince yalnız burası değişir. Adlar uydurmadır. */
 import * as THREE from 'three';
+import { tuvalDoku } from './hazir.ts';
 
 export type Tur = 'butik' | 'kot' | 'kuyumcu' | 'ayakkabi' | 'gozluk' | 'telefon' | 'cay' | 'baharat' | 'berber' | 'manav';
 export type ElmaTur = 'kuruyemis' | 'bakliyat' | 'aktar' | 'kasap' | 'sarkuteri' | 'zuccaciye' | 'kepenk' | 'mumbar' | 'peynir';
@@ -77,16 +78,12 @@ function eskit(c: C, x: number, y: number, w: number, h: number, k = 1): void {
   }
 }
 
-function doku(w: number, h: number, ciz: (c: C) => void, aniso: number): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const c = cv.getContext('2d')!;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  ciz(c);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
+function doku(ad: string, w: number, h: number, ciz: (c: C) => void, aniso: number): THREE.CanvasTexture {
+  const t = tuvalDoku(ad, w, h, (c) => {
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    ciz(c);
+  });
   t.anisotropy = aniso;
   return t;
 }
@@ -95,7 +92,7 @@ function doku(w: number, h: number, ciz: (c: C) => void, aniso: number): THREE.C
 export function tabelaDokusu(aniso: number, sokak: 'gulistan' | 'elma' | Record<Tur, [Tabela, Tabela]> = 'gulistan', olc = 1): THREE.CanvasTexture {
   const tablo: [string, [Tabela, Tabela]][] = Object.entries(sokak === 'elma' ? ELMA : sokak === 'gulistan' ? TABELA : sokak);
   const H = 2048 / tablo.length;
-  return doku(2048 * olc, 2048 * olc, (c) => {
+  return doku(typeof sokak === 'string' ? `tabela_${sokak}` : 'tabela_ata', 2048 * olc, 2048 * olc, (c) => {
     c.scale(olc, olc);
     tablo.forEach(([, iki], r) =>
       iki.forEach((t, k) => {
@@ -185,7 +182,7 @@ function cayBardagi(c: C, x: number, y: number, s: number): void {
 
 /** Satılacak büyük yüzeyler, 2×2 göz, her göz 2:1 */
 export function reklamDokusu(aniso: number): THREE.CanvasTexture {
-  return doku(2048, 1024, (c) => {
+  return doku('reklam', 2048, 1024, (c) => {
     zemin(c, 0, 0, 1024, 512, '#fbf7ec', '#efe6d0');
     c.fillStyle = '#c4261b';
     c.fillRect(0, 0, 1024, 26);
@@ -233,7 +230,7 @@ export const reklamUV = (i: number): [number, number, number, number] => [(i % 2
 export function panoDokusu(aniso: number): THREE.CanvasTexture {
   const W = 512;
   const H = 820;
-  return doku(W * 4, H, (c) => {
+  return doku('pano', W * 4, H, (c) => {
     // Fotoğraftaki gibi sarı-siyah indirim afişi
     zemin(c, 0, 0, W, H, '#e3b021', '#cf9a16');
     c.fillStyle = '#191919';
@@ -279,7 +276,7 @@ export const panoUV = (i: number): [number, number, number, number] => [i / 4, 0
 
 /** Ad levhaları, üstten alta: Elma Sokağı takı, Gülistan ve Çarşı yön levhaları */
 export function takDokusu(aniso: number): THREE.CanvasTexture {
-  return doku(1024, 576, (c) => {
+  return doku('tak', 1024, 576, (c) => {
     zemin(c, 0, 0, 1024, 192, '#b81d18', '#8e120f');
     c.strokeStyle = '#ffe2a6';
     c.lineWidth = 6;
@@ -300,7 +297,7 @@ export function takDokusu(aniso: number): THREE.CanvasTexture {
 
 /** Kapalı çarşının tavanı, 5 m'de bir yinelenir: koyu petek panel, beyaz spot ve ışıklı kare pano */
 export function tavanDokusu(aniso: number, pano: boolean, yansima = false): THREE.CanvasTexture {
-  const t = doku(512, 512, (c) => {
+  const t = doku(`tavan_${+pano}${+yansima}`, 512, 512, (c) => {
     c.fillStyle = '#17191b';
     c.fillRect(0, 0, 512, 512);
     const n = 8;
@@ -346,7 +343,7 @@ export function tavanDokusu(aniso: number, pano: boolean, yansima = false): THRE
 /** Zemin: kuru bölümde koyu şap, ıslak bölümde siyah uzun plaka. Islakta saydamlık = altındaki yansımanın gücü */
 export function sokakZemini(aniso: number, islak: boolean): THREE.CanvasTexture {
   const N = 512;
-  const t = doku(N, N, (c) => {
+  const t = doku(`sokak_${islak ? 'islak' : 'kuru'}`, N, N, (c) => {
     c.fillStyle = islak ? '#23262a' : '#58564f';
     c.fillRect(0, 0, N, N);
     if (islak)
@@ -406,8 +403,8 @@ export function parkeDokusu(aniso: number): { map: THREE.Texture; kaba: THREE.Te
         c.fill();
       }
   };
-  const d = (ciz: (c: C) => void, renkli: boolean) => {
-    const t = doku(N, N, ciz, aniso);
+  const d = (ad: string, ciz: (c: C) => void, renkli: boolean) => {
+    const t = doku(`parke_${ad}`, N, N, ciz, aniso);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (!renkli) t.colorSpace = THREE.NoColorSpace;
     return t;
@@ -427,20 +424,20 @@ export function parkeDokusu(aniso: number): { map: THREE.Texture; kaba: THREE.Te
         }
   };
   return {
-    map: d((c) => {
+    map: d('map', (c) => {
       c.fillStyle = '#1b1a19';
       c.fillRect(0, 0, N, N);
       taslar(c, (t) => `rgb(${66 + t * 26},${64 + t * 25},${63 + t * 23})`);
       lekeler(c, (k) => (k < 0.6 ? 'rgba(18,17,17,0.42)' : 'rgba(120,112,100,0.16)'));
     }, true),
-    kaba: d((c) => {
+    kaba: d('kaba', (c) => {
       // Koyu: ıslak ve parlak
       c.fillStyle = '#c8c8c8';
       c.fillRect(0, 0, N, N);
       taslar(c, (t) => `rgb(${120 + t * 50},${120 + t * 50},${120 + t * 50})`);
       lekeler(c, (k) => (k < 0.6 ? 'rgba(46,46,46,0.85)' : 'rgba(200,200,200,0.3)'));
     }, false),
-    tumsek: d((c) => {
+    tumsek: d('tumsek', (c) => {
       c.fillStyle = '#303030';
       c.fillRect(0, 0, N, N);
       taslar(c, (t) => `rgb(${190 + t * 50},${190 + t * 50},${190 + t * 50})`);
@@ -451,7 +448,7 @@ export function parkeDokusu(aniso: number): { map: THREE.Texture; kaba: THREE.Te
 /** Tablaların üstüne takılan elle yazılmış karton etiketler: 4×2 göz */
 const ETIKET = ['DOMATES', 'MAYDANOZ', 'PORTAKAL', 'KABAK', 'NOHUT', 'PATATES', 'MANDALİNA', 'KÖYDEN'];
 export function etiketDokusu(aniso: number): THREE.CanvasTexture {
-  return doku(1024, 384, (c) => {
+  return doku('etiket', 1024, 384, (c) => {
     ETIKET.forEach((t, i) => {
       const [x, y] = [(i % 4) * 256, (i >> 2) * 192];
       const kara = i % 3 === 1;
@@ -466,7 +463,7 @@ export function etiketDokusu(aniso: number): THREE.CanvasTexture {
 
 /** Yansıma için bulanık kopya: küçültülüp büyütülür */
 export function bulanik(t: THREE.Texture, px: number): THREE.CanvasTexture {
-  const d = doku(px, px, (c) => c.drawImage(t.image as CanvasImageSource, 0, 0, px, px), 1);
+  const d = doku(`bulanik_${px}`, px, px, (c) => c.drawImage(t.image as CanvasImageSource, 0, 0, px, px), 1);
   d.generateMipmaps = false;
   d.minFilter = THREE.LinearFilter;
   return d;

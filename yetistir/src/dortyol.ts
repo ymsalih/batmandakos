@@ -3,6 +3,7 @@
  * dönen arabalar (referans/dortyol.jpg). Koşulan yol adanın sağından dümdüz geçer. Ölçüler m; yerel eksen: x yana, -z ileri, ortası (0,0,0).
  */
 import * as THREE from 'three';
+import { yerMat } from './hazir.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { YOL, doku, isikMat } from './bulvar.ts';
 
@@ -78,13 +79,13 @@ function fiskiye(oran: number): THREE.Points<G, THREE.ShaderMaterial> {
 
 /** Düz asfalt ve meydan taşı */
 function zeminler(aniso: number): Record<'asfalt' | 'tas', THREE.CanvasTexture> {
-  const yap = (ciz: (c: CanvasRenderingContext2D) => void) => {
-    const t = doku(512, 512, ciz, aniso);
+  const yap = (ad: string, ciz: (c: CanvasRenderingContext2D) => void) => {
+    const t = doku(ad, 512, 512, ciz, aniso);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
   };
   return {
-    asfalt: yap((c) => {
+    asfalt: yap('meydan_asfalt', (c) => {
       c.fillStyle = '#46474b';
       c.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 9000; i++) {
@@ -93,7 +94,7 @@ function zeminler(aniso: number): Record<'asfalt' | 'tas', THREE.CanvasTexture> 
         c.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
       }
     }),
-    tas: yap((c) => {
+    tas: yap('meydan_tas', (c) => {
       c.fillStyle = '#77746f';
       c.fillRect(0, 0, 512, 512);
       for (let y = 0; y < 8; y++)
@@ -137,7 +138,7 @@ export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, 
     return g;
   };
   const dik = (x0: number, x1: number, q0: number, q1: number, y: number) => yer(new THREE.PlaneGeometry(x1 - x0, q1 - q0).translate((x0 + x1) / 2 - X, (q0 + q1) / 2 - q, 0), y);
-  const asfalt = new THREE.MeshStandardMaterial({ map: z.asfalt, roughness: 0.5, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const asfalt = yerMat({ map: z.asfalt, roughness: 0.5, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const tas = new THREE.MeshLambertMaterial({ map: z.tas, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   // Meydan taşı solda; sağda ara sokağın iki kaldırımı
   ekle(mergeGeometries([dik(sol - 60, YOL.sol, 0, meydan, 0.002), dik(YOL.sag, 75, 18, 42, 0.002)])!, tas);

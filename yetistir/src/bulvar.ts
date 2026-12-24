@@ -3,6 +3,7 @@
  * Yolun enine düzeni (x, m): sağda kaldırım ve binalar, koşulan yol ortada, solda refüj, onun ötesinde karşıdan gelen trafik.
  */
 import * as THREE from 'three';
+import { tuvalDoku } from './hazir.ts';
 
 /** yan: ana yolla yan yolun arası (sağ şerit yan yoldur); karsi: karşıdan gelenler, üçüncüsü onların yan yoludur; karsiYan: oradaki ayraç */
 export const YOL = { ref: -5.75, yan: 1.05, karsi: [-8.9, -11.05, -13.75], karsiYan: -12.4, kenar: 3.95, sag: 9.4, sol: -18.8, solKaldirim: -14.9 };
@@ -14,15 +15,12 @@ export const BLOK: Record<string, [number, number]> = { kule: [20, 34], lacivert
 export const BLOKLAR = Object.keys(BLOK);
 
 type C = CanvasRenderingContext2D;
-export function doku(w: number, h: number, ciz: (c: C) => void, aniso = 1): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  [cv.width, cv.height] = [w, h];
-  const c = cv.getContext('2d')!;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  ciz(c);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
+export function doku(ad: string, w: number, h: number, ciz: (c: C) => void, aniso = 1): THREE.CanvasTexture {
+  const t = tuvalDoku(ad, w, h, (c) => {
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    ciz(c);
+  });
   t.anisotropy = aniso;
   return t;
 }
@@ -33,7 +31,7 @@ export function yolZemini(aniso: number, gunduz = false): THREE.CanvasTexture {
   const w = YOL.sag - YOL.sol;
   const X = (x: number) => ((x - YOL.sol) / w) * W;
   const M = W / w;
-  const t = doku(W, H, (c) => {
+  const t = doku(gunduz ? 'yol_gunduz' : 'yol_aksam', W, H, (c) => {
     let r = 7;
     const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
     // Kaldırım karoları
@@ -110,7 +108,7 @@ export function yolZemini(aniso: number, gunduz = false): THREE.CanvasTexture {
 
 /** Yaya geçidi: koşu yönünde uzanan kalın beyaz çizgiler */
 export const gecitDokusu = (): THREE.CanvasTexture =>
-  doku(512, 256, (c) => {
+  doku('gecit', 512, 256, (c) => {
     c.clearRect(0, 0, 512, 256);
     for (let i = 0; i < 8; i++) {
       c.fillStyle = 'rgba(228,226,218,.9)';
@@ -125,7 +123,7 @@ export const gecitDokusu = (): THREE.CanvasTexture =>
 
 /** Yumuşak ışık lekesi; üst üste binince parlar */
 export function isikMat(renk: number, guc: number, tur: 'yuvarlak' | 'uzun' | 'duvar' = 'yuvarlak'): THREE.MeshBasicMaterial {
-  const t = doku(128, 128, (c) => {
+  const t = doku('', 128, 128, (c) => {
     const d = c.createImageData(128, 128);
     for (let y = 0; y < 128; y++)
       for (let x = 0; x < 128; x++) {
@@ -190,7 +188,7 @@ const TABELA: Record<string, [string, string, string][]> = {
   turuncu: [['MAHALLE MARKET', '#c9540f', '#ffffff'], ['BU TABELA SENİN OLSUN', '#12324a', '#ffc93c']],
 };
 export const bulvarTabela = (aniso: number): THREE.CanvasTexture =>
-  doku(2048, 1024, (c) => {
+  doku('tabela_bulvar', 2048, 1024, (c) => {
     BLOKLAR.forEach((b, i) =>
       TABELA[b].forEach(([yazi, bg, fg], k) => {
         const [x, y, w, h] = [k * 1024, i * 160, 1024, 160];
@@ -244,7 +242,7 @@ const MAGAZA: [string, string][] = [
 const F = "'Segoe UI', Arial, sans-serif";
 /** AVM yazıları; harflerin çevresi saydamdır */
 export const avmTabela = (aniso: number): THREE.CanvasTexture =>
-  doku(2048, 1024, (c) => {
+  doku('tabela_avm', 2048, 1024, (c) => {
     const yaz = (t: string, x: number, y: number, en: number, boy: number, renk: string, kalin = 800, isik = 0) => {
       c.font = `${kalin} ${boy}px ${F}`;
       c.fillStyle = renk;
@@ -323,7 +321,7 @@ export const AVM_UV = {
 
 /** Meydana bakan bina yan duvarlarındaki iki büyük resim (yan yana, her biri 1:3): Hasankeyf ve petrol */
 export const duvarResmi = (aniso: number): THREE.CanvasTexture =>
-  doku(1024, 1536, (c) => {
+  doku('duvar_bulvar', 1024, 1536, (c) => {
     let r = 11;
     const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
     const gok = (x: number, renk: string[]) => {

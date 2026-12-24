@@ -4,6 +4,7 @@
  * Yerel ölçü: q yol boyunca (sokağın `bas` metresinden), x yolun enine; sayılar metre.
  */
 import * as THREE from 'three';
+import { tuvalDoku } from './hazir.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** bas: külliyenin parçası; açık: solda binasız kalan aralık (bas'a göre) */
@@ -41,16 +42,12 @@ export function yamacMat(aniso: number): THREE.MeshLambertMaterial {
   const M = W / (Q1 - Q0);
   let r = 5;
   const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const doku = (ciz: (c: CanvasRenderingContext2D) => void) => {
-    const cv = document.createElement('canvas');
-    [cv.width, cv.height] = [W, H];
-    ciz(cv.getContext('2d')!);
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
+  const doku = (ad: string, ciz: (c: CanvasRenderingContext2D) => void) => {
+    const t = tuvalDoku(ad, W, H, ciz);
     t.anisotropy = aniso;
     return t;
   };
-  const map = doku((c) => {
+  const map = doku('kulliye', (c) => {
     c.fillStyle = '#3d5029';
     c.fillRect(0, 0, W, H);
     for (let i = 0; i < 26000; i++) {
@@ -68,7 +65,7 @@ export function yamacMat(aniso: number): THREE.MeshLambertMaterial {
         c.fillRect(X(q) + 0.6, Y(x) + 0.6, k - 1, k * 1.05 - 1);
       }
   });
-  const isik = doku((c) => {
+  const isik = doku('kulliye_isik', (c) => {
     c.fillStyle = '#000';
     c.fillRect(0, 0, W, H);
     c.lineJoin = c.lineCap = 'round';

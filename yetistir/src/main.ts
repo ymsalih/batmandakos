@@ -3,6 +3,7 @@ import { Sfx } from './audio.ts';
 import { ARAC, AYAR, CAN, GEZI, SABIT, SOKAKLAR, Sim, sokakta } from './sim.ts';
 import type { Ev, Guc, Kind, Mal } from './sim.ts';
 import { KOSANLAR } from './kosanlar.ts';
+import { HAZIR, SURUM } from './hazir.ts';
 import { View } from './view.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -96,6 +97,8 @@ const DEMET: Record<Mal, [string, number[]]> = {
 const MALLAR = Object.keys(DEMET) as Mal[];
 
 const KALP = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15.500 1 11.700 1 7a6 6 0 0 1 11-3.300A6 6 0 0 1 23 7c0 4.700-4 8.500-11 14z"/></svg>';
+/** Telefonun hazır resimleri (doku.mjs) */
+const HAZIR_KOK = `${import.meta.env.BASE_URL}m/t/`;
 const LS = { best: 'bk2_rekor', ipucu: 'bk2_ipucu', kosan: 'bk2_kosan' };
 
 class Game {
@@ -123,7 +126,12 @@ class Game {
     this.view.kosanSec(this.kosan.id);
     this.rekorYaz();
     $('degistir').onclick = () => this.menu();
-    $('basla').onclick = $('tekrar').onclick = () => this.start();
+    $('tekrar').onclick = () => this.start();
+    $('basla').onclick = () => {
+      if (this.view.hazir) return this.start();
+      this.bekliyor = true;
+      $('basla').textContent = 'HAZIRLANIYOR';
+    };
     $('devam').onclick = () => this.pause(false);
     $('dur').onclick = () => this.pause(true);
     const ses = () => ($('ses').textContent = this.sfx.muted ? '🔇' : '🔊');
@@ -138,16 +146,50 @@ class Game {
       this.view.resize(innerWidth, innerHeight);
       // Boyut değişince tuval silinir; sonraki kareyi beklemeden çiz
       if (this.view.hazir) this.render();
+      else if (HAZIR) this.vitrinResmi();
     };
     addEventListener('resize', fit);
     fit();
   }
 
+  /** Telefonda oyun yüklenirken menü kullanılır: koşan seçilir, BAŞLA'ya basılırsa oyun hazır olunca kendiliğinden başlar */
+  private bekliyor = false;
+  private vitrinResmi(): void {
+    $<HTMLImageElement>('vitrin').src = `${HAZIR_KOK}giris_${this.kosan.id}_${innerHeight > innerWidth ? 'dik' : 'yan'}.webp${SURUM}`;
+  }
+
   async yukle(): Promise<void> {
     const b = $<HTMLButtonElement>('basla');
+    if (HAZIR) {
+      this.vitrinResmi();
+      this.yuzleriDiz(KOSANLAR.map((k) => `${HAZIR_KOK}yuz_${k.id}.webp${SURUM}`));
+      for (const i of ['vitrin', 'yukle']) $(i).classList.remove('gizli');
+      const cizgi = $('yukle').firstElementChild as HTMLElement;
+      await this.view.yukle((o) => {
+        cizgi.style.transform = `scaleX(${o})`;
+        if (this.bekliyor) b.textContent = `HAZIRLANIYOR %${Math.round(o * 100)}`;
+      });
+      this.sfx.hazirla();
+      // İlk kare çizildikten sonra görüntü yerini canlı sahneye bırakır
+      this.view.kosanSec(this.kosan.id);
+      this.view.update(this.sim, 1 / 60);
+      this.render();
+      if (this.bekliyor) this.start();
+      b.textContent = 'BAŞLA';
+      for (const i of ['vitrin', 'yukle']) {
+        $(i).classList.add('git');
+        setTimeout(() => $(i).classList.add('gizli'), 400);
+      }
+      return;
+    }
     b.disabled = true;
     await this.view.yukle((o) => (b.textContent = `YÜKLENİYOR %${Math.round(o * 100)}`));
-    const yuz = this.view.yuzler();
+    this.yuzleriDiz(this.view.yuzler());
+    b.disabled = false;
+    b.textContent = 'BAŞLA';
+  }
+
+  private yuzleriDiz(yuz: string[]): void {
     $('kosanlar').append(
       ...KOSANLAR.map((k, i) => {
         const d = document.createElement('button');
@@ -159,8 +201,6 @@ class Game {
       }),
     );
     this.sec(KOSANLAR.indexOf(this.kosan));
-    b.disabled = false;
-    b.textContent = 'BAŞLA';
   }
 
   private rekorYaz(): void {
@@ -174,6 +214,7 @@ class Game {
     this.kosan = k;
     localStorage.setItem(LS.kosan, k.id);
     this.view.kosanSec(k.id);
+    if (HAZIR && !this.view.hazir) this.vitrinResmi();
     $('kAd').textContent = k.ad;
     $('kNe').textContent = k.ne;
     [...$('kosanlar').children].forEach((d, n) => (d.ariaChecked = String(KOSANLAR[n] === k)));
@@ -371,28 +412,42 @@ class Game {
   }
   private gucT = 0;
 
+  private hudEski: Record<string, unknown> = {};
+  /** Ekrandaki yazı yalnız değişince yazılır; telefonda her karede sayfa yeniden hesaplanmasın */
+  private degisti(ad: string, v: unknown): boolean {
+    if (this.hudEski[ad] === v) return false;
+    this.hudEski[ad] = v;
+    return true;
+  }
   private hud(): void {
     const g = this.sim;
     const { sokak, q } = sokakta(g.s);
+    const yaz = (id: string, v: string) => this.degisti(id, v) && ($(id).textContent = v);
+    const goster = (id: string, v: boolean) => this.degisti(`${id}?`, v) && $(id).classList.toggle('gizli', !v);
+    const oran = (id: string, k: number) => {
+      const v = Math.round(Math.min(1, Math.max(0, k)) * 50) / 50;
+      if (this.degisti(`${id}%`, v)) $(id).style.setProperty('--k', String(v));
+    };
     const m = Math.max(0, Math.round((sokak.hedef - q) / 10) * 10);
-    $('cadde').textContent = sokak.ad;
-    $('metre').textContent = m ? `${sokak.hedefYazi} ${m} m` : `${sokak.hedefAd}!`;
-    $('yol').style.width = `${Math.min(100, (q / sokak.hedef) * 100)}%`;
+    yaz('cadde', sokak.ad);
+    yaz('metre', m ? `${sokak.hedefYazi} ${m} m` : `${sokak.hedefAd}!`);
+    const yol = Math.round(Math.min(1, q / sokak.hedef) * 200) / 200;
+    if (this.degisti('yol', yol)) $('yol').style.transform = `scaleX(${yol})`;
     // Sokak değişince sayaç o sokağın malına döner
     const burada = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['gul'], ata: ['altin'], ozal: ['altin'], istiklal: ['misir'], kira: ['gelincik'], malabadi: ['balik'], hasankeyf: ['incir'] }[sokak.id] as Mal[];
     if (!burada.includes(this.sonMal)) this.sonMal = burada[0];
-    $('gul').textContent = String(g.sayi[this.sonMal]);
-    for (const k of MALLAR) $(`ic_${k}`).classList.toggle('gizli', k !== this.sonMal);
-    $('puan').textContent = `${g.puan} puan`;
-    [...$('can').children].forEach((c, i) => c.classList.toggle('bos', i >= g.can));
+    yaz('gul', String(g.sayi[this.sonMal]));
+    if (this.degisti('mal', this.sonMal)) for (const k of MALLAR) $(`ic_${k}`).classList.toggle('gizli', k !== this.sonMal);
+    yaz('puan', `${g.puan} puan`);
+    if (this.degisti('can', g.can)) [...$('can').children].forEach((c, i) => c.classList.toggle('bos', i >= g.can));
     // Çalışan güçler
-    $('gSepet').classList.toggle('gizli', g.sepetT <= 0);
-    $('gDavul').classList.toggle('gizli', g.davulT <= 0);
-    $('gUcus').classList.toggle('gizli', g.ucusT <= 0);
-    $('gUcus').style.setProperty('--k', String(Math.min(1, g.ucusT / AYAR.ucusSure)));
-    $('gNazar').classList.toggle('gizli', !g.kalkan);
-    $('gSepet').style.setProperty('--k', String(Math.min(1, g.sepetT / AYAR.sepetSure)));
-    $('gDavul').style.setProperty('--k', String(Math.min(1, g.davulT / AYAR.davulSure)));
+    goster('gSepet', g.sepetT > 0);
+    goster('gDavul', g.davulT > 0);
+    goster('gUcus', g.ucusT > 0);
+    goster('gNazar', !!g.kalkan);
+    oran('gUcus', g.ucusT / AYAR.ucusSure);
+    oran('gSepet', g.sepetT / AYAR.sepetSure);
+    oran('gDavul', g.davulT / AYAR.davulSure);
     this.ipucu();
   }
 
@@ -463,7 +518,11 @@ class Game {
 const game = new Game();
 game.yukle().catch((e) => {
   console.error(e);
-  $('basla').textContent = 'Yüklenemedi, sayfayı yenile';
+  // Bağlantı koptuysa düğme yeniden dener
+  const b = $<HTMLButtonElement>('basla');
+  b.disabled = false;
+  b.textContent = 'YENİDEN DENE';
+  b.onclick = () => location.reload();
 });
 let last = performance.now();
 const loop = (t: number) => {

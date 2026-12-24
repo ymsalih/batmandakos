@@ -14,7 +14,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; t
 #can svg { width: 20px; height: 18px; fill: var(--kirmizi); transition: transform .2s; }
 #can .bos { fill: #cfc4ab; transform: scale(.85); }
 .yol { height: 9px; border-radius: 5px; background: #d9cfb8; overflow: hidden; margin: 7px 0 4px; }
-.yol i { display: block; height: 100%; width: 0; background: var(--kirmizi); border-radius: 5px; }
+.yol i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--kirmizi); border-radius: 5px; }
 .alt2 { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .gucler { display: flex; flex-wrap: wrap; gap: 5px; }
 .guc { margin-top: 6px; font-size: 13px; font-weight: 700; color: #fff; border-radius: 7px; padding: 3px 8px; background: linear-gradient(90deg, var(--r) calc(var(--k, 1) * 100%), #7c8790 0); }
@@ -45,6 +45,12 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 .ana { border: 0; border-radius: 14px; background: var(--kirmizi); color: #fff; font-family: inherit; font-size: 24px; font-weight: 800; line-height: 1; padding: 18px 46px; margin-top: 6px; cursor: pointer; }
 .ana:active { transform: translateY(2px); }
 :focus-visible { outline: 3px solid var(--sari); outline-offset: 3px; }
+/* Telefonda 3B sahne hazır olana kadar duran görüntü ve ince yükleme çizgisi */
+#vitrin { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s; pointer-events: none; }
+#vitrin.git { opacity: 0; }
+#yukle { width: min(100%, 420px); height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; transition: opacity .3s; }
+#yukle i { display: block; height: 100%; width: 100%; background: var(--sari); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s; }
+#yukle.git { opacity: 0; }
 .not { font-size: 14px; color: #dbe4ea; }
 .gazete { background: var(--kagit); color: var(--koyu); width: min(90vw, 400px); padding: 16px 20px 18px; display: grid; gap: 10px; }
 .gazete .ad { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 24px; border-bottom: 3px double var(--koyu); padding-bottom: 8px; }
