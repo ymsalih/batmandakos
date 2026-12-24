@@ -17,3 +17,6 @@ npx gltf-transform merge pismis/a_*.glb ara/_ata.glb --merge-scenes >/dev/null &
 # Şehir dışı: Malabadi, Hasankeyf anıtları, kamelyalar
 npx gltf-transform merge pismis/g_*.glb ara/_gezi.glb --merge-scenes >/dev/null && node renk.mjs ara/_gezi.glb && npx gltf-transform draco ara/_gezi.glb $P/gezi.glb --method edgebreaker >/dev/null
 cp pismis/*.webp $P/; node renk.mjs $P/uzak*.webp; ls -la $P | awk '{print $5,$9}'
+
+# Telefon için küçük dokulu takım (public/m)
+node mobil.mjs

@@ -20,6 +20,15 @@ Batman'ın sokaklarında geçen, tarayıcıda oynanan koşu oyunu: Elma Sokağı
 |---|---|
 | `yetistir/src` | Oyunun kodu: kurallar `sim.ts`, görüntü `view.ts`, ekranlar `main.ts`, koşanlar `kosanlar.ts`, koşu hareketi `kosu.ts`, tabela ve reklamlar `afis.ts`, bulvarlar `ata.ts` ve `bulvar.ts`, araç yazıları ve yol panoları `yol.ts`, dörtyol `dortyol.ts`, şehir dışı `gezi.ts` ve `geziesya.ts` |
 | `yetistir/public` | Oyunun yüklediği modeller ve dokular |
+| `yetistir/public/m` | Aynı modellerin telefon takımı: dokular yarı boy. `assets_src/gulistan/mobil.mjs` üretir (`paketle.sh` sonunda kendiliğinden) |
 | `yetistir/test` | Zorluk ölçümü (`npm run denge`) ve otomatik oyuncu |
 | `assets_src/gulistan` | Modellerin kaynağı: `model.mjs` (Sculta), `insan.py` (kalabalık), `kosan.py` ve `kbak.sh` (oynanan beş karakter), `pisir.py` (gölge pişirme), `paketle.sh` (oyuna koyma) |
 | `referans` | Sokak fotoğrafları; yalnız bakmak için, oyuna girmez |
+
+## Telefon ve hız
+
+- Dokunmatik ya da 4 GB ve altı bellekli cihaz `public/m` takımını yükler; doku belleği yaklaşık 280 MB (bilgisayarda 914 MB). Bilgisayar büyük takımla açılır.
+- Gölge hesabına yalnız ilk 46 metredekiler girer. Telefonda gölge iki karede bir yenilenir.
+- Toplananların uzaktaki kopyaları sade modeldir.
+- Bütün dokular, engeller ve yol parçaları menüdeyken hazırlanır; koşarken yükleme yapılmaz. Yeni engel eklenirse `view.ts` içindeki `SEHIR_ENGEL` listesine de yazılır.
+- Kare hızı 45'in altında kalırsa oyun çözünürlüğü ve gölgeyi kendi düşürür, ayarı hatırlar.

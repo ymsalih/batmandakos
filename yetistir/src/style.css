@@ -61,7 +61,7 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 .kim { display: grid; gap: 3px; min-height: 62px; }
 .kim b { font-size: 30px; line-height: 1.1; }
 .kim span { font-size: 17px; color: #e6e0d2; }
-#kosanlar { display: grid; grid-template-columns: repeat(6, minmax(0, 78px)); gap: 8px; }
+#kosanlar { display: grid; grid-template-columns: repeat(5, minmax(0, 78px)); gap: 8px; }
 #kosanlar button { border: 3px solid transparent; border-radius: 12px; padding: 0; aspect-ratio: 1; overflow: hidden; background: #8f9a9c; cursor: pointer; }
 #kosanlar button[aria-checked="true"] { border-color: var(--sari); background: #d8cfb9; }
 #kosanlar img { width: 100%; height: 100%; display: block; }
@@ -70,11 +70,11 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 @media (pointer: coarse) { .parmak { display: inline; } .klavye { display: none; } }
 @media (orientation: portrait) {
   #giris { padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); text-align: center; align-items: center; background: linear-gradient(180deg, rgba(16, 24, 31, .82) 0, rgba(16, 24, 31, .3) 24%, rgba(16, 24, 31, 0) 34%, rgba(16, 24, 31, 0) 50%, rgba(16, 24, 31, .9) 70%); }
-  .baslik { gap: 8px; justify-items: center; } .baslik p { font-size: 15px; }
+  .baslik { gap: 8px; justify-items: center; } .baslik p { display: none; }
   .secim { justify-items: center; gap: 10px; width: 100%; } .kim { justify-items: center; min-height: 0; } .kim b { font-size: 25px; } .kim span { font-size: 15px; }
-  #kosanlar { grid-template-columns: repeat(6, minmax(0, 64px)); gap: 6px; width: 100%; justify-content: center; }
+  #kosanlar { grid-template-columns: repeat(5, minmax(0, 64px)); gap: 6px; width: 100%; justify-content: center; }
   .secim .ana { width: min(100%, 420px); margin-top: 2px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  #giris { padding: 14px 28px; gap: 8px; } h1 { font-size: 36px; } .baslik p, .tus, .not { display: none; } .secim { gap: 8px; } .kim { min-height: 0; } .kim b { font-size: 22px; } #kosanlar { grid-template-columns: repeat(6, 54px); } .secim .ana { padding: 13px 40px; font-size: 20px; }
+  #giris { padding: 14px 28px; gap: 8px; } h1 { font-size: 36px; } .baslik p, .tus, .not { display: none; } .secim { gap: 8px; } .kim { min-height: 0; } .kim b { font-size: 22px; } #kosanlar { grid-template-columns: repeat(5, 54px); } .secim .ana { padding: 13px 40px; font-size: 20px; }
 }

@@ -131,7 +131,15 @@ function renk(id: Yer, x: number, q: number, h: number, egim: number, out: THREE
 }
 
 const SUTUN = [-300, -240, -195, -160, -132, -112, -100, -92, -84, -76, -68, -60, -53, -46, -40, -35, -31, -27, -23, -19, -16, -13.5, -11, -9, -7.6, -6.6, -5.9, -5.5, -4.75, 4.75, 5.8, 7.2, 8.6, 9.15, 9.6, 11, 12.6, 14.5, 17, 20, 23, 27, 31, 36, 41, 47, 54, 62, 72, 84, 98, 116, 140, 170, 210, 255, 300];
-export function arazi(id: Yer, sira: number): G {
+const hazirG = new Map<string, G | null>();
+/** Bir parçanın arazisi ve kayalığı bir kez hesaplanır; menüdeyken önden hazırlanır (bkz. View.isinmaKur) */
+const sakla = (ad: string, kur: () => G | null): G | null => {
+  if (!hazirG.has(ad)) hazirG.set(ad, kur());
+  return hazirG.get(ad)!;
+};
+export const arazi = (id: Yer, sira: number): G => sakla(`${id}${sira}`, () => araziKur(id, sira))!;
+export const kayalik = (sira: number, y: number): G | null => sakla(`kaya${sira}_${y}`, () => kayalikKur(sira, y));
+function araziKur(id: Yer, sira: number): G {
   const [n, m] = [SUTUN.length, 26];
   const [p, c, u, nr] = [new Float32Array(n * m * 3), new Float32Array(n * m * 3), new Float32Array(n * m * 2), new Float32Array(n * m * 3)];
   const r = new THREE.Color();
@@ -177,7 +185,7 @@ const boyu = [-1, 1].map((y) => {
   for (let q = 1; q <= 600; q++) l.push(l[q - 1] + Math.hypot(1, yar(q, y)[0] - yar(q - 1, y)[0]));
   return l;
 });
-export function kayalik(sira: number, y: number): G | null {
+function kayalikKur(sira: number, y: number): G | null {
   const [q0, q1] = [sira * 100, sira * 100 + 100];
   if (yar(q1, y)[2] < 1) return null;
   const [n, m] = [41, 22];
