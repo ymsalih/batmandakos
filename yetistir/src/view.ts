@@ -18,12 +18,17 @@ import type { Dortyol } from './dortyol.ts';
 import * as E from './esya.ts';
 import * as Q from './kulliye.ts';
 import * as D from './gezi.ts';
+import * as ST from './stat.ts';
 import * as DE from './geziesya.ts';
 import { Kisi } from './kisi.ts';
 import { Hareket } from './kosu.ts';
 import * as Y from './yol.ts';
 import { HAFIF, SURUM, resimleriAl, yerMat } from './hazir.ts';
-import { ARAC, CEPHE, DONGU, GEZI, GEZI_KUR, LANE_W, ORTA, SABIT, SOKAKLAR, UST, mulberry32, sokakta } from './sim.ts';
+import { siteSuruler } from './site.ts';
+import { ARAC, CATAL, CEPHE, DONGU, GEZI, GEZI_KUR, LANE_W, ORTA, SABIT, SOKAKLAR, STAT, UST, mulberry32, sokakta } from './sim.ts';
+import { KABARTMA, kabartmaAl, topla } from './kabartma.ts';
+import type { Kabartma, Yon, Yuzey } from './kabartma.ts';
+import { viraj } from './kivrim.ts';
 import { KOSANLAR } from './kosanlar.ts';
 import { Sim } from './sim.ts';
 import type { Guc, Gul, Kind, Mal, Ob, Sokak } from './sim.ts';
@@ -42,7 +47,7 @@ function dar(s: number): number {
   const k = y.sokak.id === 'carsi' ? THREE.MathUtils.smoothstep(Math.min(a, b), -3, 3) : sokakta(s + 3).sokak.id === 'carsi' ? 1 - THREE.MathUtils.smoothstep(a, -3, 3) : s > 3 && sokakta(s - 3).sokak.id === 'carsi' ? 1 - THREE.MathUtils.smoothstep(b, -3, 3) : 0;
   return 1 - 0.18 * k;
 }
-const INSANLI = new Set<Kind>(['yaya', 'simitci', 'baloncu', 'halay', 'cocuk', 'hamal', 'pamukcu', 'bisikletli', 'koyun', 'keci', 'kaz']);
+const INSANLI = new Set<Kind>(['yaya', 'simitci', 'baloncu', 'halay', 'cocuk', 'hamal', 'pamukcu', 'bisikletli', 'koyun', 'keci', 'kaz', 'futbolcu', 'calim']);
 const TABLALAR = ['sebze', 'yesil', 'meyve', 'kasa', 'cuval', 'patates', 'tabla'];
 /** Genişlik, yükseklik, uzaktaki yan duvar rengi */
 const BINA: Record<string, [number, number, number]> = {
@@ -51,7 +56,7 @@ const BINA: Record<string, [number, number, number]> = {
 const BINALAR = Object.keys(BINA);
 const YAYALAR = ['adam1', 'kadin1', 'adam2', 'kadin3', 'dayi', 'kadin2', 'adam3', 'nene'];
 /** Kovalayan: çarpılan şeyin sahibi */
-const SAHIP: Partial<Record<Kind, string>> = { tabure: 'nene', baloncu: 'dayi', simitci: 'adam1', halay: 'dayi', cam: 'adam2', hali: 'adam3', motor: 'adam3', yaya: 'nene', cocuk: 'nene', araba: 'adam2', branda: 'kadin1', kasa: 'esnaf', kedi: 'nene', merdiven: 'adam3', hamal: 'dayi', cekcek: 'adam2', ortu: 'dayi', pano: 'adam1', havuz: 'dayi', oto: 'adam1', otobus: 'adam2', dolmus: 'dayi', alcakpano: 'adam1', askipano: 'adam3', takpano: 'adam3', kurye: 'adam3', yolcu: 'adam1', bank: 'dayi', piknik: 'nene', flama: 'adam3', misirci: 'esnaf', pamukcu: 'adam2', bisikletli: 'adam1', mangal: 'adam2', kutuk: 'dayi', dal: 'dayi', esek: 'dayi', odun: 'dayi', koyun: 'dayi', balikkasa: 'esnaf', kaya: 'adam1', ag: 'esnaf', balikci: 'esnaf', kayik: 'esnaf', kaz: 'nene', comlek: 'dayi', kilim: 'kadin1', hediyelik: 'kadin1', keci: 'dayi', yuvarkaya: 'dayi' };
+const SAHIP: Partial<Record<Kind, string>> = { tabure: 'nene', baloncu: 'dayi', simitci: 'adam1', halay: 'dayi', cam: 'adam2', hali: 'adam3', motor: 'adam3', yaya: 'nene', cocuk: 'nene', araba: 'adam2', branda: 'kadin1', kasa: 'esnaf', kedi: 'nene', merdiven: 'adam3', hamal: 'dayi', cekcek: 'adam2', ortu: 'dayi', pano: 'adam1', havuz: 'dayi', oto: 'adam1', otobus: 'adam2', dolmus: 'dayi', alcakpano: 'adam1', askipano: 'adam3', takpano: 'adam3', kurye: 'adam3', yolcu: 'adam1', bank: 'dayi', piknik: 'nene', flama: 'adam3', misirci: 'esnaf', pamukcu: 'adam2', bisikletli: 'adam1', mangal: 'adam2', kutuk: 'dayi', dal: 'dayi', esek: 'dayi', odun: 'dayi', koyun: 'dayi', balikkasa: 'esnaf', kaya: 'adam1', ag: 'esnaf', balikci: 'esnaf', kayik: 'esnaf', kaz: 'nene', comlek: 'dayi', kilim: 'kadin1', hediyelik: 'kadin1', keci: 'dayi', yuvarkaya: 'dayi', bariyer: 'adam2', atkiip: 'adam3', kofteci: 'esnaf', atkici: 'adam3', engelcik: 'adam1', huni: 'adam1', filet: 'adam1', baraj: 'adam1', topkafes: 'adam2', futbolcu: 'topcu', calim: 'topcu', toplar: 'adam2', calicit: 'dayi', elarabasi: 'dayi', gulkemer: 'dayi', cimbicme: 'dayi', caymasa: 'esnaf' };
 /** Bulvarlarda akan otomobiller */
 const OTOLAR = ['oto0', 'oto1', 'taksi', 'oto2', 'oto0'];
 /** Trafik ışıklı yaya geçitlerinin bulvardaki yeri */
@@ -59,6 +64,8 @@ const GECIT = [70, 270, 470];
 /** Görünme aralığı (m): [en yakın, en uzak] */
 const UZAK = 235;
 const MENZIL: [RegExp, number, number][] = [[/^a_(krem|pembe|gri|ofis|eski)$/, -99, 78], [/^au_/, 78, UZAK], [/^a_(refuj|tarh)/, -99, 110], [/^a_(cam|palmiye)$/, -99, 160], [/^a_cop/, -99, 60], [/^e_baba/, -99, 60], [/^y_flama/, -99, 150], [/^y_/, -99, 90], [/^a_simitaraba/, -99, 90], [/^v_(kule|lacivert|tas|kavis|turuncu)/, -99, 78], [/^vu_/, 78, UZAK], [/^v_(refuj|cit|fidan|durak)/, -99, 120], [/^v_(pompa|totem)/, -99, 170], [/^i_/, -99, 115], [/^(v_|vt_|vr_)/, -99, UZAK], [/^z_/, -6, 15], [/^uz_/, 15, 170], [/^f_/, -99, 45], [/^s_/, -99, 46], [/^us_/, 46, UZAK], [/^ys_/, -99, 62], [/^yt_/, -99, 80], [/^d_/, -99, 29], [/^u_/, 29, UZAK], [/^b_/, -99, 52], [/^ub_/, 52, UZAK], [/^p_/, -99, 140], [/^agac/, -99, 150], [/^e_direk/, -99, 130], [/^e_/, -99, 95]];
+/** Toplu cephelerin ayrıntılı yüzeyi bu uzaklığa kadar çizilir */
+const YAKIN_T = 30;
 const SIS = 0xd5dfe4;
 // Küçük ekranda ayrıntılı model daha yakında başlar
 if (HAFIF) for (const q of MENZIL) for (const i of [1, 2] as const) if (q[i] > 10 && q[i] < UZAK) q[i] *= 0.74;
@@ -69,8 +76,17 @@ const CEVRE = 0.45;
 const GOK_KAT = 4;
 /** Görüntü ayarları: [çözünürlük sınırı, gölge] */
 const KALITE: [number, boolean][] = HAFIF ? [[1.5, true], [1.25, true], [1.25, false], [1, false], [0.8, false], [0.65, false]] : [[2, true], [1.5, true], [1.2, true], [1, false], [0.8, false]];
-/** Menüde önden yüklenen şehir engelleri */
-const SEHIR_ENGEL: Kind[] = ['tabure', 'kasa', 'cuval', 'karpuz', 'branda', 'cam', 'hali', 'tezgah', 'araba', 'baloncu', 'halay', 'yaya', 'simitci', 'motor', 'cocuk', 'bidon', 'kedi', 'sucuk', 'merdiven', 'hamal', 'cekcek', 'ortu', 'oto', 'dolmus', 'otobus', 'kurye', 'yolcu', 'alcakpano', 'askipano', 'takpano', 'koyun', 'keci', 'kaz', 'esek', 'yuvarkaya', 'pamukcu', 'bisikletli'];
+/** Gülistan'ın ilk yol parçası ve yüklenmesi arkaya kalan ilk yolun (Atatürk Bulvarı) başı */
+const basi = (id: Sokak['id']) => SOKAKLAR.slice(0, SOKAKLAR.findIndex((k) => k.id === id)).reduce((t, k) => t + k.uzunluk, 0);
+const GULISTAN = basi('gulistan') / PARCA;
+const ILK_YOL = basi('ata');
+const CEVRE_YOLU = basi('batiraman');
+/** Gülistan'ın su yollarının ortası, havuzun ortasından bu kadar uzaktadır */
+const YALAK_Q = 5.15;
+/** Önden hazırlanan engeller: oyun açılmadan, Gülistan'dan önce, bulvarlardan önce */
+const ILK_ENGEL: Kind[] = ['tabure', 'kasa', 'cuval', 'karpuz', 'tezgah', 'araba', 'yaya', 'bidon', 'kedi', 'sucuk', 'merdiven', 'hamal', 'cekcek', 'ortu', 'motor', 'cocuk', 'hali'];
+const GULISTAN_ENGEL: Kind[] = ['branda', 'cam', 'baloncu', 'halay', 'simitci'];
+const BULVAR_ENGEL: Kind[] = ['oto', 'dolmus', 'otobus', 'kurye', 'yolcu', 'alcakpano', 'askipano', 'takpano', 'koyun', 'keci', 'kaz', 'esek', 'yuvarkaya', 'pamukcu', 'bisikletli', 'futbolcu', 'calim', 'toplar'];
 
 type UV = [number, number, number, number];
 /** Yan yüz: x-y düzleminde, +z'ye bakar */
@@ -134,7 +150,7 @@ function kucukGok(t: THREE.Texture): THREE.Texture {
 
 /** Aynı parçanın çok kopyası: her karede değil, liste değişince doldurulur */
 class Suru {
-  private p: THREE.InstancedMesh[] = [];
+  readonly p: THREE.InstancedMesh[] = [];
   n = 0;
   /** Baştan kaçı gölge alanında */
   private yakin = Infinity;
@@ -206,6 +222,8 @@ interface Parca {
   group: THREE.Group;
   yerler: Yer[];
   owned: THREE.BufferGeometry[];
+  /** Telefonda bir çizimde toplanmış duran cepheler; yakından ve uzaktan görünüşü aynı geometridedir */
+  toplu?: { m: THREE.Mesh; bas: number; yakin: number; uzak: number }[];
 }
 interface Gezen {
   k: Kisi;
@@ -216,6 +234,12 @@ interface Gezen {
   /** Tablanın arkasında durup müşteri çağırır */
   satici: boolean;
 }
+
+/** Kol sepetinde ne olduğu: stadyumun dışında atkı, içinde top */
+const sepetYeri = (s: number): Sokak['id'] => {
+  const { sokak, q } = sokakta(s);
+  return sokak.id === 'stadyum' && q < STAT.on ? 'batiraman' : sokak.id;
+};
 
 export class View {
   scene = new THREE.Scene();
@@ -287,6 +311,9 @@ export class View {
     gelincik: new THREE.InstancedMesh(DE.gelincikGeo(), E.renkli, 90),
     balik: new THREE.InstancedMesh(DE.balikGeo(), E.renkli, 90),
     incir: new THREE.InstancedMesh(DE.incirGeo(), E.renkli, 90),
+    atki: new THREE.InstancedMesh(DE.atkiGeo(), E.renkli, 90),
+    top: new THREE.InstancedMesh(DE.topGeo(), E.renkli, 90),
+    dondurma: new THREE.InstancedMesh(DE.dondurmaGeo(), E.renkli, 90),
   };
   /** Telefonda gök yansıması olan malzemeler ve göğün yerine geçen ışık */
   private parlak: THREE.MeshStandardMaterial[] = [];
@@ -316,11 +343,13 @@ export class View {
   private player = new THREE.Group();
   private kosan?: Kisi;
   /** Koldaki sepet, sokağın malıyla dolu */
-  private kolSepet: Record<Sokak['id'], THREE.Object3D> = { elma: E.sepet(E.peynirGeo(), 0.6), carsi: E.sepet(E.portakalGeo(), 0.6), gulistan: E.sepet(), ata: E.sepet(E.altinGeo(), 0.6), ozal: E.sepet(E.altinGeo(), 0.6), istiklal: E.sepet(DE.misirGeo(), 0.55), kira: E.sepet(DE.gelincikGeo(), 0.55), malabadi: E.sepet(DE.balikGeo(), 0.55), hasankeyf: E.sepet(DE.incirGeo(), 0.55) };
+  private kolSepet: Record<Sokak['id'], THREE.Object3D> = { elma: E.sepet(E.peynirGeo(), 0.6), carsi: E.sepet(E.portakalGeo(), 0.6), gulistan: E.sepet(), ata: E.sepet(E.altinGeo(), 0.6), ozal: E.sepet(E.altinGeo(), 0.6), istiklal: E.sepet(DE.misirGeo(), 0.55), batiraman: E.sepet(DE.atkiGeo(), 0.5), stadyum: E.sepet(DE.topGeo(), 0.6), site: E.sepet(DE.dondurmaGeo(), 0.55), kira: E.sepet(DE.gelincikGeo(), 0.55), malabadi: E.sepet(DE.balikGeo(), 0.55), hasankeyf: E.sepet(DE.incirGeo(), 0.55) };
   /** Şehir dışı: malzemeler, ufuktaki dağlar, 0 şehir – 1 açık arazi */
   private gz!: D.GeziMat;
   private ufuk!: ReturnType<typeof D.ufuk>;
   private tasD!: THREE.Texture;
+  private bukum = 0;
+  private bakis = 0;
   private dogal = 0;
   private boncuk = E.nazar();
   private kovalayan: { k: Kisi; h: Hareket; t: number; terlik: THREE.Object3D } | null = null;
@@ -328,6 +357,8 @@ export class View {
   private blob: THREE.Mesh;
   /** Gölgesiz ayarda engellerin ve yürüyenlerin altındaki yumuşak lekeler */
   private leke = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), E.golgeMat(), 64);
+  /** Engellerin yerdeki kehribar çerçevesi */
+  private isaret = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), E.isaretMat(), 40);
   private camX = 0;
   private camY = 0;
   private lean = 0;
@@ -372,23 +403,30 @@ export class View {
     for (const k of Object.values(this.kolSepet)) k.scale.setScalar(0.85);
     this.boncuk.scale.setScalar(0.5);
     this.leke.frustumCulled = this.leke.visible = false;
-    this.scene.add(this.leke, this.player, this.blob, ...Object.values(this.mallar), this.hale, this.parM, ...Object.values(this.kolSepet), this.boncuk, this.kilim.kok, this.kubbe);
+    this.isaret.frustumCulled = false;
+    this.isaret.renderOrder = 1;
+    this.isaret.count = 0;
+    this.scene.add(this.leke, this.isaret, this.player, this.blob, ...Object.values(this.mallar), this.hale, this.parM, ...Object.values(this.kolSepet), this.boncuk, this.kilim.kok, this.kubbe);
   }
 
   // -------------------------------------------------------------- Yükleme
 
-  async yukle(ilerle: (oran: number) => void): Promise<void> {
+  /**
+   * Açılışta yalnız Elma Sokağı ve Çarşı yüklenir, oyun açılır; kalan yerler oyun sürerken arkada hazırlanır.
+   * hepsi: her yer yüklenmeden açılmaz (koşu ileriki bir sokaktan başlatılacaksa).
+   */
+  async yukle(ilerle: (oran: number) => void, hepsi = false): Promise<void> {
     const kok = import.meta.env.BASE_URL;
     const mk = HAFIF ? `${kok}m/` : kok;
     const tl = new THREE.TextureLoader();
     const gl = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${kok}draco/`));
     let bitti = 0;
-    let hepsi = 14;
+    let toplam = HAFIF ? 8 : 11;
     // Yolun yarısı indirme, yarısı hazırlık (telefonda); bilgisayarda hazırlık menüde sürer
     const pay = HAFIF ? 0.6 : 1;
-    const say = <T>(p: Promise<T>) => p.then((v) => (ilerle((pay * ++bitti) / hepsi), v));
-    const resimler = resimleriAl(kok, () => ilerle((pay * ++bitti) / hepsi));
-    hepsi += resimler.length;
+    const say = <T>(p: Promise<T>) => p.then((v) => (ilerle((pay * ++bitti) / toplam), v));
+    const resimler = resimleriAl(kok, true).map(say);
+    toplam += resimler.length;
     /** Uzun hazırlığın arasında menü dokunuşa cevap versin */
     const nefes = (oran: number) => (HAFIF ? (ilerle(oran), new Promise<void>((r) => setTimeout(r))) : undefined);
     const renk = (t: THREE.Texture) => {
@@ -396,17 +434,43 @@ export class View {
       t.anisotropy = this.aniso;
       return t;
     };
-    const model = (a: string) => say(gl.loadAsync(`${mk}${a}.glb${SURUM}`)).then((g) => g.scene.children.slice().forEach((o) => this.modeller.set(o.name, o)));
-    const [gok, uzak, uelma, ucarsi, ubina, zm, zn] = await Promise.all([
+    const indir = async (a: string) => {
+      const c = await fetch(`${mk}${a}.glb${SURUM}`);
+      if (!c.ok) throw new Error(`${a}.glb ${c.status}`);
+      return c.arrayBuffer();
+    };
+    const coz = async (b: ArrayBuffer) => (await gl.parseAsync(b, '')).scene.children.slice().forEach((o) => this.modeller.set(o.name, o));
+    const model = async (a: string) => coz(await indir(a));
+    const [gok, uelma, zm, zn, uzak, ucarsi, ubina] = await Promise.all([
       say<THREE.Texture>(HAFIF ? tl.loadAsync(`${mk}gok.webp${SURUM}`) : new HDRLoader().loadAsync(`${kok}sky.hdr${SURUM}`)),
-      ...['uzak', 'uzak_elma', 'uzak_carsi', 'uzak_bina', 'zemin_ana', 'zemin_ana_n'].map((a) => say(tl.loadAsync(`${a.startsWith('zemin') ? mk : kok}${a}.webp${SURUM}`))),
-      ...['gulistan', 'elma', 'carsi', 'kosan'].map(model),
+      ...['uzak_elma', 'zemin_ana', 'zemin_ana_n', 'uzak', 'uzak_carsi', 'uzak_bina'].slice(0, HAFIF ? 3 : 6).map((a) => say(tl.loadAsync(`${a.startsWith('zemin') ? mk : kok}${a}.webp${SURUM}`))),
       ...resimler,
+      // Telefonda dükkânların, tezgâhların ve binaların modeli yoktur; hazır resimleri iner
+      ...(HAFIF ? ['gulistan', 'elma', 'kosan'] : ['gulistan', 'elma', 'carsi', 'kosan']).map((a) => say(model(a))),
+      ...(HAFIF ? [say(this.kabartmaEkle(kok, 'sokak'))] : []),
     ] as Promise<THREE.Texture>[]);
-    // Bulvarlar ve şehir dışı, ilk yerler hazırlanırken iner
-    const [bulvarG, ataG, geziG] = ['bulvar', 'ata', 'gezi'].map(model);
-    for (const q of [bulvarG, ataG, geziG]) q.catch(() => {});
-    await nefes((pay * bitti) / hepsi);
+    // Bulvarlar ve şehir dışı, ilk yerler hazırlanırken iner ama oyun açılınca çözülür. Bağlantı koparsa gelene kadar yeniden denenir
+    const inat = async <T>(f: () => Promise<T>): Promise<T> => {
+      for (let n = 0; ; n++)
+        try {
+          return await f();
+        } catch {
+          await new Promise((r) => setTimeout(r, Math.min(8000, 1000 * 2 ** n)));
+        }
+    };
+    let acildi = () => {};
+    const acilis = new Promise<void>((r) => (acildi = r));
+    let sira = acilis;
+    const kalan = Promise.all([
+      ...['ata', 'bulvar', 'gezi'].map(async (a) => {
+        const b = await inat(() => indir(a));
+        // Dosyalar sırayla, aralıklı çözülür: her biri koşuda kısa bir takılma yapabilir
+        await (sira = sira.then(() => coz(b)).then(() => new Promise((r) => setTimeout(r, this.vitrin ? 0 : 400))));
+      }),
+      ...resimleriAl(kok, false, acilis),
+      ...(HAFIF ? ['ata', 'ozal'].map((a) => inat(() => this.kabartmaEkle(kok, a))) : []),
+    ]);
+    await nefes((pay * bitti) / toplam);
     for (const t of [zm, zn]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     zn.anisotropy = 4;
     const parke = parkeDokusu(this.aniso);
@@ -418,7 +482,7 @@ export class View {
     if (HAFIF) gok.colorSpace = THREE.SRGBColorSpace;
     const pm = new THREE.PMREMGenerator(this.renderer);
     // Telefonda yansıma yalnız küçük parıltılardadır; 256 piksellik gök yeter
-    const cevre = pm.fromEquirectangular(HAFIF ? kucukGok(gok) : gok).texture;
+    const cevre = (this.cevre = pm.fromEquirectangular(HAFIF ? kucukGok(gok) : gok).texture);
     this.scene.environmentIntensity = CEVRE;
     this.scene.background = gok;
     // Telefonun göğü 8 bitliktir (doku.mjs), parlaklığı GOK_KAT'a bölünmüş saklanır
@@ -431,15 +495,17 @@ export class View {
       this.scene.add(this.gokIsik);
     } else this.scene.environment = cevre;
     pm.dispose();
-    this.uzakMat = new THREE.MeshBasicMaterial({ map: renk(uzak) });
-    this.uzakBina = new THREE.MeshLambertMaterial({ map: renk(ubina), alphaTest: 0.5 });
+    if (!HAFIF) {
+      this.uzakMat = new THREE.MeshBasicMaterial({ map: renk(uzak) });
+      this.uzakBina = new THREE.MeshLambertMaterial({ map: renk(ubina), alphaTest: 0.5 });
+      this.uzakCarsi = new THREE.MeshBasicMaterial({ map: renk(ucarsi) });
+    }
     this.tabela = new THREE.MeshLambertMaterial({ map: tabelaDokusu(this.aniso), color: 0xd4d0ca, emissive: 0xffffff, emissiveIntensity: 0.1 });
     this.tabela.emissiveMap = this.tabela.map;
     this.reklam = new THREE.MeshLambertMaterial({ map: reklamDokusu(this.aniso), emissive: 0xffffff, emissiveIntensity: 0.18, side: THREE.DoubleSide });
     this.reklam.emissiveMap = this.reklam.map;
     this.pano = new THREE.MeshLambertMaterial({ map: panoDokusu(this.aniso), emissive: 0xffffff, emissiveIntensity: 0.3 });
     this.pano.emissiveMap = this.pano.map;
-    this.uzakCarsi = new THREE.MeshBasicMaterial({ map: renk(ucarsi) });
     const duz = (map: THREE.Texture, color = 0xffffff) => new THREE.MeshBasicMaterial({ map, color });
     this.tabelaE = duz(tabelaDokusu(this.aniso, 'elma'), 0xe4e2de);
     this.uzakE = duz(renk(uelma), 0xe6dfd2);
@@ -450,140 +516,203 @@ export class View {
     this.tak = duz(takDokusu(this.aniso));
     this.tavanE = [false, true].map((p) => duz(tavanDokusu(this.aniso, p)));
     this.zeminE = [false, true].map((i) => new THREE.MeshLambertMaterial({ map: sokakZemini(this.aniso, i), transparent: i }));
-    this.asfalt = yerMat({ map: B.yolZemini(this.aniso), roughness: 0.5, envMapIntensity: 0.5 });
-    this.gecit = new THREE.MeshBasicMaterial({ map: B.gecitDokusu(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    this.asfaltGun = yerMat({ map: A.zemin(this.aniso), roughness: 0.85, envMapIntensity: 0.35 });
-    this.aTabela = new THREE.MeshLambertMaterial({ map: tabelaDokusu(this.aniso, A.TABELA, 0.75), color: 0xd4d0ca, emissive: 0xffffff, emissiveIntensity: 0.1 });
-    this.aTabela.emissiveMap = this.aTabela.map;
-    this.duvarR = new THREE.MeshLambertMaterial({ map: A.duvarResmi(this.aniso), color: 0xe6e2dc });
-    this.vTabela = duz(B.bulvarTabela(this.aniso));
-    const yazi = Y.tasitDokusu(this.aniso);
-    this.tasitIsik = new THREE.MeshBasicMaterial({ map: yazi });
-    this.tasitDuz = new THREE.MeshLambertMaterial({ map: yazi, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    const yr = Y.reklamYol(this.aniso);
-    this.yolReklam = new THREE.MeshLambertMaterial({ map: yr, emissiveMap: yr, emissive: 0xffffff, emissiveIntensity: 0.18 });
-    this.dortyol = dortyol(this.aniso, this.duzMat, E.suMat(), this.cimen);
-    this.scene.add(this.dortyol.kok);
-    this.vTabela.color.setScalar(1.25);
-    this.tasD = D.tasD(this.aniso);
     await MeshoptSimplifier.ready;
-    for (const [ad, m] of Object.entries(this.mallar) as [Mal, THREE.InstancedMesh][]) {
-      const u = (this.malUzak[ad] = new THREE.InstancedMesh(sade(m.geometry), m.material, m.instanceMatrix.count));
-      u.frustumCulled = false;
-      u.castShadow = true;
-      u.count = 0;
-      this.scene.add(u);
-    }
-    const o = () => (pay * bitti) / hepsi;
-    await nefes(o());
-    this.suruKur();
-    await nefes(o());
-    this.kisileriKur();
-    await bulvarG;
-    await nefes(o());
-    this.bulvarSuru();
-    await Promise.all([ataG, geziG]);
+    for (const ad of ['peynir', 'iskembe', 'portakal'] as const) this.uzakMal(ad);
     await nefes(pay);
-    this.ataSuru();
-    await nefes(pay + 0.03);
-    this.geziSuru();
-    if (HAFIF) {
-      this.parlak = [E.altinMat, E.suMat(), E.parlakMat(), this.gz.su, ...[...this.mats.values()].filter((m) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial)] as THREE.MeshStandardMaterial[];
-      for (const m of this.parlak) m.envMap = cevre;
-    }
-    await nefes(pay + 0.06);
+    this.suruKur();
+    await nefes(pay);
+    this.kisileriKur();
+    if (HAFIF) this.yansit(E.altinMat, E.suMat(), E.parlakMat());
     // İlk açılış gölgesiz başlar; telefon güçlü çıkarsa gölge bir sonraki açılışta gelir (programlar iki kez derlenmesin)
     const k = this.kaliteOku();
     if (HAFIF) this.kaliteKur(k < 0 ? 2 : k);
-    this.isinmaKur();
-    if (HAFIF) {
-      // Telefonda hazırlık koşuya kalmaz: her şey yüklenip derlenmeden oyun açılmaz
-      const n = this.isinma.length;
-      let son = performance.now();
-      for (let i = 0; this.isinma.length; i++) {
-        this.isinma.shift()!();
-        if (performance.now() - son < 24) continue;
-        await nefes(0.66 + 0.26 * Math.min(1, i / n));
-        son = performance.now();
+    this.ilkYerler();
+    // Telefonda ilk iki sokağın hazırlığı koşuya kalmaz
+    /** hep: arkadan gelen yerler de beklenir; onlar ancak acildi() sonrası başlar */
+    const bitir = async (bas: number, son: number, hep = false) => {
+      for (let n = 0; this.isinma.length || (hep && !this.tam); ) {
+        n += this.calis(24);
+        await nefes(bas + (son - bas) * (n / (n + this.isinma.length + 1)));
+        if (!HAFIF) await new Promise<void>((r) => setTimeout(r));
       }
-      await this.derlensin();
-      await nefes(0.95);
+    };
+    if (HAFIF) {
+      await bitir(pay, 0.95);
       this.kaliteSec();
     }
+    this.gulistanYeri();
+    void kalan.then(() => (this.surec = this.kalanYerler()));
+    acildi();
+    if (hepsi) await bitir(0.95, 1, true);
     this.hazir = true;
   }
-  /** Derlenmekte olan çizim programlarının bitmesini bekler, sonra ilk kullanımdaki sorguları önden yapar */
-  private async derlensin(): Promise<void> {
-    const P = this.renderer.info.programs as unknown as { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown }[];
-    for (let i = 0; i < 400 && !P.every((q) => q.isReady()); i++) await new Promise((r) => setTimeout(r, 25));
-    for (const q of P) {
-      q.getUniforms();
-      q.getAttributes();
+
+  // -------------------------------------------------------------- Arkada hazırlık
+
+  /** Her yer hazır */
+  tam = false;
+  /** Açılıştan sonraki hazırlığın ne kadarı bitti (0–1). Toplam iş sayısı önceden bilinmez, yaklaşıktır */
+  get oran(): number {
+    return this.tam ? 1 : Math.min(0.99, this.isN / 1000);
+  }
+  private isN = 0;
+  /** Bulvarların ve şehir dışının malzemeleri ve modelleri kuruldu */
+  private kuruldu = false;
+  private surec?: Generator<boolean | void>;
+  private cevre!: THREE.Texture;
+
+  /** Koşu, daha yüklenmemiş yola yaklaştı mı (bulvarın araçları 262 m önden belirir) */
+  yolYok(s: number): boolean {
+    return !this.kuruldu && s > ILK_YOL - 275;
+  }
+
+  /** En çok ms kadar (en az bir) hazırlık işi görür, kaç iş gördüğünü döndürür. İş true döndürürse daha beklenecektir */
+  calis(ms: number): number {
+    let n = 0;
+    for (const t = performance.now(); performance.now() - t < ms; n++) {
+      const is = this.isinma.shift();
+      if (is) {
+        if (is() !== true) continue;
+        this.isinma.push(is);
+        break;
+      }
+      if (!this.surec) break;
+      const r = this.surec.next();
+      if (r.done) {
+        this.surec = undefined;
+        this.tam = true;
+      } else if (r.value === true) break;
+    }
+    if (this.hazir) this.isN += n;
+    return n;
+  }
+
+  /** Telefonda göğün yansıması yalnız bu parlak malzemelere işlenir */
+  private yansit(...l: THREE.Material[]): void {
+    for (const m of l as THREE.MeshStandardMaterial[]) {
+      m.envMap = this.cevre;
+      this.parlak.push(m);
     }
   }
 
-  /** Isınma: bir yer ilk kez görününce ekran kartı beklemesin diye kaplamalar ve çizim programları menüdeyken kare kare yüklenir */
-  private isinma: (() => void)[] = [];
-  private hazirParca = new Map<number, Parca>();
-  private isinmaKur(): void {
-    const gorulen = new Set<unknown>();
-    const kaplama = (m: THREE.Material) => {
-      for (const t of Object.values(m)) {
-        if (!(t instanceof THREE.Texture) || gorulen.has(t) || t.isRenderTargetTexture || !t.image) continue;
-        gorulen.add(t);
-        if (HAFIF) kucult(t);
-        this.isinma.push(() => this.renderer.initTexture(t));
+  /** Toplananın uzaktaki sade kopyası */
+  private uzakMal(ad: Mal): void {
+    const m = this.mallar[ad];
+    // Yazısı, çizgisi olanlar kendiliğinden sadeleşince bozulur; onların sadesi ayrıca kurulur
+    const g = ad === 'atki' ? DE.atkiGeo(true) : ad === 'balik' ? DE.balikGeo(true) : sade(m.geometry);
+    const u = (this.malUzak[ad] = new THREE.InstancedMesh(g, m.material, m.instanceMatrix.count));
+    u.frustumCulled = false;
+    u.castShadow = true;
+    u.count = 0;
+    this.scene.add(u);
+  }
+
+  /** Bulvarlar ve şehir dışı. Koşu takılmasın diye küçük adımlarla kurulur; her yield bir adımın sonudur */
+  private *kalanYerler(): Generator<boolean | void> {
+    const duz = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map });
+    this.asfalt = yerMat({ map: B.yolZemini(this.aniso), roughness: 0.5, envMapIntensity: 0.5 });
+    yield;
+    this.gecit = new THREE.MeshBasicMaterial({ map: B.gecitDokusu(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    yield;
+    this.asfaltGun = yerMat({ map: A.zemin(this.aniso), roughness: 0.85, envMapIntensity: 0.35 });
+    yield;
+    this.aTabela = new THREE.MeshLambertMaterial({ map: tabelaDokusu(this.aniso, A.TABELA, 0.75), color: 0xd4d0ca, emissive: 0xffffff, emissiveIntensity: 0.1 });
+    yield;
+    this.aTabela.emissiveMap = this.aTabela.map;
+    this.duvarR = new THREE.MeshLambertMaterial({ map: A.duvarResmi(this.aniso), color: 0xe6e2dc });
+    yield;
+    this.vTabela = duz(B.bulvarTabela(this.aniso));
+    yield;
+    const yazi = Y.tasitDokusu(this.aniso);
+    yield;
+    this.tasitIsik = new THREE.MeshBasicMaterial({ map: yazi });
+    this.tasitDuz = new THREE.MeshLambertMaterial({ map: yazi, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const yr = Y.reklamYol(this.aniso);
+    yield;
+    this.yolReklam = new THREE.MeshLambertMaterial({ map: yr, emissiveMap: yr, emissive: 0xffffff, emissiveIntensity: 0.18 });
+    this.dortyol = yield* dortyol(this.aniso, this.duzMat, E.suMat(), this.cimen);
+    yield;
+    this.scene.add(this.dortyol.kok);
+    this.vTabela.color.setScalar(1.25);
+    this.tasD = D.tasD(this.aniso);
+    yield;
+    for (const ad of Object.keys(this.mallar) as Mal[]) {
+      if (this.malUzak[ad]) continue;
+      this.uzakMal(ad);
+      yield;
+    }
+    yield* this.ataSuru();
+    yield* this.bulvarSuru();
+    yield* this.geziSuru();
+    this.kuruldu = true;
+    // Araziler ilk görünecek olandan başlayarak hesaplanır
+    for (const id of GEZI as D.Yer[])
+      for (let i = 0; i < SOKAKLAR.find((k) => k.id === id)!.uzunluk / PARCA; i++) {
+        yield* D.araziAdim(id, i);
+        yield;
       }
-    };
-    const derlenen = new Set<string>();
-    const derle = (o: THREE.Object3D) => {
-      let yeni = false;
-      o.traverse((q) => {
-        const m = q as THREE.InstancedMesh;
-        for (const w of m.material ? [m.material].flat() : []) {
-          const k = [w.uuid, m.isInstancedMesh, !!m.instanceColor, (q as THREE.SkinnedMesh).isSkinnedMesh, m.receiveShadow, m.geometry.hasAttribute('color'), m.geometry.hasAttribute('normal')].join();
-          if (derlenen.has(k)) continue;
-          derlenen.add(k);
-          kaplama(w);
-          yeni = true;
-        }
-      });
-      if (!yeni) return;
-      this.isinma.push(() => this.renderer.compile(o, this.camera, this.scene));
-    };
-    // Araziler, sular, yollar
-    const g = new THREE.PlaneGeometry(1, 1);
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));
-    for (const m of [this.gz.toprak, this.gz.su, this.gz.kaya, ...Object.values(this.gz.yol), this.gz.levha, this.gz.ot, this.gz.tasli, this.gz.bayrak]) derle(new THREE.Mesh(g, m));
-    for (const m of Object.values(this.ufuk)) derle(m);
-    // Çoğaltılan modeller: programı aynı olan bir kez derlenir
-    for (const q of [...this.scene.children]) if ((q as THREE.InstancedMesh).isInstancedMesh) derle(q);
-    for (const q of [this.kilim.kok, this.kosan?.root]) if (q) derle(q);
-    // Şehir dışının engelleri
-    for (const kind of new Set(Object.values(GEZI_KUR).flatMap((k) => [...k.alcak, k.asili, ...k.engel, k.hayvan ?? k.asili])))
-      this.isinma.push(() => {
-        const o = DE.esyaGezi(kind);
-        if (o) derle(o);
-      });
-    // Şehrin engelleri ve yoldan geçenler: ilk göründükleri karede yüklenip takılma yapmasınlar
-    for (const kind of SEHIR_ENGEL)
+    yield* this.kalanIsinma();
+  }
+
+  /** Isınma: bir yer ilk kez görününce ekran kartı beklemesin diye kaplamalar ve çizim programları menüdeyken kare kare yüklenir */
+  private isinma: (() => boolean | void)[] = [];
+  private hazirParca = new Map<number, Parca>();
+  private gorulen = new Set<unknown>();
+  private derlenen = new Set<string>();
+  private sorulan = new WeakSet<object>();
+
+  private kaplama(m: THREE.Material): void {
+    for (const t of Object.values(m)) {
+      if (!(t instanceof THREE.Texture) || this.gorulen.has(t) || t.isRenderTargetTexture || !t.image) continue;
+      this.gorulen.add(t);
+      if (HAFIF) kucult(t);
+      this.isinma.push(() => this.renderer.initTexture(t));
+    }
+  }
+
+  private derle = (o: THREE.Object3D): void => {
+    let yeni = false;
+    o.traverse((q) => {
+      const m = q as THREE.InstancedMesh;
+      for (const w of m.material ? [m.material].flat() : []) {
+        const k = [w.uuid, m.isInstancedMesh, !!m.instanceColor, (q as THREE.SkinnedMesh).isSkinnedMesh, m.receiveShadow, m.geometry.hasAttribute('color'), m.geometry.hasAttribute('normal')].join();
+        if (this.derlenen.has(k)) continue;
+        this.derlenen.add(k);
+        this.kaplama(w);
+        yeni = true;
+      }
+    });
+    if (!yeni) return;
+    this.isinma.push(() => void this.renderer.compile(o, this.camera, this.scene), this.sorgula);
+  };
+
+  /** Çizim programı hazır olunca ilk kullanımdaki yavaş sorgular önden yapılır; her seferinde bir program */
+  private sorgula = (): boolean | void => {
+    for (const q of this.renderer.info.programs as unknown as { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown }[]) {
+      if (this.sorulan.has(q)) continue;
+      if (!q.isReady()) return true;
+      q.getUniforms();
+      q.getAttributes();
+      this.sorulan.add(q);
+      this.isinma.unshift(this.sorgula);
+      return;
+    }
+  };
+
+  /** Engeller ve yoldan geçenler: ilk göründükleri karede yüklenip takılma yapmasınlar */
+  private engelIsin(l: Kind[]): void {
+    for (const kind of l)
       for (let id = 0; id < (kind === 'oto' ? OTOLAR.length : kind === 'dolmus' ? 3 : 1); id++)
         this.isinma.push(() => {
           const o = this.obYap({ kind, id, x: 0, s: 0, vs: 0 } as Ob);
-          derle(o);
+          this.derle(o);
           this.isinma.push(() => this.obSil(o));
         });
-    for (const ad of new Set([...YAYALAR, 'esnaf', 'nene']))
-      this.isinma.push(() => {
-        const k = this.kisi(ad);
-        derle(k.root);
-        this.isinma.push(() => this.birak(k));
-      });
-    for (const kur of Object.values(this.gucModel)) this.isinma.push(() => derle(kur()));
-    derle(this.dortyol.kok);
-    for (const m of Object.values(this.kolSepet)) derle(m);
-    // Yolun ilk turu önden kurulur ve saklanır: koşarken parça kurmak için durulmaz
-    for (let i = 0; i < DONGU / PARCA; i++)
+  }
+
+  /** Yolun ilk turu önden kurulur ve saklanır: koşarken parça kurmak için durulmaz */
+  private parcaIsin(bas: number, son: number): void {
+    for (let i = bas; i < son; i++)
       this.isinma.push(() => {
         const q = this.parcaV.get(i) ?? this.parcaKur(i);
         this.hazirParca.set(i, q);
@@ -592,8 +721,63 @@ export class View {
           o.updateMatrix();
           o.matrixAutoUpdate = false;
         });
-        derle(q.group);
+        this.derle(q.group);
       });
+  }
+
+  /** Verilen yol parçalarında geçen çoğaltılmış modeller */
+  private suruIsin(bas: number, son: number): void {
+    this.isinma.push(() => {
+      const l = new Set<string>();
+      for (let i = bas; i < son; i++) for (const y of this.hazirParca.get(i)?.yerler ?? []) l.add(y.suru);
+      for (const ad of l) this.suruler.get(ad)?.p.forEach(this.derle);
+    });
+  }
+
+  /** Oyun açılmadan: Elma Sokağı ve Çarşı */
+  private ilkYerler(): void {
+    this.parcaIsin(0, GULISTAN);
+    this.suruIsin(0, GULISTAN);
+    for (const m of [this.mallar.peynir, this.mallar.iskembe, this.mallar.portakal, this.malUzak.peynir, this.malUzak.iskembe, this.malUzak.portakal, this.hale, this.parM, this.leke, this.isaret, this.kolSepet.elma, this.kolSepet.carsi, this.boncuk, this.blob]) this.derle(m);
+    if (this.kosan) this.derle(this.kosan.root);
+    this.engelIsin(ILK_ENGEL);
+    for (const ad of new Set([...YAYALAR, 'esnaf', 'nene']))
+      this.isinma.push(() => {
+        const k = this.kisi(ad);
+        this.derle(k.root);
+        this.isinma.push(() => this.birak(k));
+      });
+    for (const kur of Object.values(this.gucModel)) this.isinma.push(() => this.derle(kur()));
+  }
+
+  /** Oyun açılınca ilk iş: Gülistan (modelleri Çarşı'yla aynı dosyadadır) */
+  private gulistanYeri(): void {
+    this.parcaIsin(GULISTAN, ILK_YOL / PARCA);
+    this.suruIsin(GULISTAN, ILK_YOL / PARCA);
+    for (const m of [this.kilim.kok, this.mallar.gul, this.kolSepet.gulistan]) this.derle(m);
+    this.engelIsin(GULISTAN_ENGEL);
+  }
+
+  private *kalanIsinma(): Generator<boolean | void> {
+    // Araziler, sular, yollar
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));
+    this.parcaIsin(ILK_YOL / PARCA, DONGU / PARCA);
+    for (const m of [this.gz.toprak, this.gz.arazi, this.gz.su, this.gz.kaya, ...Object.values(this.gz.yol), this.gz.levha, this.gz.ot, this.gz.tasli, this.gz.bayrak, ...Object.values(this.gz.st), ST.fileMat()]) this.derle(new THREE.Mesh(g, m));
+    for (const m of Object.values(this.ufuk)) this.derle(m);
+    this.derle(this.dortyol.kok);
+    yield;
+    // Çoğaltılan modeller: programı aynı olan bir kez derlenir
+    for (const q of [...this.scene.children]) if ((q as THREE.InstancedMesh).isInstancedMesh) this.derle(q);
+    for (const m of Object.values(this.kolSepet)) this.derle(m);
+    yield;
+    this.engelIsin(BULVAR_ENGEL);
+    for (const kind of new Set(Object.values(GEZI_KUR).flatMap((k) => [...k.alcak, k.asili, ...k.engel, k.hayvan ?? k.asili])))
+      this.isinma.push(() => {
+        const o = DE.esyaGezi(kind);
+        if (o) this.derle(o);
+      });
+    yield;
   }
 
   private mat = (m: THREE.Material): THREE.Material => {
@@ -611,10 +795,13 @@ export class View {
       // Gündüz araçların camı koyu, farı sönüktür; akşam yanar
       if (/^v_(oto|taksi|dolmus)/.test(m.name)) this.gececi.push({ m: q as THREE.MeshBasicMaterial, gunduz: /^v_(otobus|dolmus)/.test(m.name) ? 0.3 : 0.62, guc });
     } else if (m.name.endsWith('_ic')) q = new THREE.MeshBasicMaterial({ map: s.map, color: 0xe6dfd2 });
+    // Saç, kaş, bıyık: telleri saydam dokudan kesilir
+    else if (m.name.startsWith('kisi_sac')) q = new THREE.MeshLambertMaterial({ map: s.map, alphaTest: 0.4, side: THREE.DoubleSide });
     else if (m.name.includes('Yaprak')) q = new THREE.MeshLambertMaterial({ map: s.map, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xe2d8b8 });
     else q = new THREE.MeshLambertMaterial({ map: s.map, color: s.map ? 0xffffff : s.color });
     // Taş anıtlar yakından bakınca da taş taş görünsün
     if (/^g_(malabadi|rizk|hamam|zaviye|yaya|kapi)/.test(m.name)) D.tasEkle(q as THREE.MeshLambertMaterial, this.tasD);
+    if (HAFIF && (q as THREE.MeshStandardMaterial).isMeshStandardMaterial) this.yansit(q);
     this.mats.set(m.name + m.uuid, q);
     return q;
   };
@@ -632,19 +819,22 @@ export class View {
         r.push({ geo: m.geometry.clone().applyMatrix4(m.matrixWorld), mat, golge: golge && !mat.transparent && !(mat as THREE.MeshBasicMaterial).isMeshBasicMaterial });
       });
     }
-    if (!r.length) console.warn('Model yok', ad);
+    // Telefonda duran binaların modeli yoktur (kabartma.ts)
+    if (!r.length && !HAFIF) console.warn('Model yok', ad);
     return r;
   }
 
+  private suruEkle = (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number): void => void (p.length && this.suruler.set(ad, new Suru(this.scene, p, max)));
+
   private suruKur(): void {
-    const S = (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number) => this.suruler.set(ad, new Suru(this.scene, p, max));
+    const S = this.suruEkle;
     TURLER.forEach((t, i) => {
       S(`d_${t}`, this.parcalar(new RegExp(`^d_${t}__`)), 14);
       // Uzak görünüş: tek yüzey, dokudaki göz 340×292 (1024 üstünden)
       const g = t === 'manav' ? 0 : i;
       const x = (g % 3) * 340;
       const y = Math.floor(g / 3) * 292;
-      S(`u_${t}`, [{ geo: yuz(5, 4.3, 2.5, 2.15, 0.02, [x / 1024, y / 1024, (x + 340) / 1024, (y + 292) / 1024]), mat: t === 'manav' ? this.uzakCarsi : this.uzakMat }], 34);
+      if (!HAFIF) S(`u_${t}`, [{ geo: yuz(5, 4.3, 2.5, 2.15, 0.02, [x / 1024, y / 1024, (x + 340) / 1024, (y + 292) / 1024]), mat: t === 'manav' ? this.uzakCarsi : this.uzakMat }], 34);
       for (const k of [0, 1]) {
         // Tabela yüzü + caddeye dik çıkma tabela (iki yüzlü)
         const uv = tabelaUV(t, k, true);
@@ -657,7 +847,7 @@ export class View {
       S(`s_${t}`, this.parcalar(new RegExp(`^s_${t}__`)), 20);
       const [x, y] = [(i % 3) * 340, Math.floor(i / 3) * 292];
       const uv: UV = [(x + 1) / 1024, y / 1024, (x + 339) / 1024, (y + 292) / 1024];
-      S(`us_${t}`, [{ geo: yuz(5, 4.3, 2.5, 2.15, 1.3, uv), mat: this.uzakE }], 40);
+      if (!HAFIF) S(`us_${t}`, [{ geo: yuz(5, 4.3, 2.5, 2.15, 1.3, uv), mat: this.uzakE }], 40);
       S(`ys_${t}`, [{ geo: ayna(yuz(5, 4.3, 2.5, 2.15, 1.3, uv)), mat: this.uzakY }], 20);
       for (const k of [0, 1]) {
         const on = yuz(4.94, 1.14, 2.5, 4.02, 1.375, tabelaUV(t, k, false));
@@ -686,10 +876,13 @@ export class View {
       const govde = kutu.clone();
       const c = new THREE.Color(duvar);
       govde.setAttribute('color', new THREE.BufferAttribute(new Float32Array(govde.getAttribute('position').count * 3).map((_, q) => [c.r, c.g, c.b][q % 3]), 3));
-      S(`ub_${b}`, [{ geo: on, mat: this.uzakBina }, { geo: govde.translate(0, -0.3, 0), mat: this.duzMat }], 34);
+      if (!HAFIF) S(`ub_${b}`, [{ geo: on, mat: this.uzakBina }, { geo: govde.translate(0, -0.3, 0), mat: this.duzMat }], 34);
     });
     for (const [e, n] of [['direk', 22], ['saksi', 16], ['bank', 12], ['ekran', 3]] as const) S(`e_${e}`, this.parcalar(new RegExp(`^e_${e}__`), true), n);
     S('e_su', [...this.parcalar(/^e_su__/, true), { geo: this.suG, mat: E.suMat() }], 8);
+    // Gülistan'ın havuzu ayrıca kaynar; iki yanındaki su yollarının üstünden koşulur
+    S('e_kaynak', [{ geo: E.kaynakGeo([[0, -1.3, 0.42], [0, 0, 0.56], [0, 1.3, 0.42]], 0.47), mat: E.kaynakMat() }], 8);
+    S('e_yalak', [{ geo: E.yalakGeo(), mat: E.renkli }, { geo: E.suGeo(E.YALAK.en - 0.3, E.YALAK.boy, 0.036), mat: E.suMat() }, { geo: E.kaynakGeo([-1.8, -0.6, 0.6, 1.8].map((z) => [0, z, 0.17]), 0.036), mat: E.kaynakMat() }], 14);
     for (const i of [0, 1, 2, 3]) S(`p_${i}`, [{ geo: this.panoG, mat: E.renkli, golge: true }, { geo: this.panoYuz(i), mat: this.pano }], 10);
     S('agac', this.parcalar(/^Agac_1/, true), 60);
     // Avuçların arasından fışkıran su telleri
@@ -719,7 +912,7 @@ export class View {
   private parla!: Record<'kure' | 'far' | 'stop' | 'yesil' | 'kirmizi' | 'stopYer' | 'farYer' | 'ikaz', THREE.MeshBasicMaterial>;
 
   /** Uzaktaki binaların resmi: sahneye yan yana konur, verilen ışıkta (0 gündüz, 1 akşam) bir kez önden çizilir */
-  private uzakCek(en: number, boy: number, K: number, ak: number): { sc: THREE.Scene; hedef: THREE.WebGLRenderTarget; cek: () => void } {
+  private uzakCek(en: number, boy: number, K: number, ak: number): { sc: THREE.Scene; hedef: THREE.WebGLRenderTarget; cek: () => Generator<boolean | void> } {
     const hedef = new THREE.WebGLRenderTarget(en * K, Math.round(boy * K), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 });
     hedef.texture.anisotropy = this.aniso;
     const sc = new THREE.Scene();
@@ -729,10 +922,21 @@ export class View {
     gun.castShadow = false;
     gun.position.set(6, 42, 17);
     sc.add(gok, gun);
-    const cek = () => {
+    const programlar = this.renderer.info.programs as unknown as { isReady(): boolean }[];
+    const cek = function* (this: View): Generator<boolean | void> {
       const kam = new THREE.OrthographicCamera(0, en, boy, 0, 0.1, 60);
       kam.position.z = 30;
       const r = this.renderer;
+      // Kaplamalar tek tek, programlar beklemeden hazırlanır; resim ancak hepsi hazır olunca çekilir
+      sc.traverse((q) => (q as THREE.Mesh).isMesh && this.kaplama((q as THREE.Mesh).material as THREE.Material));
+      yield;
+      r.setRenderTarget(hedef);
+      r.compile(sc, kam);
+      r.setRenderTarget(null);
+      yield;
+      while (!programlar.every((q) => q.isReady())) yield true;
+      this.isinma.push(this.sorgula);
+      yield;
       const [renk, al] = [r.getClearColor(new THREE.Color()), r.getClearAlpha()];
       r.setClearColor(0, 0);
       r.setRenderTarget(hedef);
@@ -740,36 +944,40 @@ export class View {
       r.render(sc, kam);
       r.setRenderTarget(null);
       r.setClearColor(renk, al);
-    };
+    }.bind(this);
     return { sc, hedef, cek };
   }
 
   /** Atatürk Bulvarı: apartmanlar, cami, refüj ve bitkiler */
-  private ataSuru(): void {
-    const S = (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number) => this.suruler.set(ad, new Suru(this.scene, p, max));
+  private *ataSuru(): Generator<boolean | void> {
+    const S = this.suruEkle;
     const golge = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     const [N, HM] = [A.APTLAR.length, 33];
     const { sc, hedef, cek } = this.uzakCek(N * 20, HM, 16, 0);
     this.uzakApt = new THREE.MeshBasicMaterial({ map: hedef.texture, alphaTest: 0.5 });
-    A.APTLAR.forEach((b, i) => {
+    for (const [i, b] of A.APTLAR.entries()) {
       const [w, h] = A.APT[b];
       const p = this.parcalar(new RegExp(`^a_${b}__`));
       S(`a_${b}`, [...p, { geo: new THREE.BoxGeometry(w, h - 2, 7).translate(w / 2, h / 2 - 1, -3.6), mat: golge, golge: true }], 10);
-      S(`au_${b}`, [{ geo: yuz(w, h - 4.3, w / 2, (h + 4.3) / 2, 0.05, [(i * 20) / (N * 20), 4.3 / HM, (i * 20 + w) / (N * 20), h / HM]), mat: this.uzakApt }], 24);
+      if (!HAFIF) S(`au_${b}`, [{ geo: yuz(w, h - 4.3, w / 2, (h + 4.3) / 2, 0.05, [(i * 20) / (N * 20), 4.3 / HM, (i * 20 + w) / (N * 20), h / HM]), mat: this.uzakApt }], 24);
       for (const q of p) {
         const m = new THREE.Mesh(q.geo, q.mat);
         m.position.x = i * 20;
         sc.add(m);
       }
-    });
-    cek();
+      yield;
+    }
+    if (!HAFIF) yield* cek();
+    yield;
     for (const t of TURLER)
       for (const k of [0, 1]) {
         const uv = tabelaUV(t, k, true);
         const cik = [yuz(0.8, 0.8, 0, 0, 0.05, uv), yuz(0.8, 0.8, 0, 0, 0.05, uv).rotateY(Math.PI)].map((g) => g.rotateY(Math.PI / 2).translate(k ? 0.4 : 4.6, 3.75, 0.85));
         S(`at_${t}${k}`, [{ geo: mergeGeometries([yuz(4.86, 0.98, 2.5, 3.79, 0.295, tabelaUV(t, k, false)), ...cik])!, mat: this.aTabela }], 24);
       }
+    yield;
     const b = A.bitkiler();
+    yield;
     S('a_cam', b.cam, 110);
     S('a_palmiye', b.palmiye, 16);
     b.tarh.forEach((p, i) => S(`a_tarh${i}`, p, 8));
@@ -780,6 +988,7 @@ export class View {
     for (const i of [0, 1, 2]) S(`a_park${i}`, this.parcalar(new RegExp(`^v_oto${i}__`), true), 4);
     for (const i of [0, 1]) S(`a_resim${i}`, [{ geo: yuz(8, 8, 4, 4.1, 0, [i / 2, 0, i / 2 + 0.5, 1]), mat: this.duvarR }], 1);
     S('a_simitaraba', this.parcalar(/^a_simitaraba__/, true), 3);
+    yield;
     const f = Y.flama();
     S('y_flama', [{ geo: f.ip, mat: this.duzMat }, { geo: f.bez, mat: new THREE.MeshLambertMaterial({ map: Y.flamaDokusu(), side: THREE.DoubleSide }) }], 8);
     S('y_ayrac', [{ geo: Y.ayrac(), mat: this.duzMat }], 14);
@@ -927,8 +1136,8 @@ export class View {
     for (const [k, i] of [[24, 0], [82, 1]]) if (acik(k)) koy(`y_yazi${(i + sira) % 2}`, 2.5, 0, k, 0, 2);
   }
 
-  private bulvarSuru(): void {
-    const S = (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number) => this.suruler.set(ad, new Suru(this.scene, p, max));
+  private *bulvarSuru(): Generator<boolean | void> {
+    const S = this.suruEkle;
     const golge = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     const lamba = this.isikM(0xfff0d8, 0.3);
     this.parla = {
@@ -936,18 +1145,19 @@ export class View {
       stopYer: this.isikM(0xff2a18, 0.34, 'uzun'), farYer: this.isikM(0xfff0d0, 0.42, 'uzun'), ikaz: this.isikM(0xffa020, 0.9), kure: this.isikM(0xe4ecff, 0.7),
     };
     const vitrin = this.isikM(0xffd9a0, 0.42, 'duvar');
+    yield;
     // Uzaktaki binalar: akşam ışığında bir kez resme çizilir, yakına gelince gerçek model geçer
     const N = B.BLOKLAR.length;
     const [K, HM] = [20, 34.5];
     const { sc, hedef, cek } = this.uzakCek(N * 20, HM, K, 1);
-    B.BLOKLAR.forEach((b, i) => {
+    for (const [i, b] of B.BLOKLAR.entries()) {
       const [w, h] = B.BLOK[b];
       const p = this.parcalar(new RegExp(`^v_${b}__`));
       const kutu = new THREE.BoxGeometry(w, h, 7).translate(w / 2, h / 2, -3.6);
       S(`v_${b}`, [...p, { geo: kutu, mat: golge, golge: true }, { geo: B.leke(w, 5.4, 0.035).translate(w / 2, 0, 2.7), mat: vitrin }], 14);
       const [u0, u1] = [(i * 20) / (N * 20), (i * 20 + w) / (N * 20)];
       this.uzakBlok ??= new THREE.MeshBasicMaterial({ map: hedef.texture, alphaTest: 0.5 });
-      S(`vu_${b}`, [{ geo: yuz(w, h, w / 2, h / 2, 0.05, [u0, 0, u1, h / HM]), mat: this.uzakBlok }], 26);
+      if (!HAFIF) S(`vu_${b}`, [{ geo: yuz(w, h, w / 2, h / 2, 0.05, [u0, 0, u1, h / HM]), mat: this.uzakBlok }], 26);
       for (const q of p) {
         if (q.mat.transparent) continue;
         const m = new THREE.Mesh(q.geo, q.mat);
@@ -963,15 +1173,19 @@ export class View {
           sc.add(m);
         }
       }
-    });
-    cek();
+      yield;
+    }
+    if (!HAFIF) yield* cek();
+    yield;
     for (const i of [0, 1, 2, 3]) S(`vr_${i}`, [{ geo: yuz(6.2, 3.1, 10, 8.55, 0.32, reklamUV(i)), mat: this.reklam }], 6);
 
     for (const [ad, n, gol] of [['refuj', 30, false], ['cit', 40, false], ['fidan', 30, true], ['lamba', 24, true]] as const) S(`v_${ad}`, this.parcalar(new RegExp(`^v_${ad}__`), gol), n);
     S('v_kalp', [...this.parcalar(/^v_kalp__/, true), { geo: new THREE.PlaneGeometry(11, 9).translate(0, 3.6, -1.1), mat: this.isikM(0xff4a38, 0.42) }, { geo: B.leke(12, 9, 0.05).translate(0, 0, 2), mat: this.isikM(0xff6a50, 0.4) }], 2);
+    yield;
     // Durak: yandaki afiş ışıklıdır (modelde x ekseni yol boyunca)
     const afis = (i: number) => mergeGeometries([Math.PI / 2, -Math.PI / 2].map((a) => yuz(1.25, 1.95, 0, 0, 0.09, panoUV(i)).rotateY(a).translate(2.08, 1.28, -0.22)))!;
     for (const i of [0, 1, 2, 3]) S(`v_durak${i}`, [...this.parcalar(/^v_durak__/, true), { geo: afis(i), mat: this.pano }], 4);
+    yield;
     // Sokak lambası: iki kolun ucunda parıltı, iki yolda ışık havuzu
     S('i_lamba', [{ geo: mergeGeometries([-1, 1].map((y) => new THREE.PlaneGeometry(4.4, 2.4).rotateZ(y * 0.42).translate(y * 1.55, 8.1, 0.12)))!, mat: this.isikM(0xe8f0ff, 0.55) }, { geo: mergeGeometries([B.leke(13, 21, 0.028).translate(5.2, 0, 0), B.leke(12, 21, 0.028).translate(-5.6, 0, 0)])!, mat: lamba }], 24);
     // Trafik ışığı: kol baştan başa yanar, asfalta rengi vurur
@@ -981,25 +1195,30 @@ export class View {
       const isi = mergeGeometries([[-2.9, 5.15], [-5.3, 5.15], [0.02, 2.5]].map(([x, z]) => new THREE.PlaneGeometry(1.5, 1.5).translate(x, z + (g ? 0.32 : -0.32), 0.27)))!;
       S(`v_isik_${ad}`, [...this.parcalar(/^v_isik__/, true), ...kol, { geo: goz, mat: kol[0].mat }, { geo: isi, mat: this.parla[ad] }, { geo: new THREE.PlaneGeometry(7.6, 1.9).translate(-3, 5.95, 0.16), mat: this.parla[ad] }, { geo: B.leke(7.5, 15, 0.04).translate(-3, 0, 3), mat: this.isikM(g ? 0xff3020 : 0x20ff80, 0.22) }], 5);
     }
-    this.avmSuru(S, golge);
+    yield;
+    yield* this.avmSuru(S, golge);
+    yield;
     for (const [ad, n] of [['kulliye', 1], ['minare', 4], ['kultur', 1]] as const) S(`v_${ad}`, this.parcalar(new RegExp(`^v_${ad}__`)), n);
     this.yamac = Q.yamacMat(this.aniso);
     S('v_midyeci', [...this.parcalar(/^v_midyeci__/, true), { geo: yuz(1.5, 0.3, 0, 1.79, 1.93, B.MIDYE_UV), mat: this.vTabela }, { geo: new THREE.PlaneGeometry(3.4, 2.2).translate(0, 1.75, 1.95), mat: this.parla.ikaz }], 3);
     // Karşıdan gelen trafik: farlar koşana bakar
+    yield;
     for (const o of ['oto0', 'oto1', 'oto2', 'taksi', 'dolmus', 'dolmusy', 'otobus']) {
       const [y, b, x] = o === 'otobus' ? [0.8, 8.8, 0.83] : o.startsWith('dolmus') ? [0.93, 3.42, 0.7] : [0.69, 2.2, 0.68];
       const far = mergeGeometries([-1, 1].map((k) => new THREE.PlaneGeometry(1.7, 1.7).translate(k * x, y, b)))!;
       const ek = o === 'otobus' ? this.aracEk('otobus') : o.startsWith('dolmus') ? this.aracEk('dolmus', o === 'dolmusy' ? 1 : 0) : [];
       S(`k_${o}`, [...[...this.parcalar(new RegExp(`^v_${o.replace('dolmusy', 'dolmus')}__`)), ...ek].map((p) => ({ ...p, geo: p.geo.clone().rotateY(Math.PI) })), { geo: far, mat: this.parla.far }, { geo: B.leke(2.6, 10, 0.036).translate(0, 0, b + 4.4), mat: this.parla.farYer }], 9);
+      yield;
     }
   }
 
   /** AVM'ler, önlerindeki meydanın simgeleri ve yan duvar resimleri */
-  private avmSuru(S: (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number) => void, golge: THREE.Material): void {
+  private *avmSuru(S: (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number) => void, golge: THREE.Material): Generator<void> {
     const yazi = new THREE.MeshBasicMaterial({ map: B.avmTabela(this.aniso), transparent: true, depthWrite: false });
     yazi.color.setScalar(1.3);
     const resim = new THREE.MeshBasicMaterial({ map: B.duvarResmi(this.aniso), color: 0xb8b0a8 });
     const U = B.AVM_UV;
+    yield;
     const isik = { avmpark: this.isikM(0x8a7cff, 0.5, 'duvar'), avmkuyu: this.isikM(0xe8ffd8, 0.42, 'duvar') };
     const yazilar = {
       avmpark: [yuz(18.5, 2.31, 30, 17.45, -0.2, U.raman), yuz(11.6, 1.45, 9.5, 12.68, 0.34, U.raman), yuz(11.8, 4.98, 9.5, 9.15, 0.34, U.pano)],
@@ -1042,6 +1261,14 @@ export class View {
     for (const q of M) q.bitir();
   }
 
+  /** Tribün sesi: stadyuma yaklaştıkça artar, sahada tamdır */
+  tribunde(s: number): number {
+    const { sokak, q } = sokakta(s);
+    const t = sokak.id === 'batiraman' ? q - 300 : sokak.id === 'stadyum' ? q : -999;
+    const S = THREE.MathUtils.smoothstep;
+    return 0.34 * S(t, -110, 60) + 0.66 * S(t, STAT.on, STAT.ic0 + 6) - 0.66 * S(t, STAT.ic1, STAT.son) - 0.34 * S(t, STAT.son, STAT.son + 60);
+  }
+
   /** Fıskiyenin yolun neresinde olduğu (su sesi için) */
   fiskiyeS = 1e9;
   private ozalBas = SOKAKLAR.slice(0, SOKAKLAR.findIndex((k) => k.id === 'ozal')).reduce((t, k) => t + k.uzunluk, 0);
@@ -1082,6 +1309,19 @@ export class View {
         this.suruler.get(`k_${ad}`)!.ekle(m);
       }
     }
+    // Çevre yolunda karşıdan gelenler: önce kıvrımdan çıkar, sonra düz yolda yaklaşır
+    const cevre = Math.floor(sim.s / DONGU) * DONGU + CEVRE_YOLU;
+    if (cevre - sim.s < UZAK && sim.s < cevre + CATAL + 60)
+      for (let i = 0; i < 15; i++) {
+        const v = [13, 15.5, 11.5][i % 3];
+        const L = 330;
+        const s = i * 22 + (i % 3) * 6 - this.t * v;
+        const q = sim.s - cevre - 18 + ((((s - sim.s) % L) + L) % L);
+        if (q < 22 || q > CATAL + 115) continue;
+        const [x, d, a] = ST.yolda(q, ST.KARSI[i % 3]);
+        m.makeRotationY(a).setPosition(x, 0, -(cevre + d));
+        this.suruler.get(`k_${i % 5 === 4 ? yan[i % 6] : adlar[(i * 7) % 4]}`)!.ekle(m);
+      }
     // Dörtyolda adanın çevresini dönenler
     const orta = ozal + DORTYOL.q;
     if (orta - sim.s < UZAK && sim.s < orta + 60)
@@ -1246,11 +1486,22 @@ export class View {
     gok.intensity = THREE.MathUtils.lerp(2.1, 1.85, a);
   }
 
-  private geziSuru(): void {
-    const S = (ad: string, p: ConstructorParameters<typeof Suru>[1], max: number) => this.suruler.set(ad, new Suru(this.scene, p, max));
+  private *geziSuru(): Generator<boolean | void> {
+    const S = this.suruEkle;
     this.gz = D.malzemeler(this.aniso, this.duzMat, E.suMat().normalMap!, this.tasD);
-    for (const [ad, n] of [['malabadi', 1], ['kopru55', 1], ['turbe', 1], ['rizk', 1], ['hamam', 1], ['zaviye', 1], ['yaya', 1], ['kapi', 1], ['kamelya', 60], ['cardak', 20], ['tesis', 1], ['oyun', 3], ['tekne', 4]] as const) S(`g_${ad}`, this.parcalar(new RegExp(`^g_${ad}__`), true), n);
+    if (HAFIF) this.yansit(this.gz.su);
+    yield;
+    for (const [ad, n] of [['malabadi', 1], ['kopru55', 1], ['turbe', 1], ['rizk', 1], ['hamam', 1], ['zaviye', 1], ['yaya', 1], ['kapi', 1], ['kamelya', 60], ['cardak', 20], ['tesis', 1], ['oyun', 3], ['tekne', 4]] as const) {
+      S(`g_${ad}`, this.parcalar(new RegExp(`^g_${ad}__`), true), n);
+      yield;
+    }
+    yield;
     for (const [ad, p, n] of D.suruler(this.gz)) S(ad, p, n);
+    yield;
+    for (const [ad, p, n] of siteSuruler(this.gz)) S(ad, p, n);
+    yield;
+    for (const [ad, p, n] of ST.statSuruler(this.gz)) S(ad, p, n);
+    yield;
     this.ufuk = D.ufuk();
     this.scene.add(...Object.values(this.ufuk));
   }
@@ -1405,6 +1656,7 @@ export class View {
     this.portrait = h > w;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.camera.projectionMatrix.elements[3] = this.bukum;
   }
 
   reset(sim: Sim): void {
@@ -1435,6 +1687,72 @@ export class View {
   // -------------------------------------------------------------- Cadde
 
   private parcaKur(i: number): Parca {
+    const p = this.parcaYap(i);
+    if (HAFIF) this.toplaP(p, i);
+    return p;
+  }
+
+  private kabartma = new Map<string, Kabartma>();
+  private async kabartmaEkle(kok: string, ad: string): Promise<void> {
+    const k = await kabartmaAl(kok, ad, this.aniso);
+    k.mat.color.setScalar(k.kat);
+    this.kabartma.set(ad, k);
+  }
+  private yuzeyler = new Map<THREE.BufferGeometry, Yuzey>();
+
+  /** Telefonda parçadaki cepheler, tabelalar ve bina gölgeleri 50 metrede bir, malzeme başına tek çizimde toplanır */
+  private toplaP(p: Parca, i: number): void {
+    const l = new Map<string, { mat: THREE.Material; golge: boolean; bas: number; l: { y: Yuzey; m: THREE.Matrix4 }[] }>();
+    const koy = (s: number, mat: THREE.Material, y: Yuzey, m: THREE.Matrix4, golge = false) => {
+      const yari = Math.min(1, Math.max(0, Math.floor((s / PARCA - i) * 2)));
+      const k = `${yari}${mat.uuid}${golge}`;
+      if (!l.has(k)) l.set(k, { mat, golge, bas: (i + yari / 2) * PARCA, l: [] });
+      l.get(k)!.l.push({ y, m });
+    };
+    const UZAKTAN: Record<string, string> = { us_: 's_', u_: 'd_', uz_: 'z_', ub_: 'b_', au_: 'a_', vu_: 'v_' };
+    p.yerler = p.yerler.filter((y) => {
+      const on = /^[a-z]+_/.exec(y.suru)?.[0] ?? '';
+      let ad = y.suru;
+      if (UZAKTAN[on]) {
+        // Yakındaki eşi zaten konur; hep uzaktan görünenlerin yerine de aynı resim geçer
+        if (y.min > 0) return false;
+        ad = UZAKTAN[on] + ad.slice(on.length);
+      }
+      const e = y.m.elements;
+      const yon: Yon = Math.abs(e[2]) < 0.5 * Math.abs(e[0]) ? 'O' : e[2] < 0 ? 'L' : 'R';
+      for (const k of this.kabartma.values()) {
+        const r = k.parca.get(`${ad}_${yon}`) ?? (ad === 'v_minare' ? k.parca.get(`${ad}_L`) : undefined);
+        if (r) koy(y.s, k.mat, r, y.m);
+      }
+      if (UZAKTAN[on]) return false;
+      if (!/^(s|d|z|b|te|yt|ys|t|at|vt|vr|r|a_(krem|pembe|gri|ofis|eski)$|v_(kule|lacivert|tas|kavis|turuncu)$)/.test(on === 'a_' || on === 'v_' ? ad : on.slice(0, -1))) return this.suruler.has(ad);
+      for (const m of this.suruler.get(ad)?.p ?? []) {
+        let r = this.yuzeyler.get(m.geometry);
+        if (!r) {
+          const g = m.geometry;
+          const n = g.getAttribute('position').count;
+          const ix = g.index?.array ?? Uint16Array.from({ length: n }, (_, q) => q);
+          this.yuzeyler.set(g, (r = { konum: g.getAttribute('position').array as Float32Array, uv: (g.getAttribute('uv')?.array ?? new Float32Array(n * 2)) as Float32Array, yakin: ix, uzak: ix }));
+        }
+        koy(y.s, m.material as THREE.Material, r, y.m, m.castShadow);
+      }
+      return false;
+    });
+    p.toplu = [];
+    for (const { mat, golge, bas, l: y } of l.values()) {
+      const { geo, yakin, uzak } = topla(y);
+      if (!(mat as THREE.MeshBasicMaterial).isMeshBasicMaterial) geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = golge;
+      m.receiveShadow = !(mat as THREE.MeshBasicMaterial).isMeshBasicMaterial;
+      if (mat.transparent) m.renderOrder = 2;
+      p.group.add(m);
+      p.owned.push(geo);
+      p.toplu.push({ m, bas, yakin, uzak });
+    }
+  }
+
+  private parcaYap(i: number): Parca {
     const yerde = sokakta(i * PARCA + 1);
     const sira = Math.round((i * PARCA - yerde.bas) / PARCA);
     if (yerde.sokak.id === 'elma') return this.elmaKur(i, sira);
@@ -1520,6 +1838,7 @@ export class View {
         [`p_${(n * 2) % 4}`, 'e_su', `p_${(n * 2 + 1) % 4}`].forEach((ad, k) => {
           const q = t + [0, ORTA.havuz, ORTA.boy][k];
           if (q >= 0 && q < PARCA) koy(ad, 0, 0, q, 0, 3, 1, k === 1 ? 1.5 : 1);
+          if (k === 1) for (const [su, y] of [['e_kaynak', 0], ['e_yalak', -YALAK_Q], ['e_yalak', YALAK_Q]] as const) if (q + y >= 0 && q + y < PARCA) koy(su, 0, 0, q + y, 0, 3);
         });
       }
 
@@ -1703,17 +2022,38 @@ export class View {
           const d = y.s - sim.s;
           if (d - y.r > GOLGE_S !== uzak || d < -12 - y.r || d <= y.min || d > y.max) continue;
           // Dar ekranın yanında kalan ağaç, kaya, direk çizilmez; pay, gölgesi ve iki doldurma arası içindir
-          if (HAFIF && y.r <= 6 && Math.abs(y.m.elements[12]) > 12 + Math.max(0, d + y.r + 9) * en) continue;
+          if (HAFIF && y.r <= 6 && Math.abs(y.m.elements[12] + this.bukum * Math.max(0, d) ** 2 - Math.tan(this.bakis) * (d + 5)) > 12 + Math.max(0, d + y.r + 9) * en) continue;
           this.suruler.get(y.suru)?.ekle(y.m, true);
         }
       if (!uzak) for (const s of this.suruler.values()) s.yakinBitti();
     }
     for (const s of this.suruler.values()) s.bitir();
+    for (const v of this.parcaV.values())
+      for (const { m, bas, yakin, uzak } of v.toplu ?? []) {
+        const d = bas - sim.s;
+        m.visible = d > -PARCA / 2 - 14 && d < UZAK;
+        m.geometry.setDrawRange(d < YAKIN_T ? 0 : yakin, d < YAKIN_T ? yakin : uzak);
+      }
   }
 
   // -------------------------------------------------------------- Engeller
 
+  /** Engeli kurar; eşyası çevresinden biraz aydınlık olur (insanlar ve üstüne çıkılan araçlar olduğu gibi kalır) */
   private obYap(o: Ob): THREE.Object3D {
+    const g = this.obKur(o);
+    if (UST[o.kind]) return g;
+    const kisiler = new Set(((g.userData.k as Kisi[] | undefined) ?? []).map((k) => k.root as THREE.Object3D));
+    const gez = (q: THREE.Object3D) => {
+      if (kisiler.has(q)) return;
+      const m = q as THREE.Mesh;
+      if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(E.belirgin) : E.belirgin(m.material);
+      q.children.forEach(gez);
+    };
+    gez(g);
+    return g;
+  }
+
+  private obKur(o: Ob): THREE.Object3D {
     const g = new THREE.Group();
     const u = g.userData;
     if (SABIT.includes(o.kind)) return g; // caddeyle birlikte çizilir
@@ -1731,7 +2071,13 @@ export class View {
     if (gezi) {
       g.add(gezi);
       if (o.kind === 'misirci' || o.kind === 'balikci') ek(o.kind === 'misirci' ? 'dayi' : 'esnaf', 0.1, -0.95, Math.PI);
+      if (o.kind === 'caymasa') ek('adam2', 1.0, -0.45, Math.PI * 1.1);
       if (o.kind === 'hediyelik') ek('kadin1', 1.05, -0.5, Math.PI * 0.95);
+      if (o.kind === 'kofteci' || o.kind === 'atkici') {
+        const kof = o.kind === 'kofteci';
+        ek(kof ? 'esnaf' : 'adam3', kof ? 0.1 : 0, kof ? -0.95 : -0.8, Math.PI);
+        g.add(new THREE.Mesh(ST.yaziYuz(kof ? ST.YAZI.kofte : ST.YAZI.atki, kof ? 1.45 : 1.4, 0.26, 0, kof ? 0.72 : 0.6, -(kof ? 0.475 : 0.435)), this.gz.st.yazi));
+      }
       return g;
     }
     switch (o.kind) {
@@ -1740,6 +2086,16 @@ export class View {
         return g;
       case 'yolcu':
         ek(['adam1', 'adam2', 'adam3'][o.id % 3], 0, 0, 0);
+        return g;
+      case 'futbolcu':
+        ek('topcu', 0, 0, 0);
+        return g;
+      case 'calim':
+        ek('topcu', 0, 0, 0);
+        parca(DE.futbolTopu());
+        return g;
+      case 'toplar':
+        g.add(DE.toplar());
         return g;
       case 'alcakpano':
       case 'askipano':
@@ -1905,6 +2261,31 @@ export class View {
     switch (o.kind) {
       case 'yaya':
         return ks[0].yuru(t * 5.2 + o.id);
+      case 'futbolcu':
+        // Isınma koşusu: dizler yüksek, kollar bükülü
+        ks[0].yuru(t * 9 + o.id, 0.72);
+        for (const a of ['L', 'R'] as const) ks[0].don(`Onkol_${a}`, 1.45);
+        ks[0].don('Govde', -0.1);
+        ks[0].root.position.y = Math.abs(Math.cos(t * 9 + o.id)) * 0.05;
+        return;
+      case 'calim': {
+        // Topu ayağında sürerek enine geçer
+        const y = Math.sign(o.vx) || 1;
+        ks[0].yuru(t * 10 + o.id, 0.8);
+        for (const a of ['L', 'R'] as const) ks[0].don(`Onkol_${a}`, 1.2);
+        ks[0].don('Govde', -0.16);
+        ks[0].root.position.x = -y * 0.3;
+        ks[0].root.rotation.y = -y * Math.PI * 0.5;
+        pr[0].position.set(y * (0.42 + Math.abs(Math.sin(t * 5 + o.id / 2)) * 0.22), 0.17, 0);
+        pr[0].rotation.z = -o.x * 5;
+        return;
+      }
+      case 'toplar':
+        m.children[0].children.forEach((k, i) => {
+          k.rotation.x = -o.s * 4 + i * 2;
+          k.position.y = 0.24 + Math.abs(Math.sin(o.s * 1.1 + i * 1.3)) * 0.12;
+        });
+        return;
       case 'pamukcu':
         ks[0].dur(t + o.id);
         ks[0].don('Kol_R', 0.6, 0, 0.15);
@@ -1927,6 +2308,9 @@ export class View {
       case 'misirci':
       case 'balikci':
       case 'hediyelik':
+      case 'caymasa':
+      case 'kofteci':
+      case 'atkici':
         ks[0].dur(t + o.id);
         ks[0].don('Kol_R', 0.4, 0, 2.0 + Math.sin(t * 6 + o.id) * 0.3);
         return;
@@ -2089,7 +2473,7 @@ export class View {
       const y = (m.userData.y ??= o.x >= sim.x ? 1 : -1) as number;
       const pr = (m.userData.parca as THREE.Object3D[] | undefined) ?? [];
       const sendele = Math.sin(Math.min(1, t * 1.5) * Math.PI) * -0.35 * y;
-      if (['yaya', 'yolcu', 'simitci', 'baloncu', 'pamukcu', 'halay', 'cocuk', 'hali', 'merdiven', 'hamal', 'cekcek'].includes(o.kind)) {
+      if (['yaya', 'yolcu', 'simitci', 'baloncu', 'pamukcu', 'halay', 'cocuk', 'hali', 'merdiven', 'hamal', 'cekcek', 'futbolcu', 'calim'].includes(o.kind)) {
         for (const k of m.userData.k as Kisi[]) {
           k.root.rotation.z = sendele;
           k.root.position.x += y * dt * Math.max(0, 1.6 - t * 3);
@@ -2120,7 +2504,7 @@ export class View {
     const e = new THREE.Euler();
     let n = 0;
     const sayU: Partial<Record<Mal, number>> = {};
-    const say: Record<Mal, number> = { peynir: 0, iskembe: 0, portakal: 0, gul: 0, altin: 0, misir: 0, gelincik: 0, balik: 0, incir: 0 };
+    const say: Record<Mal, number> = { peynir: 0, iskembe: 0, portakal: 0, gul: 0, altin: 0, misir: 0, atki: 0, top: 0, dondurma: 0, gelincik: 0, balik: 0, incir: 0 };
     const gorunen = new Set<Gul>();
     for (const c of sim.guller) {
       const d = c.s - sim.s;
@@ -2132,7 +2516,7 @@ export class View {
         gorunen.add(c);
         let m = this.gucler.get(c);
         if (!m) {
-          this.gucler.set(c, (m = c.guc === 'sepet' ? this.kolSepet[sokakta(c.s).sokak.id].clone() : this.gucModel[c.guc]()));
+          this.gucler.set(c, (m = c.guc === 'sepet' ? this.kolSepet[sepetYeri(c.s)].clone() : this.gucModel[c.guc]()));
           m.scale.setScalar(1.35);
           m.visible = true;
           this.scene.add(m);
@@ -2143,9 +2527,13 @@ export class View {
       if (n >= 90) continue;
       const mm = this.mallar[c.mal];
       if (!c.guc && Math.max(say[c.mal], sayU[c.mal] ?? 0) < mm.instanceMatrix.count) {
-        q.makeRotationFromEuler(e.set(c.mal === 'gul' ? 0.6 : 0.25, this.t * 2 + c.s, 0)).setPosition(cx, y + 0.12, -c.s);
-        q.scale(new THREE.Vector3(1.25, 1.25, 1.25));
-        if (d > MAL_YAKIN) this.malUzak[c.mal].setMatrixAt((sayU[c.mal] = (sayU[c.mal] ?? 0) + 1) - 1, q);
+        // Atkı ve balık hep yandan görünür, dönmez: atkı sallanır, balık kuyruğunu çırpar gibi kıvrılır
+        if (c.mal === 'balik') q.makeRotationFromEuler(e.set(0, Math.sin(this.t * 7 + c.s) * 0.28, Math.sin(this.t * 3.5 + c.s) * 0.2));
+        else q.makeRotationFromEuler(c.mal === 'atki' ? e.set(0.12, Math.sin(this.t * 2.2 + c.s * 0.5) * 0.45, Math.sin(this.t * 1.7 + c.s) * 0.06) : e.set(c.mal === 'gul' ? 0.6 : 0.25, this.t * 2 + c.s, 0));
+        q.setPosition(cx, y + 0.12, -c.s);
+        q.scale(new THREE.Vector3().setScalar(c.mal === 'balik' ? 1.55 : 1.25));
+        const uzak = d > MAL_YAKIN && this.malUzak[c.mal];
+        if (uzak) uzak.setMatrixAt((sayU[c.mal] = (sayU[c.mal] ?? 0) + 1) - 1, q);
         else mm.setMatrixAt(say[c.mal]++, q);
       }
       const h = c.guc ? 1.9 + Math.sin(this.t * 5) * 0.15 : 0.9;
@@ -2154,11 +2542,12 @@ export class View {
     }
     for (const k of Object.keys(say) as Mal[]) {
       this.mallar[k].count = say[k];
-      this.malUzak[k].count = sayU[k] ?? 0;
+      if (this.malUzak[k]) this.malUzak[k].count = sayU[k] ?? 0;
     }
     this.hale.count = n;
     for (const m of [...Object.values(this.mallar), ...Object.values(this.malUzak), this.hale]) {
-      if (m.count) m.instanceMatrix.needsUpdate = true;
+      // Boş liste çizim sırasına hiç girmesin
+      if ((m.visible = m.count > 0)) m.instanceMatrix.needsUpdate = true;
     }
     for (const [c, m] of this.gucler)
       if (!gorunen.has(c)) {
@@ -2172,12 +2561,15 @@ export class View {
     while (this.gezenS < sim.s + 48) {
       const { sokak: { id: yer }, q: yq } = sokakta(this.gezenS);
       // Dörtyolun solu araç yoludur, yürüyen olmaz
-      const y = R() < 0.5 && !(yer === 'ozal' && yq < DORTYOL.meydan + 8) && !(yer === 'ata' && yq > 588) ? -1 : 1;
+      const y = R() < 0.5 && !(yer === 'ozal' && yq < DORTYOL.meydan + 8) && !(yer === 'ata' && yq > 588) && yer !== 'batiraman' ? -1 : 1;
+      // Stadyum: dışarıda ve tünelde taraftar, sahanın kenarında takım arkadaşları
+      const saha = yer === 'stadyum' && yq > STAT.ic0 && yq < STAT.ic1;
+      const tunel = yer === 'stadyum' && !saha && yq > STAT.on - 3 && yq < STAT.son + 2;
       // Çarşıda üç kişiden biri tablacı: tablanın arkasında, yüzü yola dönük
       const satici = yer === 'carsi' && R() < 0.36;
-      const k = this.kisi(satici ? ['esnaf', 'dayi', 'adam1', 'esnaf', 'nene'][Math.floor(R() * 5)] : YAYALAR[Math.floor(R() * YAYALAR.length)]);
-      const v = satici || R() < (yer === 'carsi' ? 0.55 : 0.3) ? 0 : (R() < 0.5 ? 1 : -1) * (0.8 + R() * 0.5);
-      const x = satici ? 4.78 : yer === 'elma' ? 3.55 + R() * 0.2 : yer === 'carsi' ? 2.55 + R() * 0.1 : yer === 'ata' ? (y < 0 ? 15.9 + R() : v ? 5 + R() * 0.9 : 7 + R() * 0.7) : yer === 'istiklal' ? (y < 0 ? 4.35 : v ? 5 + R() * 0.6 : 5.6 + R() * 0.6) : yer === 'kira' ? 4.2 + R() * 0.4 : yer === 'malabadi' ? (y < 0 ? 4.3 : 4.4 + R()) : yer === 'hasankeyf' ? (y < 0 ? 4.4 + R() * 1.6 : 4.6 + R() * 2.4) : yer === 'ozal' ? (y < 0 ? 16 : sokakta(this.gezenS).q > 535 ? 4.5 : v ? 5.4 : 8) + R() * 1.2 : v ? 4.25 + R() * 0.3 : 5.6 + R() * 0.25;
+      const k = this.kisi(saha ? ['topcu', 'topcu', 'adam1', 'topcu', 'adam3'][Math.floor(R() * 5)] : satici ? ['esnaf', 'dayi', 'adam1', 'esnaf', 'nene'][Math.floor(R() * 5)] : YAYALAR[Math.floor(R() * YAYALAR.length)]);
+      const v = satici || tunel || R() < (yer === 'carsi' ? 0.55 : 0.3) ? 0 : (R() < 0.5 ? 1 : -1) * (0.8 + R() * 0.5);
+      const x = satici ? 4.78 : yer === 'elma' ? 3.55 + R() * 0.2 : yer === 'carsi' ? 2.55 + R() * 0.1 : yer === 'ata' ? (y < 0 ? 15.9 + R() : v ? 5 + R() * 0.9 : 7 + R() * 0.7) : saha ? 4.5 + R() * 2 : tunel ? 4.55 + R() * 0.25 : yer === 'stadyum' ? 4.8 + R() * 1.6 : yer === 'batiraman' ? 5.5 + R() * 1.7 : yer === 'istiklal' ? (y < 0 ? 4.35 : v ? 5 + R() * 0.6 : 5.6 + R() * 0.6) : yer === 'kira' || yer === 'site' ? 4.2 + R() * 0.4 : yer === 'malabadi' ? (y < 0 ? 4.3 : 4.4 + R()) : yer === 'hasankeyf' ? (y < 0 ? 4.4 + R() * 1.6 : 4.6 + R() * 2.4) : yer === 'ozal' ? (y < 0 ? 16 : sokakta(this.gezenS).q > 535 ? 4.5 : v ? 5.4 : 8) + R() * 1.2 : v ? 4.25 + R() * 0.3 : 5.6 + R() * 0.25;
       this.scene.add(k.root);
       this.gezenler.push({ k, s: this.gezenS, x: y * x, v, f: R() * 6, satici });
       this.gezenS += (yer === 'carsi' ? 2 + R() * 3.4 : 3.2 + R() * 4) * (HAFIF ? 1.45 : 1);
@@ -2264,7 +2656,7 @@ export class View {
     if (kovala || SABIT.includes(kind)) this.hareket.sendele();
     const RENK: Partial<Record<Kind, number[]>> = {
       karpuz: [0xd8202c, 0xe8404a, 0x2f6a2c, 0xf2e6d0], kasa: [0xe07a12, 0xc42a16, 0xb58d5a], tezgah: [0xe07a12, 0xc42a16, 0x9fb02a, 0xb8281e], cuval: [0xa5240f, 0xd99a1a, 0x6b4122],
-      simitci: [0xb8661c, 0xd99a4a], branda: [0xa3343f, 0x54708f, 0xc98a3a, 0x8b6fa3], araba: [0xb08655, 0xa0764a], cam: [0xdff0f6, 0xbfd8e2], bidon: [0x1f5fb0, 0xfbf3da, 0xffffff], sucuk: [0x6b1d14, 0xb03020], hamal: [0xbfa574, 0xdc7f5c], cekcek: [0x9fc4cc, 0xdff0f6], misirci: [0xe0b03a, 0x9aae58, 0xc98f2c], pamukcu: [0xe0a4b8, 0xa9c8d8, 0xffffff], mangal: [0xc4491c, 0x3a2a24, 0x7a3a22], piknik: [0xa8322a, 0xe4ddce, 0x3b6636], balikkasa: [0xcfe0e6, 0xb9bdb4], balikci: [0xcfe0e6, 0xb9bdb4, 0xd9b83a], kaz: [0xf0ede4], koyun: [0xe2d8c3], comlek: [0xb0683c, 0xa35c34, 0xc48a58], kilim: [0x8a2a22, 0x22304e, 0xd9c49a], hediyelik: [0x8a2a22, 0x2c5a8c, 0xb0683a], yuvarkaya: [0xb39b76, 0x8d7a5c], dal: [0x3c5a30, 0x54733c], odun: [0x6a5038, 0xc7a06c], kedi: [0xfbf3da], baloncu: [0xa83a40, 0xc9a24a, 0x4a6f94], ortu: [0x8f8572, 0x6b543a, 0xb9b0a0], havuz: [0xc9dcdc, 0xeaf4f4, 0x9fbcbc], pano: [0x3a3d40, 0xcfc8ba],
+      simitci: [0xb8661c, 0xd99a4a], branda: [0xa3343f, 0x54708f, 0xc98a3a, 0x8b6fa3], araba: [0xb08655, 0xa0764a], cam: [0xdff0f6, 0xbfd8e2], bidon: [0x1f5fb0, 0xfbf3da, 0xffffff], sucuk: [0x6b1d14, 0xb03020], hamal: [0xbfa574, 0xdc7f5c], cekcek: [0x9fc4cc, 0xdff0f6], misirci: [0xe0b03a, 0x9aae58, 0xc98f2c], pamukcu: [0xe0a4b8, 0xa9c8d8, 0xffffff], mangal: [0xc4491c, 0x3a2a24, 0x7a3a22], piknik: [0xa8322a, 0xe4ddce, 0x3b6636], balikkasa: [0xcfe0e6, 0xb9bdb4], balikci: [0xcfe0e6, 0xb9bdb4, 0xd9b83a], kaz: [0xf0ede4], koyun: [0xe2d8c3], comlek: [0xb0683c, 0xa35c34, 0xc48a58], kilim: [0x8a2a22, 0x22304e, 0xd9c49a], hediyelik: [0x8a2a22, 0x2c5a8c, 0xb0683a], bariyer: [0xb6bbbd, 0xa51f28], atkiip: [0xab1f29, 0xe9e6de], atkici: [0xab1f29, 0xe9e6de], kofteci: [0x5f3420, 0xc98d4c, 0xb52a1c], engelcik: [0xe07a1c, 0xe8d23a], huni: [0xdd6a1c, 0xf2f1ec], filet: [0xf0f0ec, 0xd8b52a], baraj: [0xd8b52a, 0xb3222c], topkafes: [0xf2f1ec, 0x26282a], toplar: [0xf2f1ec, 0x26282a], yuvarkaya: [0xb39b76, 0x8d7a5c], dal: [0x3c5a30, 0x54733c], calicit: [0x4b6632, 0x5e7a3d], elarabasi: [0x6d8a3e, 0x84994c, 0x3f6a4a], gulkemer: [0xa3262c, 0xc98a92, 0x557038], cimbicme: [0x6d8a3e, 0xb5502c], caymasa: [0x9c2f14, 0xe2dccd, 0xb9bfc2], odun: [0x6a5038, 0xc7a06c], kedi: [0xfbf3da], baloncu: [0xa83a40, 0xc9a24a, 0x4a6f94], ortu: [0x8f8572, 0x6b543a, 0xb9b0a0], havuz: [0xc9dcdc, 0xeaf4f4, 0x9fbcbc], pano: [0x3a3d40, 0xcfc8ba],
     };
     this.sac(RENK[kind] ?? [0xcfc8ba, 0x9a9184], kind === 'karpuz' || kind === 'tezgah' || kind === 'havuz' ? 34 : 20, sim.x * dar(sim.s), 0.8, sim.s + 0.6);
     this.shake = 0.3;
@@ -2319,11 +2711,46 @@ export class View {
     this.leke.instanceMatrix.needsUpdate = true;
   }
 
+  /** Yaklaşan engellerin yerdeki çerçevesi: uzakta yavaşça belirir, yanından geçerken söner */
+  private isaretler(sim: Sim): void {
+    const m = new THREE.Matrix4();
+    let n = 0;
+    if (!this.vitrin)
+      for (const o of sim.obs) {
+        const d = o.s - sim.s;
+        if (n >= 40 || o.hit || UST[o.kind] || o.kind === 'heykel' || d < -o.halfL - 1 || d > 62) continue;
+        const gor = Math.min(1, (62 - d) / 16, Math.max(0, (d + o.halfL + 1) / 1.6));
+        const D = dar(o.s);
+        this.isaret.setMatrixAt(n++, m.makeScale(o.halfW * 2 * D + 0.74, gor * 0.98 + (o.bottom > 0 ? 2 : 0) + 0.001, Math.max(0.7, o.halfL * 2) + 0.74).setPosition(o.x * D, 0.034, -o.s));
+      }
+    this.isaret.visible = n > 0;
+    this.isaret.count = n;
+    this.isaret.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Su yolundan geçerken ayağın altından su sıçrar; havuzun kaynağı yaklaşınca duyulur (0–1) */
+  private sicraS = 0;
+  suSesi(s: number): number {
+    const d = s - GULISTAN * PARCA - ORTA.ilk - ORTA.havuz;
+    if (d < -30 || d > (ORTA.adet - 1) * ORTA.ara + 30) return 0;
+    const n = Math.min(ORTA.adet - 1, Math.max(0, Math.round(d / ORTA.ara)));
+    return 0.4 * Math.max(0, 1 - Math.abs(d - n * ORTA.ara) / 26);
+  }
+  private sicrat(sim: Sim): void {
+    const d = sim.s - GULISTAN * PARCA - ORTA.ilk - ORTA.havuz;
+    if (this.vitrin || !sim.grounded || Math.abs(sim.x) > 0.75 || d < -10 || d > ORTA.adet * ORTA.ara || Math.abs(sim.s - this.sicraS) < 1.1) return;
+    const k = Math.abs(((d + ORTA.ara / 2) % ORTA.ara) - ORTA.ara / 2);
+    if (Math.abs(k - YALAK_Q) > E.YALAK.boy / 2) return;
+    this.sicraS = sim.s;
+    this.sac([0xe6f1f4, 0xffffff, 0xb9d3da], 5, sim.x, 0.08, sim.s);
+  }
+
   // -------------------------------------------------------------- Kare
 
   update(sim: Sim, dt: number): void {
     if (!this.hazir) return;
     this.t += dt;
+    E.suZaman.value = this.t;
     const ilk = Math.max(0, Math.floor((sim.s - 20) / PARCA));
     let son = Math.floor((sim.s + UZAK) / PARCA);
     // Açık arazide daha uzak görünür
@@ -2344,6 +2771,8 @@ export class View {
     this.topla(sim);
     this.canlilar(sim, dt);
     if (this.leke.visible) this.lekeler(sim);
+    this.isaretler(sim);
+    this.sicrat(sim);
 
     // Koşan
     const pz = -sim.s;
@@ -2357,7 +2786,7 @@ export class View {
     // Güçler koşanın üstünde görünür: kolunda sepet, başında dönen boncuk
     for (const k of Object.values(this.kolSepet)) k.visible = false;
     if (sim.sepetT > 0) {
-      const k = this.kolSepet[sokakta(sim.s).sokak.id];
+      const k = this.kolSepet[sepetYeri(sim.s)];
       k.visible = true;
       this.kosan!.uc('Onkol_L', 0.2, k.position);
       k.position.y -= 0.24;
@@ -2370,7 +2799,8 @@ export class View {
     }
     if (sim.davulT > 0 && this.kare % 3 === 0) this.sac([0xffc53d, 0xe5263a, 0xffffff, 0x35b34a], 2, px, sim.y + 1.1, sim.s, 0.6);
 
-    this.gz.su.normalMap!.offset.set(Math.sin(this.t * 0.2) * 0.04, this.t * 0.035);
+    ST.zaman.value = this.t;
+    if (this.kuruldu) this.gz.su.normalMap!.offset.set(Math.sin(this.t * 0.2) * 0.04, this.t * 0.035);
     E.suMat().normalMap!.offset.set(Math.sin(this.t * 0.3) * 0.05, this.t * 0.06);
 
     // Parçacıklar
@@ -2396,13 +2826,16 @@ export class View {
     this.camX += (px * 0.7 - this.camX) * (1 - Math.exp(-dt * 10));
     // Uçarken kamera kilimin arkasına iner, aşağıda sokak görünür
     this.camY += (sim.y * THREE.MathUtils.lerp(0.7, 0.56, this.ucusG) - this.camY) * (1 - Math.exp(-dt * 7));
-    this.camera.position.set(this.camX, up + this.camY, pz + back);
+    // Stadyumun etrafında kamera virajın içine bakar; geniş ekran zaten yanları görür
+    const vr = this.vitrin ? viraj(-1) : viraj(sim.s);
+    const bakis = (this.portrait ? 0.27 : 0.13) * vr.dis - (this.portrait ? 0.1 : 0.04) * vr.ic;
+    this.camera.position.set(this.camX - Math.sin(bakis) * back, up + this.camY, pz + Math.cos(bakis) * back);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt);
       this.camera.position.x += (Math.random() - 0.5) * this.shake * 0.7;
       this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.7;
     }
-    this.camera.lookAt(this.camX, 1.75 + this.camY, pz - 7);
+    this.camera.lookAt(this.camX + Math.sin(bakis) * 7, 1.75 + this.camY, pz - Math.cos(bakis) * 7);
     let fov = (this.portrait ? 70 : 58) + sim.tempo * 6 + (sim.davulT > 0 ? 6 : 0) + this.ucusG * 7;
     this.gecis = Math.max(0, this.gecis - dt * 1.5);
     if (this.vitrin || this.gecis > 0) {
@@ -2442,12 +2875,13 @@ export class View {
     this.dogal = ilkKare ? yakin : this.dogal + (yakin - this.dogal) * (1 - Math.exp(-dt * 2));
     sis.near = 55 + 55 * this.dogal;
     sis.far = 245 + 365 * this.dogal;
-    for (const id of GEZI as D.Yer[]) {
+    if (this.kuruldu) for (const id of Object.keys(this.ufuk) as D.UfukYeri[]) {
       const h = this.ufuk[id];
-      const o = (id === (acik ? yer.sokak.id : 'istiklal') ? this.dogal : 0) * (1 - 0.75 * this.ak);
+      const o = (id === (acik ? D.ufukYeri(yer.sokak.id as D.Yer) : 'istiklal') ? this.dogal : 0) * (1 - 0.75 * this.ak);
       h.material.opacity = ilkKare ? o : h.material.opacity + (o - h.material.opacity) * (1 - Math.exp(-dt * 1.2));
       h.visible = h.material.opacity > 0.01;
       h.position.set(this.camX, 0, pz);
+      h.rotation.y = vr.yon;
     }
     this.scene.environmentIntensity = CEVRE - 0.3 * this.ak;
     // Telefonda çarşının yeri fazla koyu kalmasın
@@ -2456,12 +2890,29 @@ export class View {
     this.kubbe.visible = this.ak > 0.002;
     this.kubbe.material.uniforms.ak.value = this.ak;
     this.kubbe.position.set(this.camX, 0, pz);
-    this.tabela.emissiveIntensity = this.aTabela.emissiveIntensity = 0.1 + 0.65 * this.ak;
+    this.tabela.emissiveIntensity = 0.1 + 0.65 * this.ak;
     // Işıksız çizilen uzak görünüşler de akşamla kararır
-    this.uzakApt.color.setScalar(1 - 0.68 * this.ak);
-    this.uzakMat.color.setScalar(1 - 0.35 * this.ak);
-    this.uzakCarsi.color.setScalar(1 - 0.35 * this.ak);
+    if (HAFIF) {
+      this.kabartma.get('sokak')!.mat.color.setScalar(KABARTMA.sokak.kat * (1 - 0.35 * this.ak));
+      this.kabartma.get('ata')?.mat.color.setScalar(KABARTMA.ata.kat * (1 - 0.68 * this.ak));
+    } else {
+      this.uzakMat.color.setScalar(1 - 0.35 * this.ak);
+      this.uzakCarsi.color.setScalar(1 - 0.35 * this.ak);
+    }
     this.reklam.emissiveIntensity = 0.18 + 0.75 * this.ak;
+    this.pano.emissiveIntensity = 0.3 + 0.6 * this.ak;
+    if (this.kuruldu) this.sonrakiler(sim);
+    this.sun.target.position.set(this.camX, 0, pz - 9);
+    this.sun.position.copy(this.sun.target.position).add(new THREE.Vector3(11 - 9 * this.ic, 42, 17 - 14 * this.ic).applyAxisAngle(this.camera.up, vr.yon));
+    this.scene.backgroundRotation.y = vr.yon;
+    this.camera.projectionMatrix.elements[3] = this.bukum = vr.k;
+    this.bakis = bakis;
+  }
+
+  /** Oyun açıldıktan sonra yüklenen yerlerin her karede değişen şeyleri */
+  private sonrakiler(sim: Sim): void {
+    this.aTabela.emissiveIntensity = 0.1 + 0.65 * this.ak;
+    if (!HAFIF) this.uzakApt.color.setScalar(1 - 0.68 * this.ak);
     this.yolReklam.emissiveIntensity = 0.18 + 0.7 * this.ak;
     this.tasitIsik.color.setScalar(0.82 + 0.45 * this.ak);
     for (const { m, gunduz, guc } of this.gececi) m.color.setScalar(gunduz + (guc - gunduz) * this.ak);
@@ -2471,24 +2922,30 @@ export class View {
     this.dortyol.kok.position.set(DORTYOL.x, 0, -dy);
     this.dortyol.kok.visible = dy - sim.s < UZAK;
     if (this.dortyol.kok.visible) this.dortyol.guncelle(this.t, this.ak, this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
-    this.pano.emissiveIntensity = 0.3 + 0.6 * this.ak;
-    for (const { m, c } of this.isiklar) m.color.copy(c).multiplyScalar(this.ak);
+    for (const { m, c } of this.isiklar) {
+      m.color.copy(c).multiplyScalar(this.ak);
+      m.visible = this.ak > 0.004; // gündüz sönük ışık çizilmez
+    }
     this.gecit.color.setScalar(1 - 0.72 * this.ak);
     this.trafik(sim);
     this.pompa(sim);
     this.tekneler(sim);
-    this.sun.target.position.set(this.camX, 0, pz - 9);
-    this.sun.position.copy(this.sun.target.position).add(new THREE.Vector3(11 - 9 * this.ic, 42, 17 - 14 * this.ic));
   }
 
   private cizK = 0;
-  render(): void {
+  /** bos: koşu durmuşken (menü, duraklatma, yol beklenirken) arkadaki hazırlığa daha çok süre ayrılır */
+  render(bos = false): void {
     if (!this.hazir) return;
-    for (const t = performance.now(); this.isinma.length && performance.now() - t < 5; ) this.isinma.shift()!();
+    // Çarpınca yanıp sönerken durulursa koşan görünmez kalmasın
+    if (bos) this.player.visible = true;
+    // Koşarken iki karede bir kısa bir iş yapılır, oyun akıcı kalır; bulvara az kaldıysa ya da koşu durmuşsa hızlanır
+    const acele = bos || this.player.position.z < -ILK_YOL / 2;
+    const is = this.tam || (!acele && this.cizK % 2) ? 0 : this.calis(bos ? 20 : acele ? 4 : 2);
     // Telefonda gölge iki karede bir yenilenir
-    if (HAFIF) this.renderer.shadowMap.needsUpdate = KALITE[this.kalite][1] && this.cizK++ % 2 === 0;
+    if (HAFIF) this.renderer.shadowMap.needsUpdate = KALITE[this.kalite][1] && this.cizK % 2 === 0;
+    this.cizK++;
     this.renderer.render(this.scene, this.camera);
-    if (!this.isinma.length) this.kaliteOlc();
+    this.kaliteOlc(is > 0);
   }
 
   /** Görüntü ayarı: 0 en iyi. Ekran çözünürlüğü üst sınırı ve gölge */
@@ -2563,11 +3020,11 @@ export class View {
   /** Son hafiflemeden önceki gerçek kare süresi */
   private olcOnce = 0;
   /** Koşarken 45 karenin altına düşerse bir basamak hafifler */
-  private kaliteOlc(): void {
+  private kaliteOlc(mesgul: boolean): void {
     const n = performance.now();
     const d = n - this.olcS;
     this.olcS = n;
-    if (d > 400 || this.vitrin || this.olcBitti || document.hidden) return; // arka planda ya da duraklamada ölçme
+    if (mesgul || d > 400 || this.vitrin || this.olcBitti || document.hidden) return; // hazırlıkta, arka planda ya da duraklamada ölçme
     this.olcT += d;
     // Çok yavaşsa 90 kare beklemez
     if (++this.olcN < 90 && !(this.olcN >= 20 && this.olcT > 1600)) return;

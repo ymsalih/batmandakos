@@ -17,14 +17,23 @@ const resimler = new Map<string, ImageBitmap>();
 /** doku.mjs buradan okur: adı olan her tuval */
 export const cizilen = new Map<string, HTMLCanvasElement>();
 
-/** Hazır resimleri indirir; açılamayanı oyun kendisi çizer */
-export const resimleriAl = (kok: string, bitti: () => void): Promise<void>[] =>
-  LISTE.map(async (ad) => {
-    try {
-      const b = await (await fetch(`${kok}m/t/${ad}.webp${SURUM}`)).blob();
-      resimler.set(ad, await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-    } catch {}
-    bitti();
+/** Oyun açılmadan gereken resimler: Elma Sokağı, Çarşı ve onlarla aynı dosyadaki Gülistan */
+const ILK = /^(tabela_(elma|gulistan)|parke_|sokak_|tavan_|bulanik_|(tak|reklam|pano|etiket)$)/;
+
+/** Hazır resimleri indirir: ilk yerlerinkini ya da kalanları (inenler `once` bitince çözülür). Açılamayanı oyun kendisi çizer */
+export const resimleriAl = (kok: string, ilk: boolean, once?: Promise<void>): Promise<void>[] =>
+  LISTE.filter((ad) => ILK.test(ad) === ilk).map(async (ad) => {
+    for (let n = 0; n < 3; n++)
+      try {
+        const c = await fetch(`${kok}m/t/${ad}.webp${SURUM}`);
+        if (!c.ok) return;
+        const b = await c.blob();
+        await once;
+        resimler.set(ad, await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+        return;
+      } catch {
+        await new Promise((r) => setTimeout(r, 800));
+      }
   });
 
 /** Tuvalden doku. Adı varsa ve hazır resmi inmişse çizmeden onu kullanır */

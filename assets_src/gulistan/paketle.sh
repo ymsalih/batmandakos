@@ -4,7 +4,7 @@ cd "$(dirname "$(realpath "$0")")"; P=../../yetistir/public; mkdir -p ara  # dra
 shopt -s extglob
 # Çay işi kalktı; dolmuş ve rampa Atatürk Bulvarı'nda kullanılabilir
 npx gltf-transform merge pismis/!(k_@(topcu|sdayi|teyze|gkiz|gerkek)|e_tepsi|e_bardak|e_dolmus|e_rampa|s_*|z_*|v_*|a_*|g_*|e_sucuk).glb ara/_hepsi.glb --merge-scenes >/dev/null && node renk.mjs ara/_hepsi.glb && npx gltf-transform draco ara/_hepsi.glb $P/gulistan.glb --method edgebreaker >/dev/null
-# Oynanan beş karakter (kosan.py)
+# Oynanan beş karakter (kisi.py)
 npx gltf-transform merge pismis/k_@(topcu|sdayi|teyze|gkiz|gerkek).glb ara/_kosan.glb --merge-scenes >/dev/null && npx gltf-transform draco ara/_kosan.glb $P/kosan.glb --method edgebreaker >/dev/null
 # Elma Sokağı ayrı dosyada
 npx gltf-transform merge pismis/s_*.glb pismis/e_sucuk.glb ara/_elma.glb --merge-scenes >/dev/null && node renk.mjs ara/_elma.glb && npx gltf-transform draco ara/_elma.glb $P/elma.glb --method edgebreaker >/dev/null

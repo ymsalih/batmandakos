@@ -1,4 +1,4 @@
-/** Seçilebilen koşanlar (modelleri: assets_src/gulistan/kosan.py) */
+/** Seçilebilen koşanlar (modelleri: assets_src/gulistan/kisi.py) */
 import type { Hal } from './sim.ts';
 
 export interface Kosan {

@@ -112,7 +112,8 @@ export interface Dortyol {
   /** t sn, ak: 0 gündüz – 1 akşam; oran: ekranın piksel boyu (tane büyüklüğü için) */
   guncelle(t: number, ak: number, oran: number): void;
 }
-export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, cimen: THREE.Material): Dortyol {
+/** Adım adım kurulur: koşarken arkada hazırlandığı için her yield bir ara verir */
+export function* dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, cimen: THREE.Material): Generator<void, Dortyol> {
   const kok = new THREE.Group();
   const { q, x: X, ada, yol, meydan, sol } = DORTYOL;
   const z = zeminler(aniso);
@@ -143,6 +144,7 @@ export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, 
   // Meydan taşı solda; sağda ara sokağın iki kaldırımı
   ekle(mergeGeometries([dik(sol - 60, YOL.sol, 0, meydan, 0.002), dik(YOL.sag, 75, 18, 42, 0.002)])!, tas);
   ekle(mergeGeometries([yer(new THREE.CircleGeometry(yol, 72), 0.016), dik(YOL.kenar - 0.4, 75, 23, 37, 0.014), dik(sol - 60, X - 15, 22, 38, 0.014)])!, asfalt);
+  yield;
   // Çizgiler: ada çevresinde düz, dönüş halkasında kesik; ara sokakların ortası
   const cizgi: G[] = [new THREE.RingGeometry(ada + 0.35, ada + 0.47, 72)];
   for (let i = 0; i < 26; i++) cizgi.push(new THREE.RingGeometry(16.1, 16.24, 6, 1, (i / 26) * Math.PI * 2, 0.13));
@@ -150,6 +152,7 @@ export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, 
   for (let x = -44; x > -100; x -= 6) cizgi.push(new THREE.PlaneGeometry(3, 0.12).translate(x - X, 0, 0));
   ekle(mergeGeometries(cizgi.map((g) => boya(yat(g.toNonIndexed(), 0.022), 0xc9c7be)))!, Object.assign(duz.clone(), { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
 
+  yield;
   // Ada: siyah-beyaz bordür, çimen, şimşir halkası, havuz
   const l: G[] = [];
   for (let i = 0; i < 48; i++) l.push(boya(new THREE.CylinderGeometry(ada, ada + 0.06, 0.24, 2, 1, true, (i / 48) * Math.PI * 2, Math.PI / 24).translate(0, 0.12, 0), i % 2 ? 0x2b2d30 : 0xcfcbc0));
@@ -160,6 +163,7 @@ export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, 
     if (i % 8 === 0) continue;
     l.push(boya(new THREE.IcosahedronGeometry(0.34, 1).scale(1, 0.85 + (i % 3) * 0.08, 1).translate(Math.cos(a) * 9.05, 0.46, Math.sin(a) * 9.05), [0x3f5a30, 0x4a6637, 0x37502b][i % 3]));
   }
+  yield;
   // Fıskiye memeleri
   for (const [n, r] of [[1, 0], [8, 2.5], [24, 5.7]]) for (let i = 0; i < n; i++) l.push(boya(new THREE.CylinderGeometry(0.03, 0.06, 0.2, 6).translate(Math.cos((i / n) * Math.PI * 2) * r, 0.55, Math.sin((i / n) * Math.PI * 2) * r), 0x6d7276));
   ekle(mergeGeometries(l)!, duz, true);
@@ -168,6 +172,7 @@ export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, 
   ekle(c, cimen);
   ekle(yer(new THREE.CircleGeometry(6.12, 48), 0.5), su);
 
+  yield;
   // Kıvrık ışık direkleri: kenardan kalkıp havuza eğilir, akşam bembeyaz yanar
   const direk = new THREE.MeshBasicMaterial({ color: 0xdfe3e6 });
   const boru: G[] = [];
@@ -182,6 +187,7 @@ export function dortyol(aniso: number, duz: THREE.Material, su: THREE.Material, 
   ekle(mergeGeometries(boru)!, direk);
   ekle(mergeGeometries(hale)!, isik(0xbfd0ff, 0.42, 'uzun'));
 
+  yield;
   // Havuzun rengi suya, çimene ve asfalta vurur
   const vur: THREE.MeshBasicMaterial[] = [];
   for (const [r, y, renk, guc, dx, dz] of [[7, 0.53, 0x3a6cff, 1.1, 0, 0], [4.2, 0.54, 0xa040ff, 0.9, 2.6, 1.6], [4, 0.54, 0x30e0a0, 0.7, -2.4, -2.2], [21, 0.03, 0x5a58e0, 0.36, 0, 0]] as const) {

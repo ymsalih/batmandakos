@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { draco, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions';
+import { draco, prune, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions';
 import draco3d from 'draco3dgltf';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
@@ -20,8 +20,13 @@ const yarim = async (q) => {
 };
 const mb = (f) => (statSync(f).size / 1048576).toFixed(2);
 
+/** Duran binalar telefonda model değil hazır resimdir (kabartma.mjs) */
+const RESIM = /^(s_|d_|b_|z_|a_(krem|pembe|gri|ofis|eski)__|v_(kule|lacivert|tas|kavis|turuncu|avmpark|avmkuyu|kulliye|minare)__)/;
+
 async function model(ad) {
   const d = await io.read(join(P, `${ad}.glb`));
+  for (const n of d.getRoot().listNodes()) if (RESIM.test(n.getName())) n.dispose();
+  await d.transform(prune());
   let [once, sonra] = [0, 0];
   for (const m of d.getRoot().listMeshes())
     for (const p of m.listPrimitives()) {
@@ -32,6 +37,11 @@ async function model(ad) {
         weldPrimitive(p);
         simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: 0.45, error: 0.0012 });
       }
+      // Kaldırımdaki insanlar kameradan uzak: 4 mm hata seçilmez
+      else if (n > 300 && ad === 'gulistan' && /^kisi/.test(p.getMaterial()?.getName() ?? '')) {
+        weldPrimitive(p);
+        simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.0022 });
+      }
       sonra += p.getIndices().getCount() / 3;
     }
   await Promise.all(d.getRoot().listTextures().map(async (t) => t.setImage(await yarim(Buffer.from(t.getImage()))).setMimeType('image/webp')));
@@ -40,5 +50,5 @@ async function model(ad) {
   console.log(ad.padEnd(9), `${Math.round(once / 1000)} → ${Math.round(sonra / 1000)} bin üçgen`, `${mb(join(P, `${ad}.glb`))} → ${mb(join(P, 'm', `${ad}.glb`))} MB`);
 }
 const sec = process.argv.slice(2);
-await Promise.all((sec.length ? sec : ['gulistan', 'elma', 'carsi', 'bulvar', 'ata', 'gezi', 'kosan']).map(model));
+await Promise.all((sec.length ? sec : ['gulistan', 'elma', 'bulvar', 'ata', 'gezi', 'kosan']).map(model));
 if (!sec.length) for (const a of ['zemin_ana', 'zemin_ana_n']) await sharp(await yarim(join(P, `${a}.webp`))).toFile(join(P, 'm', `${a}.webp`));

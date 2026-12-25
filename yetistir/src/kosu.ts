@@ -154,8 +154,8 @@ export class Hareket {
     h.oR = kar(1.5, 1.62, k) + on * 0.32;
     h.kyL = -0.28;
     h.kyR = 0.28;
-    h.kzL = 0.13;
-    h.kzR = -0.13;
+    h.kzL = 0.05;
+    h.kzR = -0.05;
     h.kuX = kar(-0.3, -0.62, k) + 0.2 * Math.sin(P2 * 2 * f - 0.6);
     h.kuZ = 0.22 * Math.sin(P2 * f - 0.5);
   }
@@ -285,8 +285,8 @@ export class Hareket {
       h.oR = 0.34;
       h.kyL = -0.25;
       h.kyR = 0.25;
-      h.kzL = 0.2 - n * 0.01;
-      h.kzR = -0.2 + n * 0.01;
+      h.kzL = 0.1 - n * 0.01;
+      h.kzR = -0.1 + n * 0.01;
       h.kuZ = -w * 0.05;
     }
     return h;

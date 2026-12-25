@@ -1,4 +1,4 @@
-/** İnsanlar: kalabalık 9 kemikli (assets_src/gulistan/insan.py), oynanan karakterler 13 kemikli (kosan.py). Yüzleri -z'ye bakar. */
+/** İnsanlar: kalabalık 9 kemikli oynanan karakterler 13 kemikli (ikisi de assets_src/gulistan/kisi.py). Yüzleri -z'ye bakar. */
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 

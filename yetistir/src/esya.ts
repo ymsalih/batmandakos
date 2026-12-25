@@ -1,6 +1,7 @@
 /** Küçük eşyalar: gül, altın, karpuz, halı, balon, davul, nazar boncuğu, sepet, reklam panosu, havuz suyu. Hepsi oyun açılırken üretilir. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HAFIF } from './hazir.ts';
 
 type G = THREE.BufferGeometry;
 
@@ -11,7 +12,9 @@ function boya(g: G, renk: number, f?: (x: number, y: number, z: number) => numbe
   const a = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const k = f ? f(p.getX(i), p.getY(i), p.getZ(i)) : 1;
-    a.set([c.r * k, c.g * k, c.b * k], i * 3);
+    a[i * 3] = c.r * k;
+    a[i * 3 + 1] = c.g * k;
+    a[i * 3 + 2] = c.b * k;
   }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
@@ -303,6 +306,102 @@ export const suMat = bir(() => {
   return new THREE.MeshStandardMaterial({ color: 0x3a5652, roughness: 0.07, normalMap: n, normalScale: new THREE.Vector2(0.24, 0.24), envMapIntensity: 1.6 });
 });
 export const suGeo = (w: number, l: number, y: number): G => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(0, y, 0);
+
+/** Gülistan'da panolarla havuzun arasındaki yere gömülü su yolu: taş kenarı yere eş, üstünden koşulur */
+export const YALAK = { en: 1.5, boy: 4.8 };
+export const yalakGeo = (): G => {
+  const { en, boy: l } = YALAK;
+  const tas = (w: number, d: number, x: number, z: number) => boya(new THREE.BoxGeometry(w, 0.05, d).translate(x, 0.025, z), 0x9b9a94, (a, _, b) => 0.9 + 0.12 * Math.sin(Math.round(a * 4 + b * 1.7) * 2.3));
+  const n = 8;
+  return kat([...[-1, 1].flatMap((y) => Array.from({ length: n }, (_, i) => tas(0.17, l / n - 0.012, y * (en / 2 - 0.085), -l / 2 + ((i + 0.5) * l) / n))), ...[-1, 1].map((y) => tas(en, 0.17, 0, y * (l / 2 + 0.085)))]);
+};
+/** Akan suyun saati (sn) */
+export const suZaman = { value: 0 };
+/** Memelerden kaynayan su: [x, z, yükseklik]; y: suyun yüzü */
+export function kaynakGeo(l: [number, number, number][], y: number): G {
+  const r: G[] = [];
+  for (const [x, z, h] of l)
+    for (let i = 0; i < 6; i++) {
+      // Ortadan yükselip kenara dökülen ince yaprak
+      const g = new THREE.PlaneGeometry(1, 1, 1, 6);
+      const p = g.getAttribute('position');
+      const a = (i / 6) * Math.PI * 2 + x + z;
+      for (let k = 0; k < p.count; k++) {
+        const v = p.getY(k) + 0.5;
+        const q = v * v * h * 0.55;
+        const w = p.getX(k) * (0.035 + v * h * 0.34);
+        p.setXYZ(k, x + Math.cos(a) * q - Math.sin(a) * w, y + h * (1 - (1.45 * v - 0.78) ** 2 / 0.61), z + Math.sin(a) * q + Math.cos(a) * w);
+      }
+      r.push(g);
+    }
+  return kat(r);
+}
+export const kaynakMat = bir(() => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xf2f8fa, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.defines = { USE_UV: '' };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.suZaman = suZaman;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float suZaman;').replace('#include <map_fragment>', `
+      float tel = 0.55 + 0.45 * sin(vUv.x * 19.0 + sin(vUv.y * 7.0 - suZaman * 9.0) * 1.4);
+      diffuseColor.a *= (0.22 + 0.5 * tel * tel) * (0.75 + 0.25 * sin(vUv.y * 24.0 - suZaman * 17.0)) * (1.0 - 0.75 * vUv.y);`);
+  };
+  m.customProgramCacheKey = () => 'kaynak';
+  return m;
+});
+
+// ------------------------------------------------------------------ Engeli belli eden işaretler
+/**
+ * Engelin yerdeki çerçevesi: kehribar çizgi, içinde hafif parıltı, iki yanında ince koyu kenar (açık taşta da kara parkede de seçilir).
+ * Örneğin eni ve boyu metredir; y ölçeği görünürlüktür, 2 eklenmişse çizgi kesiklidir (altından kayılan engel).
+ */
+export const isaretMat = bir(() => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffa51c, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYer;\nvarying vec2 vBoy;\nvarying float vGor;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBoy = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)) * 0.5;
+      vYer = position.xz * 2.0 * vBoy;
+      vGor = length(instanceMatrix[1].xyz);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vYer;\nvarying vec2 vBoy;\nvarying float vGor;').replace('#include <map_fragment>', `
+      const float PAY = 0.32;
+      vec2 k = abs(vYer) - (vBoy - PAY - 0.16);
+      float d = length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - 0.16;
+      float ince = max(fwidth(d), 0.012);
+      float cizgi = 1.0 - smoothstep(0.045, 0.045 + ince, abs(d));
+      float koyu = 1.0 - smoothstep(0.075, 0.075 + ince * 1.5, abs(d));
+      if (vGor > 1.5) { float c = smoothstep(0.42, 0.5, abs(fract((vYer.x + vYer.y) * 2.2) - 0.5) + 0.22); cizgi *= c; koyu *= c; }
+      float isi = d > 0.0 ? 0.42 * exp(-d * 9.0) * smoothstep(PAY, 0.1, d) : 0.16 + 0.3 * exp(d * 6.0);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.02, 0.01), koyu * (1.0 - cizgi) * 0.8);
+      diffuseColor.a = max(max(cizgi * 0.95, koyu * 0.55), isi) * (vGor > 1.5 ? vGor - 2.0 : vGor);`);
+  };
+  m.customProgramCacheKey = () => 'isaret';
+  return m;
+});
+const belirginler = new Map<THREE.Material, THREE.Material>();
+/** Engelin malzemesi: çevresinden biraz aydınlık, kenarları sıcak ışık almış kopya */
+export function belirgin(m: THREE.Material): THREE.Material {
+  if (!((m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial) || m.transparent) return m;
+  let q = belirginler.get(m);
+  if (q) return q;
+  q = m.clone();
+  belirginler.set(m, q);
+  const [kur, anahtar] = [m.onBeforeCompile, m.customProgramCacheKey()];
+  if (HAFIF) {
+    // Telefonda yalnız aydınlanır: yeni çizim programı derlenmez, açılış uzamaz
+    (q as THREE.MeshLambertMaterial).color.multiplyScalar(1.22);
+    q.onBeforeCompile = kur;
+    q.customProgramCacheKey = () => anahtar;
+    return q;
+  }
+  q.onBeforeCompile = (s, r) => {
+    kur.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+      float kenar = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2);
+      outgoingLight = outgoingLight * 1.12 + diffuseColor.rgb * 0.1 + vec3(1.0, 0.8, 0.5) * kenar * 0.26;
+      #include <opaque_fragment>`);
+  };
+  q.customProgramCacheKey = () => `belirgin ${anahtar}`;
+  return q;
+}
 
 function ag(g: G, m: THREE.Material): THREE.Mesh {
   const q = new THREE.Mesh(g, m);

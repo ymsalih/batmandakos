@@ -224,6 +224,42 @@ export class Sfx {
     this.suG.gain.setTargetAtTime(0.2 * k * k, this.ctx!.currentTime, 0.12);
   }
 
+  private trG: GainNode | null = null;
+  private trT = 0;
+  /** Tribün uğultusu ve davul; k: 0 dışarıda, 1 sahanın içinde */
+  tribun(k: number): void {
+    if (!this.trG) {
+      const c = k > 0 ? this.ready() : null;
+      if (!c) return;
+      const s = c.createBufferSource();
+      s.buffer = this.noiseBuf;
+      s.loop = true;
+      s.playbackRate.value = 0.7;
+      this.trG = c.createGain();
+      this.trG.gain.value = 0;
+      // İnsan sesinin iki tınısı; dalga dalga yükselir
+      for (const [hz, q, v] of [[520, 1.1, 1], [1150, 1.6, 0.5]]) {
+        const f = c.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = hz;
+        f.Q.value = q;
+        const g = c.createGain();
+        g.gain.value = v;
+        s.connect(f).connect(g).connect(this.trG);
+      }
+      this.trG.connect(this.master!);
+      s.start();
+    }
+    const t = this.ctx!.currentTime;
+    this.trG.gain.setTargetAtTime(k * (0.2 + 0.07 * Math.sin(t * 0.8) + 0.04 * Math.sin(t * 2.1)), t, 0.35);
+    // Güm, güm, güm-güm-güm: tribün davulu
+    if (k > 0.3 && this.ready() && t > this.trT) {
+      const b = t + 0.05;
+      for (const d of [0, 0.5, 1, 1.25, 1.5]) this.tone(92, b + d, 0.16, { type: 'sine', vol: 0.17 * k, slide: 0.55 });
+      this.trT = t + 2;
+    }
+  }
+
   /** Araba kornası: iki sesli, iki kısa basış */
   korna(): void {
     const c = this.ready();

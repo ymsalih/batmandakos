@@ -1,6 +1,6 @@
 import './style.css';
 import { Sfx } from './audio.ts';
-import { ARAC, AYAR, CAN, GEZI, SABIT, SOKAKLAR, Sim, sokakta } from './sim.ts';
+import { ARAC, AYAR, CAN, GEZI, SABIT, SOKAKLAR, STAT, Sim, sokakta } from './sim.ts';
 import type { Ev, Guc, Kind, Mal } from './sim.ts';
 import { KOSANLAR } from './kosanlar.ts';
 import { HAZIR, SURUM } from './hazir.ts';
@@ -69,6 +69,23 @@ const SOZ: Record<Kind, [string, string[]]> = {
   hediyelik: ['Hediyelikçi', ['Tabaklar kırıldı lo!', 'Tezgâhı devirdin lo!']],
   keci: ['Çoban', ['Keçileri ürküttün lo!']],
   yuvarkaya: ['Rehber', ['Kayadan taş düşüyor lo, dikkat!']],
+  calicit: ['Bahçıvan', ['Çiti yeni budadım lo!']],
+  elarabasi: ['Bahçıvan', ['Arabayı devirdin lo!', 'Çimleri yeni topladım lo!']],
+  gulkemer: ['Bahçıvan', ['Güllerimi kırdın lo!']],
+  cimbicme: ['Bahçıvan', ['Çim biçiyorum lo, görmüyor musun!']],
+  caymasa: ['Çaycı', ['Çaylar döküldü lo!', 'Masayı devirdin lo!']],
+  bariyer: ['Görevli', ['Bariyeri devirdin lo!', 'Sıraya gir lo!']],
+  atkiip: ['Atkıcı', ['Atkılarım yere düştü lo!']],
+  kofteci: ['Köfteci', ['Köfteler yere döküldü lo!', 'Ekmek arası yapıyordum lo!']],
+  atkici: ['Atkıcı', ['Atkıları yeni dizdim lo!', 'Atkısız maça mı gidilir lo!']],
+  engelcik: ['Antrenör', ['Zıpla dedim, yıkma lo!', 'Dizlerini kaldır lo!']],
+  huni: ['Antrenör', ['Hunileri yeni dizdim lo!', 'Hunilerin içinden değil lo!']],
+  filet: ['Antrenör', ['Fileyi yırttın lo!', 'Eğilseydin ya lo!']],
+  baraj: ['Antrenör', ['Barajı dağıttın lo!', 'Frikik çalışıyorduk lo!']],
+  topkafes: ['Malzemeci', ['Topları yeni topladım lo!', 'Toplar sahaya dağıldı lo!']],
+  futbolcu: ['Topçu', ['Isınıyorduk lo!', 'Sen de takıma gel lo!']],
+  calim: ['Topçu', ['Çalımımı bozdun lo!', 'Faul lo, faul!']],
+  toplar: ['Malzemeci', ['Toplar kaçtı lo, tut!']],
 };
 /** Kilime binince aşağıdan bağırılanlar */
 const UCUS = ['Ma uçuyorsun lo!', 'Kilim nereye gidiyor lo!', 'Yavaş git, düşme lo!', 'Kurban olayım, bizi de al lo!'];
@@ -90,6 +107,9 @@ const DEMET: Record<Mal, [string, number[]]> = {
   gul: ['DEMET GÜL', [0xb91f2b, 0xc9707a, 0xe6c8cb]],
   altin: ['BEŞİBİRYERDE', [0xf0b63a, 0xffdf8a, 0xb3121c]],
   misir: ['KOÇAN MISIR', [0xe0b03a, 0x7f9a45, 0xf0d080]],
+  atki: ['TANE ATKI', [0xb01f2a, 0xefece4, 0xb01f2a]],
+  top: ['TANE TOP', [0xf2f1ec, 0x26282a, 0x6a9a47]],
+  dondurma: ['KÜLAH DONDURMA', [0xefe6d0, 0x9fb56c, 0xc08a48]],
   gelincik: ['DEMET GELİNCİK', [0xc4241a, 0x2f3a22, 0xe07a60]],
   balik: ['KASA BALIK', [0xb9bdb4, 0xc27a70, 0xcfe0e6]],
   incir: ['KİLO İNCİR', [0x54304e, 0xa83a48, 0x55803a]],
@@ -100,6 +120,9 @@ const KALP = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15.500 1 11.700 1 7a6 6
 /** Telefonun hazır resimleri (doku.mjs) */
 const HAZIR_KOK = `${import.meta.env.BASE_URL}m/t/`;
 const LS = { best: 'bk2_rekor', ipucu: 'bk2_ipucu', kosan: 'bk2_kosan' };
+
+/** Adresteki ?sokak= (yerlere bakmak için); yoksa Elma Sokağı */
+const ADRES_SOKAK = Math.max(0, SOKAKLAR.findIndex((s) => s.id === new URLSearchParams(location.search).get('sokak')));
 
 class Game {
   sim = new Sim(1);
@@ -128,9 +151,10 @@ class Game {
     $('degistir').onclick = () => this.menu();
     $('tekrar').onclick = () => this.start();
     $('basla').onclick = () => {
-      if (this.view.hazir) return this.start();
+      if (this.bekliyor) return;
       this.bekliyor = true;
-      $('basla').textContent = 'HAZIRLANIYOR';
+      if (this.view.hazir) this.kalaniBekle();
+      else $('basla').textContent = 'HAZIRLANIYOR';
     };
     $('devam').onclick = () => this.pause(false);
     $('dur').onclick = () => this.pause(true);
@@ -152,8 +176,23 @@ class Game {
     fit();
   }
 
-  /** Telefonda oyun yüklenirken menü kullanılır: koşan seçilir, BAŞLA'ya basılırsa oyun hazır olunca kendiliğinden başlar */
+  /** BAŞLA'ya basıldı ama yol daha hazır değil: menü kullanılmaya devam eder, oyun hazır olunca kendiliğinden başlar */
   private bekliyor = false;
+  /**
+   * Yolun kalanı menüde hazırlanır ki koşarken yükleme yapılmasın, oyun takılmasın. BAŞLA'ya erken basan ilerlemeyi
+   * düğmede görür. Bağlantı çok yavaşsa beklemenin sonu vardır: koşu başlar, yolun uzak yerleri o sırada iner.
+   */
+  private async kalaniBekle(): Promise<void> {
+    const b = $('basla');
+    for (const t = performance.now(); !this.view.tam && performance.now() - t < 12000; ) {
+      this.view.calis(40);
+      b.textContent = `HAZIRLANIYOR %${Math.round(this.view.oran * 100)}`;
+      await new Promise((r) => setTimeout(r));
+    }
+    this.bekliyor = false;
+    b.textContent = 'BAŞLA';
+    this.start();
+  }
   private vitrinResmi(): void {
     $<HTMLImageElement>('vitrin').src = `${HAZIR_KOK}giris_${this.kosan.id}_${innerHeight > innerWidth ? 'dik' : 'yan'}.webp${SURUM}`;
   }
@@ -165,17 +204,18 @@ class Game {
       this.yuzleriDiz(KOSANLAR.map((k) => `${HAZIR_KOK}yuz_${k.id}.webp${SURUM}`));
       for (const i of ['vitrin', 'yukle']) $(i).classList.remove('gizli');
       const cizgi = $('yukle').firstElementChild as HTMLElement;
+      // Dosyalar inerken işlemci boştur: ses düzeneği o arada kurulur
+      setTimeout(() => this.sfx.hazirla(), 150);
       await this.view.yukle((o) => {
         cizgi.style.transform = `scaleX(${o})`;
         if (this.bekliyor) b.textContent = `HAZIRLANIYOR %${Math.round(o * 100)}`;
-      });
-      this.sfx.hazirla();
+      }, ADRES_SOKAK > 2);
       // İlk kare çizildikten sonra görüntü yerini canlı sahneye bırakır
       this.view.kosanSec(this.kosan.id);
       this.view.update(this.sim, 1 / 60);
       this.render();
-      if (this.bekliyor) this.start();
-      b.textContent = 'BAŞLA';
+      if (this.bekliyor) void this.kalaniBekle();
+      else b.textContent = 'BAŞLA';
       for (const i of ['vitrin', 'yukle']) {
         $(i).classList.add('git');
         setTimeout(() => $(i).classList.add('gizli'), 400);
@@ -183,7 +223,9 @@ class Game {
       return;
     }
     b.disabled = true;
-    await this.view.yukle((o) => (b.textContent = `YÜKLENİYOR %${Math.round(o * 100)}`));
+    // Ses düzeneği ilk toplananla, koşunun ortasında kurulup oyunu dondurmasın
+    setTimeout(() => this.sfx.hazirla(), 150);
+    await this.view.yukle((o) => (b.textContent = `YÜKLENİYOR %${Math.round(o * 100)}`), ADRES_SOKAK > 2);
     this.yuzleriDiz(this.view.yuzler());
     b.disabled = false;
     b.textContent = 'BAŞLA';
@@ -232,7 +274,7 @@ class Game {
   }
 
   /** Koşu hep Elma Sokağı'ndan başlar. Adresin sonuna ?sokak=hasankeyf yazılırsa oradan başlar (yerlere bakmak için) */
-  start(seed = Math.floor(Math.random() * 1e9), sokak = Math.max(0, SOKAKLAR.findIndex((s) => s.id === new URLSearchParams(location.search).get('sokak')))): void {
+  start(seed = Math.floor(Math.random() * 1e9), sokak = ADRES_SOKAK): void {
     this.sim = new Sim(seed, sokak, this.kosan.hal);
     this.view.reset(this.sim);
     this.view.basla();
@@ -263,7 +305,7 @@ class Game {
         const y = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
         if (y) this.sec(KOSANLAR.indexOf(this.kosan) + y);
         // Boşluk ve Enter, üstünde durulan düğmeyi zaten çalıştırır
-        else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) this.start();
+        else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) $('basla').click();
         return;
       }
       if (e.code === 'Escape' || e.code === 'KeyP') return this.pause(this.state === 'oyun');
@@ -338,14 +380,14 @@ class Game {
         sfx.kutlama(e.n % 5 === 0 ? 2 : 1);
         view.sac(DEMET[e.mal][1], 14, sim.x, sim.y + 1.2, sim.s);
         this.ucan(`${e.n > 1 ? e.n : 'BİR'} ${DEMET[e.mal][0]}!`, 'gul');
-        if (e.n % 3 === 0) this.balon('Esnaf', pick(OVGU));
+        if (e.n % 3 === 0) this.balon(sokakta(sim.s).sokak.id === 'stadyum' ? 'Taraftar' : 'Esnaf', pick(OVGU));
         return;
       case 'guc':
         if (e.guc === 'davul') sfx.halay(sim.davulT);
         else if (e.guc === 'sepet') sfx.magnet();
         else if (e.guc === 'ucus') {
           sfx.ucus(sim.ucusT);
-          this.balon('Esnaf', pick(UCUS), 1.8);
+          this.balon(sokakta(sim.s).sokak.id === 'stadyum' ? 'Taraftar' : 'Esnaf', pick(UCUS), 1.8);
         }
         else sfx.bonus();
         $('gucAd').textContent = GUC[e.guc][0];
@@ -383,6 +425,7 @@ class Game {
       case 'sokak':
         this.ucan(e.sokak.ad);
         if (e.sokak.id === 'gulistan') sfx.kutlama(2);
+        if (e.sokak.id === 'stadyum') this.balon('Taraftar', 'Haydi Batman, haydi!', 2.2);
         return;
       case 'son':
         sfx.kutlama(3);
@@ -397,7 +440,10 @@ class Game {
         }
         const [ne, kim, soz] = {
           ozal: ['BULVAR BİTTİ! +50 ALTIN', 'Amca', 'Gün doğuyor lo, çay kenarına koş!'],
-          istiklal: ['PARKI GEÇTİN! +50 MISIR', 'Mısırcı', 'Maşallah lo! Şimdi Kıra Dağı’na çık!'],
+          istiklal: ['PARKI GEÇTİN! +50 MISIR', 'Mısırcı', 'Maşallah lo! Bugün antrenman var, stadyuma koş!'],
+          batiraman: ['STADYUMA VARDIN! +50 ATKI', 'Atkıcı', 'Hoş geldin lo! Kapı öbür tarafta, etrafını dolan!'],
+          stadyum: ['SAHAYI GEÇTİN! +50 TOP', 'Antrenör', 'Helal olsun lo! Şimdi Site’ye koş, orası serindir!'],
+          site: ['SİTE’Yİ GEÇTİN! +50 DONDURMA', 'Bahçıvan', 'Maşallah lo! Şimdi Kıra Dağı’na çık!'],
           kira: ['DAĞI AŞTIN! +50 GELİNCİK', 'Çoban', 'Helal olsun lo! Malabadi aşağıda!'],
           malabadi: ['MALABADİ’Yİ GEÇTİN! +50 BALIK', 'Balıkçı', 'Koca köprüyü geçtin lo! Hasankeyf’e koş!'],
           hasankeyf: ['HASANKEYF’E VARDIN! +50 İNCİR', 'Amca', 'Kurban olayım! Çarşıya dön, bir daha koşalım!'],
@@ -434,7 +480,7 @@ class Game {
     const yol = Math.round(Math.min(1, q / sokak.hedef) * 200) / 200;
     if (this.degisti('yol', yol)) $('yol').style.transform = `scaleX(${yol})`;
     // Sokak değişince sayaç o sokağın malına döner
-    const burada = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['gul'], ata: ['altin'], ozal: ['altin'], istiklal: ['misir'], kira: ['gelincik'], malabadi: ['balik'], hasankeyf: ['incir'] }[sokak.id] as Mal[];
+    const burada = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['gul'], ata: ['altin'], ozal: ['altin'], istiklal: ['misir'], batiraman: ['atki'], stadyum: q < STAT.on ? ['atki', 'top'] : ['top', 'atki'], site: ['dondurma'], kira: ['gelincik'], malabadi: ['balik'], hasankeyf: ['incir'] }[sokak.id] as Mal[];
     if (!burada.includes(this.sonMal)) this.sonMal = burada[0];
     yaz('gul', String(g.sayi[this.sonMal]));
     if (this.degisti('mal', this.sonMal)) for (const k of MALLAR) $(`ic_${k}`).classList.toggle('gizli', k !== this.sonMal);
@@ -484,7 +530,10 @@ class Game {
     const { sokak } = sokakta(g.s);
     $('manset').textContent = g.tur > 3 ? `BATMAN BU KOŞUYU KONUŞUYOR: ŞEHRİ ${g.tur - 1} KEZ DOLAŞTI!` : g.tur > 1 ? 'HASANKEYF’E VARDI, DÖNÜŞTE YAKALANDI!' : GEZI.includes(sokak.id) ? `ŞEHRİ AŞTI, ${sokak.yer.toLocaleUpperCase('tr')} YAKALANDI!` : g.heykel ? 'HEYKELİ GEÇTİ, BULVARDA YAKALANDI!' : m < 120 ? 'DAHA SOKAĞIN BAŞINDA YAKALANDI!' : `${sokak.yer.toLocaleUpperCase('tr')} KOVALAMACA!`;
     $('haber').textContent = `${kim}, ${this.kosan.kimi} ${sokak.yer} yakaladı.`;
-    for (const k of MALLAR) $(`s_${k}`).textContent = String(g.sayi[k]);
+    for (const k of MALLAR) {
+      $(`s_${k}`).textContent = String(g.sayi[k]);
+      $(`s_${k}`).parentElement!.classList.toggle('gizli', !g.sayi[k]);
+    }
     $('sYol').textContent = String(m);
     $('sPuan').textContent = String(g.puan);
     $('sRekor').textContent = rekor ? 'Yeni rekor!' : `En iyi: ${this.best} puan`;
@@ -492,8 +541,12 @@ class Game {
 
   // -------------------------------------------------------------- Döngü
 
+  /** Bağlantı çok yavaşsa ve ilerideki yol daha inmediyse koşan olduğu yerde koşar; yol gelince kendiliğinden sürer */
+  private yolBekle = false;
+
   update(dt: number): void {
-    if (this.state === 'oyun') {
+    this.yolBekle = this.state === 'oyun' && this.view.yolYok(this.sim.s);
+    if (this.state === 'oyun' && !this.yolBekle) {
       this.sim.step(dt);
       for (const e of this.sim.events) this.on(e);
       this.sim.events.length = 0;
@@ -507,11 +560,12 @@ class Game {
       if (this.sim.over && (this.sonT -= dt) <= 0) this.finish();
     }
     if (this.state !== 'ara') this.view.update(this.sim, dt);
-    this.sfx.su(this.state === 'oyun' ? Math.max(0, 1 - Math.abs(this.view.fiskiyeS - this.sim.s) / 55) : 0);
+    this.sfx.su(this.state === 'oyun' ? Math.max(0, 1 - Math.abs(this.view.fiskiyeS - this.sim.s) / 55, this.view.suSesi(this.sim.s)) : 0);
+    this.sfx.tribun(this.state === 'oyun' ? this.view.tribunde(this.sim.s) : 0);
   }
 
   render(): void {
-    this.view.render();
+    this.view.render(this.state !== 'oyun' || this.yolBekle);
   }
 }
 

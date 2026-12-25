@@ -1,5 +1,5 @@
 /**
- * Şehir dışındaki dört yer: İstiklal Parkı (yanında Batman Çayı), Kıra Dağı, Malabadi Köprüsü ve Hasankeyf. Hepsi gündüzdür.
+ * Şehir dışındaki yerler: İstiklal Parkı (yanında Batman Çayı), Kıra Dağı, Malabadi Köprüsü ve Hasankeyf; Batıraman Yolu ile stadyum stat.ts'te, Site site.ts'tedir. Hepsi gündüzdür.
  * Arazi, su, kayalık ve yollar burada üretilir; anıtlar ve kamelyalar gezi.glb'dedir (assets_src/gulistan/model.mjs: G).
  * Yerel ölçü: x yolun enine (sol eksi), q yerin başından ileri; metre. Dünyada z = -(yerin başı + q).
  */
@@ -7,9 +7,17 @@ import * as THREE from 'three';
 import { tuvalDoku, yerMat } from './hazir.ts';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GEZI, SOKAKLAR, mulberry32 } from './sim.ts';
+import { duzKal } from './kivrim.ts';
+import { statMalzeme, statParca, tribunAdim, yolCiz } from './stat.ts';
+import type { StatMat } from './stat.ts';
+import { kiremitDokusu, siteParca, siteYol } from './site.ts';
 
 type G = THREE.BufferGeometry;
-export type Yer = 'istiklal' | 'kira' | 'malabadi' | 'hasankeyf';
+export type Yer = 'istiklal' | 'batiraman' | 'stadyum' | 'site' | 'kira' | 'malabadi' | 'hasankeyf';
+/** Ufkunda kendi dağları olanlar; Batıraman Yolu ile stadyum İstiklal Parkı'nınkini, Site Kıra Dağı'nınkini kullanır */
+export type UfukYeri = Exclude<Yer, 'batiraman' | 'stadyum' | 'site'>;
+const UFUKLAR: UfukYeri[] = ['istiklal', 'kira', 'malabadi', 'hasankeyf'];
+export const ufukYeri = (id: Yer): UfukYeri => (id === 'batiraman' || id === 'stadyum' ? 'istiklal' : id === 'site' ? 'kira' : id);
 /** Suyun yüksekliği */
 export const SU = -0.8;
 /** Açık arazide görüş uzaklığı */
@@ -19,7 +27,13 @@ const HEP: [number, number] = [-99, UZAK_G];
 const { smoothstep: ss, clamp, lerp } = THREE.MathUtils;
 const boy = (id: Yer) => SOKAKLAR.find((s) => s.id === id)!.uzunluk;
 /** Yerin tur içindeki başı: gürültü yerler arasında kesilmesin */
-const bas = (id: Yer) => SOKAKLAR.slice(0, SOKAKLAR.findIndex((s) => s.id === id)).reduce((t, s) => t + s.uzunluk, 0);
+const bas = (id: Yer): number => {
+  // Arazi bu sayıdan üretilir: araya sonradan giren yol, stadyum ve Site Kıra Dağı'nın ve sonrasının arazisini değiştirmesin
+  if (id === 'stadyum') return bas('batiraman') + boy('batiraman');
+  if (id === 'site') return bas('stadyum') + boy('stadyum');
+  const l = SOKAKLAR.slice(0, SOKAKLAR.findIndex((s) => s.id === id)).filter((s) => s.id !== 'batiraman' && s.id !== 'stadyum' && s.id !== 'site');
+  return l.reduce((t, s) => t + s.uzunluk, 0);
+};
 
 // ------------------------------------------------------------------ Gürültü
 const kar = (i: number, j: number): number => {
@@ -28,8 +42,12 @@ const kar = (i: number, j: number): number => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 function gur(x: number, y: number): number {
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t));
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  const a = x - i;
+  const b = y - j;
+  const u = a * a * (3 - 2 * a);
+  const v = b * b * (3 - 2 * b);
   return lerp(lerp(kar(i, j), kar(i + 1, j), u), lerp(kar(i, j + 1), kar(i + 1, j + 1), u), v);
 }
 const gur3 = (x: number, y: number) => gur(x, y) * 0.55 + gur(x * 2.1 + 7, y * 2.1) * 0.3 + gur(x * 4.3, y * 4.3 + 9) * 0.15;
@@ -46,14 +64,24 @@ const DUZ: Partial<Record<Yer, Duz[]>> = {
 const egri = (q: number, x: number, a: number, b: number) => ss(q + (gur(x / 16, 11) - 0.5) * 36, a, b) * ss(q, 0, 14);
 const zarf = (q: number, L: number, a: number, b: number) => ss(q, 0, a) * ss(L - q, 0, b);
 
+/** Batıraman Yolu ile stadyumun ortak ölçüsü: yolun başından ileri. İki ucu da komşularının arazisine oturur */
+const DUZLUK = boy('batiraman') + boy('stadyum');
+const duzT = (id: Yer, q: number) => (id === 'stadyum' ? 300 + q : q);
+const gurS = (id: Yer, q: number) => (id === 'batiraman' || id === 'stadyum' ? bas('kira') + Math.min(duzT(id, q), DUZLUK - duzT(id, q)) : id === 'site' ? bas('kira') + Math.min(q, boy(id) - q) : bas(id) + q);
 function ham(id: Yer, x: number, q: number): number {
   const L = boy(id);
-  const s = bas(id) + q;
+  const s = gurS(id, q);
   const u = Math.abs(x);
   const n = gur3(x / 34, s / 34);
   // Yerlerin birleştiği yerde herkes bu tabana iner
   const taban = ss(u, 9, 40) * (n - 0.25) * 1.6 + ss(u, 80, 260) * (3 + n * 9);
   let h = 0;
+  if (id === 'batiraman' || id === 'stadyum') {
+    const t = duzT(id, q);
+    return lerp(taban, ss(u, 170, 300) * (0.5 + n) * 4 - 0.07, (x < 0 ? ss(t, 0, 4) : ss(t, 0, 30)) * ss(DUZLUK - t, 0, 44));
+  }
+  // Site dümdüz; iki ucu komşularının tabanına oturur
+  if (id === 'site') return lerp(taban, ss(u, 110, 280) * (1 + n) * 5 - 0.07, ss(q, 0, 18) * ss(L - q, 0, 26));
   if (id === 'istiklal') {
     if (x < 0) {
       const kiyi = -84 - 16 * gur(s / 60, 3);
@@ -97,20 +125,28 @@ export function yuk(id: Yer, x: number, q: number): number {
   return lerp(-0.07, h, ss(y, -0.05, id === 'istiklal' ? 0.05 : 1.6));
 }
 /** Yolun sol ve sağ kenarı */
-export const YOL_EN: Record<Yer, [number, number]> = { istiklal: [-5.5, 9.1], kira: [-4.7, 4.7], malabadi: [-4.8, 4.8], hasankeyf: [-7, 8.6] };
+export const YOL_EN: Record<Yer, [number, number]> = { istiklal: [-5.5, 9.1], batiraman: [-4.5, 7.6], stadyum: [-7, 7], site: [-4.6, 4.6], kira: [-4.7, 4.7], malabadi: [-4.8, 4.8], hasankeyf: [-7, 8.6] };
 
 const C = (h: number) => new THREE.Color(h);
 const PAL = {
-  ot: C(0x6c7845), kuru: C(0xa79a5e), kum: C(0xb5a07a), bahar: C(0x5c7038), bahar2: C(0x87904f), toprak: C(0x9c7a52), altin: C(0xc0a268), altin2: C(0xa98a58), kaya: C(0xa39276), tarla: C(0x7f9a4c), tarla2: C(0xb9a565), tarla3: C(0x8d7350), islak: C(0x7d6f57),
+  ot: C(0x6c7845), kuru: C(0xa79a5e), kum: C(0xb5a07a), bahar: C(0x5c7038), bahar2: C(0x87904f), toprak: C(0x9c7a52), altin: C(0xc0a268), altin2: C(0xa98a58), kaya: C(0xa39276), tarla: C(0x7f9a4c), tarla2: C(0xb9a565), tarla3: C(0x8d7350), islak: C(0x7d6f57), ekin: C(0x5f7d3c), ekin2: C(0x72893f), kizil: C(0x8a5b40), kizil2: C(0x9c6e4c), cim: C(0x566f38), cim2: C(0x6d8146),
 };
 function renk(id: Yer, x: number, q: number, h: number, egim: number, out: THREE.Color): void {
-  const s = bas(id) + q;
+  const s = gurS(id, q);
   const n = gur3(x / 12, s / 12);
   const m = gur3(x / 45 + 3, s / 45);
   const u = Math.abs(x);
   const orta = (c: THREE.Color) => c.copy(PAL.ot).lerp(PAL.kuru, ss(m, 0.35, 0.65));
   orta(out);
   const T = new THREE.Color();
+  if (id === 'batiraman' || id === 'stadyum') {
+    // Ekili yeşil tarlalar ve sürülmüş kızıl toprak
+    const t = duzT(id, q);
+    T.copy([PAL.ekin, PAL.kizil, PAL.ekin2, PAL.kizil2, PAL.bahar2][Math.floor(kar(Math.floor((x + t * 0.16) / 62) + 9, Math.floor((t - x * 0.12) / 88)) * 5)]);
+    out.lerp(T, ss(u, 14, 26) * ss(t, 0, 40) * ss(DUZLUK - t, 0, 60) * 0.85);
+  }
+  // Sulanan çim, uzakta ağaçlık
+  if (id === 'site') out.lerp(T.copy(PAL.cim).lerp(PAL.cim2, ss(n, 0.3, 0.7)), ss(q, 0, 24) * ss(boy(id) - q, 0, 40) * (1 - 0.6 * ss(u, 110, 180)));
   if (id === 'istiklal') out.lerp(PAL.bahar, x > 0 ? 0.45 * (1 - ss(x, 60, 120)) : 0);
   if (id === 'kira') {
     T.copy(PAL.bahar).lerp(PAL.bahar2, ss(m, 0.3, 0.7)).lerp(PAL.toprak, ss(n, 0.58, 0.72) * ss(egim, 0.12, 0.34));
@@ -126,7 +162,7 @@ function renk(id: Yer, x: number, q: number, h: number, egim: number, out: THREE
     T.copy(PAL.altin).lerp(PAL.altin2, ss(n, 0.4, 0.7)).lerp(PAL.ot, x > 0 && x < 60 ? 0.62 * (1 - ss(x, 34, 60)) * ss(m, 0.2, 0.55) * (1 - ss(q, 420, 480)) : 0).lerp(PAL.kaya, ss(egim, 0.3, 0.7));
     out.lerp(T, ss(q, 0, 50));
   }
-  out.lerp(PAL.kum, ss(-h, -0.7, 0.2) * ss(u, 6, 9) * (id === 'kira' ? 0 : 0.75));
+  out.lerp(PAL.kum, ss(-h, -0.7, 0.2) * ss(u, 6, 9) * (id === 'kira' || id === 'site' ? 0 : 0.75));
   out.lerp(PAL.islak, ss(-h, 0.4, 0.8) * (id === 'kira' ? 0 : 1));
   out.multiplyScalar(0.86 + n * 0.32);
 }
@@ -138,15 +174,36 @@ const sakla = (ad: string, kur: () => G | null): G | null => {
   if (!hazirG.has(ad)) hazirG.set(ad, kur());
   return hazirG.get(ad)!;
 };
-export const arazi = (id: Yer, sira: number): G => sakla(`${id}${sira}`, () => araziKur(id, sira))!;
+export const arazi = (id: Yer, sira: number): G =>
+  sakla(`${id}${sira}`, () => {
+    const w = araziKur(id, sira);
+    for (;;) {
+      const r = w.next();
+      if (r.done) return r.value;
+    }
+  })!;
+/** Aynı arazi ve kayalık, koşu takılmasın diye birkaç sırada bir ara vererek */
+export function* araziAdim(id: Yer, sira: number): Generator<void> {
+  if (!hazirG.has(`${id}${sira}`)) {
+    const g = yield* araziKur(id, sira);
+    if (!hazirG.has(`${id}${sira}`)) hazirG.set(`${id}${sira}`, g);
+  }
+  if (id === 'stadyum') yield* tribunAdim(sira);
+  if (id !== 'hasankeyf') return;
+  for (const y of [-1, 1]) {
+    yield;
+    kayalik(sira, y);
+  }
+}
 export const kayalik = (sira: number, y: number): G | null => sakla(`kaya${sira}_${y}`, () => kayalikKur(sira, y));
-function araziKur(id: Yer, sira: number): G {
+function* araziKur(id: Yer, sira: number): Generator<void, G> {
   const [n, m] = [SUTUN.length, 26];
   const [p, c, u, nr] = [new Float32Array(n * m * 3), new Float32Array(n * m * 3), new Float32Array(n * m * 2), new Float32Array(n * m * 3)];
   const r = new THREE.Color();
   const v = new THREE.Vector3();
   const idx: number[] = [];
-  for (let j = 0; j < m; j++)
+  for (let j = 0; j < m; j++) {
+    if (j && j % 4 === 0) yield;
     for (let i = 0; i < n; i++) {
       const k = j * n + i;
       const [x, q] = [SUTUN[i], sira * 100 + j * 4];
@@ -164,6 +221,7 @@ function araziKur(id: Yer, sira: number): G {
       u.set([x / 7, (bas(id) + q) / 7], k * 2);
       if (i < n - 1 && j < m - 1) idx.push(k, k + 1, k + n, k + 1, k + n + 1, k + n);
     }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
@@ -221,14 +279,14 @@ function kayalikKur(sira: number, y: number): G | null {
 }
 
 // ------------------------------------------------------------------ Dokular
-function doku(ad: string, w: number, h: number, aniso: number, ciz: (c: CanvasRenderingContext2D, R: () => number) => void): THREE.CanvasTexture {
+export function doku(ad: string, w: number, h: number, aniso: number, ciz: (c: CanvasRenderingContext2D, R: () => number) => void): THREE.CanvasTexture {
   const t = tuvalDoku(ad, w, h, (c) => ciz(c, mulberry32(w + h)));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = aniso;
   return t;
 }
 /** Kenarda kesilmeyen leke: doku döşenince dikiş görünmesin */
-const sar = (W: number, H: number, x: number, y: number, r: number, f: (x: number, y: number) => void) => {
+export const sar = (W: number, H: number, x: number, y: number, r: number, f: (x: number, y: number) => void) => {
   for (const a of x < r ? [0, W] : x > W - r ? [0, -W] : [0]) for (const b of y < r ? [0, H] : y > H - r ? [0, -H] : [0]) f(x + a, y + b);
 };
 const otDokusu = (aniso: number) =>
@@ -323,7 +381,9 @@ function yolDokusu(id: Yer, aniso: number): THREE.CanvasTexture {
   const K = W / (b - a);
   const H = 1024;
   return doku(`yol_${id}`, W, H, aniso, (c, R) => {
-    if (id === 'istiklal') {
+    if (id === 'batiraman' || id === 'stadyum') yolCiz(id, c, R, W, H, a, b);
+    else if (id === 'site') siteYol(c, R, W, H);
+    else if (id === 'istiklal') {
       // Gri kilit parke, çay kenarında ve enine kuşaklarda kiremit rengi
       const [tx, ty] = [K * 0.24, H / 66];
       for (let j = 0; j < 66; j++)
@@ -371,13 +431,13 @@ const tasDokusu = (aniso: number) =>
     }
   });
 
-/** Kahverengi turizm levhaları ve park takı: beş satır yazı */
-const LEVHA = ['İSTİKLAL PARKI', 'KIRA DAĞI', 'MALABADİ KÖPRÜSÜ', 'HASANKEYF', 'BATMAN ÇAYI'];
+/** Kahverengi turizm levhaları ve park takı, Site kapısı: her satırda bir yazı */
+const LEVHA = ['İSTİKLAL PARKI', 'KIRA DAĞI', 'MALABADİ KÖPRÜSÜ', 'HASANKEYF', 'BATMAN ÇAYI', 'PETROL SİTESİ'];
 const levhaDokusu = (aniso: number) =>
-  doku('levha', 1024, 1024, aniso, (c) => {
+  doku('levha', 1024, LEVHA.length * 204, aniso, (c) => {
     LEVHA.forEach((t, i) => {
       const y = i * 204;
-      c.fillStyle = i === 4 ? '#1f4f9c' : i ? '#6b3f22' : '#2d5a3f';
+      c.fillStyle = i === 4 ? '#1f4f9c' : i && i < 5 ? '#6b3f22' : '#2d5a3f';
       c.fillRect(0, y, 1024, 200);
       c.strokeStyle = '#f4efe4';
       c.lineWidth = 8;
@@ -392,7 +452,7 @@ const levhaDokusu = (aniso: number) =>
 const levhaYuz = (i: number, w: number, h: number) => {
   const g = new THREE.PlaneGeometry(w, h);
   const a = g.getAttribute('uv');
-  for (let k = 0; k < a.count; k++) a.setY(k, 1 - (i * 204 + (1 - a.getY(k)) * 200) / 1024);
+  for (let k = 0; k < a.count; k++) a.setY(k, 1 - (i * 204 + (1 - a.getY(k)) * 200) / (LEVHA.length * 204));
   return g;
 };
 
@@ -459,8 +519,8 @@ const otKart = (k: number): G =>
   )!;
 
 /** Ufuktaki sıradağlar: koşanla birlikte gider, her yerin kendi dağı var */
-function ufukDokusu(id: Yer): THREE.CanvasTexture {
-  const KAT: Record<Yer, [string, number, number, number][]> = {
+function ufukDokusu(id: UfukYeri): THREE.CanvasTexture {
+  const KAT: Record<UfukYeri, [string, number, number, number][]> = {
     // [renk, taban, oynama, sıklık]
     istiklal: [['#8fa6b8', 96, 62, 5], ['#8b9f9c', 46, 26, 9]],
     kira: [['#9db0be', 70, 40, 5], ['#95a690', 34, 20, 10]],
@@ -501,7 +561,7 @@ function ufukDokusu(id: Yer): THREE.CanvasTexture {
 }
 
 // ------------------------------------------------------------------ Küçük yapı parçaları (köşe renkli)
-function boya(g: G, h: number, k = 1): G {
+export function boya(g: G, h: number, k = 1): G {
   const c = new THREE.Color(h).multiplyScalar(k);
   const q = g.index ? g.toNonIndexed() : g;
   const a = new Float32Array(q.getAttribute('position').count * 3);
@@ -510,8 +570,8 @@ function boya(g: G, h: number, k = 1): G {
   return q;
 }
 /** Kutu: x0..x1, y0..y1, q0..q1 */
-const kutu = (x0: number, y0: number, q0: number, x1: number, y1: number, q1: number, h: number): G => boya(new THREE.BoxGeometry(x1 - x0, y1 - y0, q1 - q0).translate((x0 + x1) / 2, (y0 + y1) / 2, -(q0 + q1) / 2), h);
-const silindir = (x: number, y: number, q: number, r1: number, r0: number, b: number, h: number, n = 10): G => boya(new THREE.CylinderGeometry(r1, r0, b, n).translate(x, y + b / 2, -q), h);
+export const kutu = (x0: number, y0: number, q0: number, x1: number, y1: number, q1: number, h: number): G => boya(new THREE.BoxGeometry(x1 - x0, y1 - y0, q1 - q0).translate((x0 + x1) / 2, (y0 + y1) / 2, -(q0 + q1) / 2), h);
+export const silindir = (x: number, y: number, q: number, r1: number, r0: number, b: number, h: number, n = 10): G => boya(new THREE.CylinderGeometry(r1, r0, b, n).translate(x, y + b / 2, -q), h);
 /** Bozuk küre: kaya parçası */
 export function tas(r: number, tohum: number, h = 0xa89a80): G {
   const ham = new THREE.IcosahedronGeometry(r, 4);
@@ -543,11 +603,17 @@ export interface GeziMat {
   kaya: THREE.MeshLambertMaterial;
   yol: Record<Yer, THREE.Material>;
   levha: THREE.MeshLambertMaterial;
+  /** Site evlerinin çatısı */
+  kiremit: THREE.MeshLambertMaterial;
+  /** Ova: virajda bükülmez */
+  arazi: THREE.MeshLambertMaterial;
   ot: THREE.MeshLambertMaterial;
   duz: THREE.Material;
   /** Köşe renkli, taş örgülü */
   tasli: THREE.MeshLambertMaterial;
   bayrak: THREE.MeshLambertMaterial;
+  /** Stadyumun malzemeleri */
+  st: StatMat;
 }
 export function malzemeler(aniso: number, duz: THREE.Material, suN: THREE.Texture, tasT: THREE.Texture): GeziMat {
   const tasli = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -555,18 +621,22 @@ export function malzemeler(aniso: number, duz: THREE.Material, suN: THREE.Textur
   const dalga = suN.clone();
   dalga.repeat.set(1, 1);
   dalga.needsUpdate = true;
+  const toprak = new THREE.MeshLambertMaterial({ map: otDokusu(aniso), vertexColors: true });
   const yol = {} as GeziMat['yol'];
-  for (const id of GEZI as Yer[]) yol[id] = yerMat({ map: yolDokusu(id, aniso), color: { istiklal: 0xb4b0aa, kira: 0xc2bcb2, malabadi: 0xbab5ab, hasankeyf: 0xc4beb2 }[id], roughness: 0.9, envMapIntensity: 0.3 });
+  for (const id of GEZI as Yer[]) yol[id] = yerMat({ map: yolDokusu(id, aniso), color: { istiklal: 0xb4b0aa, batiraman: 0xb9b8b6, stadyum: 0xb6b2ab, site: 0xb9b3ab, kira: 0xc2bcb2, malabadi: 0xbab5ab, hasankeyf: 0xc4beb2 }[id], roughness: 0.9, envMapIntensity: 0.3 });
   return {
-    toprak: new THREE.MeshLambertMaterial({ map: otDokusu(aniso), vertexColors: true }),
+    toprak,
+    arazi: duzKal(toprak.clone()),
     su: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, normalMap: dalga, normalScale: new THREE.Vector2(0.2, 0.2), envMapIntensity: 0.85 }),
     kaya: new THREE.MeshLambertMaterial({ map: kayaDokusu(aniso), vertexColors: true, side: THREE.DoubleSide }),
     yol,
     levha: new THREE.MeshLambertMaterial({ map: levhaDokusu(aniso) }),
+    kiremit: new THREE.MeshLambertMaterial({ map: kiremitDokusu(aniso), color: 0xa3a19c }),
     ot: new THREE.MeshLambertMaterial({ map: otKartDokusu(aniso), color: 0xc9c5ac, alphaTest: 0.4 }),
     duz,
     tasli,
     bayrak: new THREE.MeshLambertMaterial({ map: bayrakDokusu(), side: THREE.DoubleSide }),
+    st: statMalzeme(aniso),
   };
 }
 /** Anıt malzemesine yakından görünen taş örgüsü ekler (üç yönden izdüşüm, model ölçüsünde) */
@@ -586,10 +656,10 @@ export function tasEkle(m: THREE.MeshLambertMaterial, t: THREE.Texture): void {
 export const tasD = tasDokusu;
 
 /** Uzaktaki dağ halkaları; opaklığı view.ts ayarlar */
-export function ufuk(): Record<Yer, THREE.Mesh<G, THREE.MeshBasicMaterial>> {
-  const r = {} as Record<Yer, THREE.Mesh<G, THREE.MeshBasicMaterial>>;
-  for (const id of GEZI as Yer[]) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(820, 820, 170, 64, 1, true).translate(0, 62, 0), new THREE.MeshBasicMaterial({ map: ufukDokusu(id), transparent: true, side: THREE.BackSide, depthWrite: false, fog: false, opacity: 0 }));
+export function ufuk(): Record<UfukYeri, THREE.Mesh<G, THREE.MeshBasicMaterial>> {
+  const r = {} as ReturnType<typeof ufuk>;
+  for (const id of UFUKLAR) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(820, 820, 170, 64, 1, true).translate(0, 62, 0), duzKal(new THREE.MeshBasicMaterial({ map: ufukDokusu(id), transparent: true, side: THREE.BackSide, depthWrite: false, fog: false, opacity: 0 })));
     m.renderOrder = -1;
     m.visible = false;
     m.frustumCulled = false;
@@ -598,8 +668,8 @@ export function ufuk(): Record<Yer, THREE.Mesh<G, THREE.MeshBasicMaterial>> {
   return r;
 }
 
-type Koy = (suru: string, x: number, y: number, q: number, ry: number, r?: number, olc?: number, menzil?: [number, number]) => void;
-type Ekle = (g: G, m: THREE.Material) => THREE.Mesh;
+export type Koy = (suru: string, x: number, y: number, q: number, ry: number, r?: number, olc?: number, menzil?: [number, number]) => void;
+export type Ekle = (g: G, m: THREE.Material) => THREE.Mesh;
 
 /** Tek geometrili çoklular: view.ts sürüye çevirir */
 export function suruler(M: GeziMat): [string, { geo: G; mat: THREE.Material; golge?: boolean }[], number][] {
@@ -671,8 +741,9 @@ export function parca(id: Yer, sira: number, koy: Koy, ekle: Ekle, M: GeziMat): 
   const tasli: G[] = [];
   const kisalt = (a: number, b: number): [number, number] | null => (b <= Q || a >= Q + 100 ? null : [Math.max(a, Q), Math.min(b, Q + 100)]);
   // Geometriler yerin başına göredir; ekle() parçanın yerine taşır
-  ekle(arazi(id, sira), M.toprak).receiveShadow = true;
-  if (id !== 'kira') {
+  ekle(arazi(id, sira), M.arazi).receiveShadow = true;
+  if (id === 'batiraman' || id === 'stadyum') return statParca(id, sira, k as Koy, ekle, M);
+  if (id !== 'kira' && id !== 'site') {
     const g = new THREE.PlaneGeometry(600, 100, 24, 8).rotateX(-Math.PI / 2).translate(0, SU, -(Q + 50));
     const [p, u] = [g.getAttribute('position'), g.getAttribute('uv')];
     const c = new Float32Array(p.count * 3);
@@ -726,6 +797,8 @@ export function parca(id: Yer, sira: number, koy: Koy, ekle: Ekle, M: GeziMat): 
     ekle(levhaYuz(i, w, h).translate(x, y, -q + 0.04), M.levha);
     duz.push(kutu(x - w / 2 - 0.04, y - h / 2 - 0.04, q - 0.02, x + w / 2 + 0.04, y + h / 2 + 0.04, q + 0.05, 0x5a5f62), ...[-1, 1].map((s) => silindir(x + s * w * 0.36, 0, q + 0.08, 0.045, 0.045, y + h / 2, 0x7d8488, 8)));
   };
+
+  if (id === 'site') siteParca(sira, k, ekle, M, levhaYuz);
 
   if (id === 'istiklal') {
     if (sira === 0) {

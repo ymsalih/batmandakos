@@ -5,6 +5,11 @@ import type { Sim } from '../src/sim.ts';
 const w = window as any;
 w.DUR = true;
 for (let i = 0; i < 200 && !w.game.view.hazir; i++) await new Promise((r) => setTimeout(r, 100));
+// Arkadaki yerler de hazır olsun
+while (!w.game.view.tam) {
+  w.game.view.calis(50);
+  await new Promise((r) => setTimeout(r));
+}
 let b: Oyuncu;
 w.KUR = (seed: number, sokak = 0, bot: Bot = { ad: 'x', tepki: 1, hata: 0 }) => {
   w.game.start(seed, sokak);

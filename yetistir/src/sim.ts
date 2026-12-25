@@ -17,7 +17,7 @@ export const CEPHE = 7;
 /** Koşu sokağın bu noktasından başlar (arkası da dolu görünsün) */
 export const BAS = 24;
 export interface Sokak {
-  id: 'elma' | 'carsi' | 'gulistan' | 'ata' | 'ozal' | 'istiklal' | 'kira' | 'malabadi' | 'hasankeyf';
+  id: 'elma' | 'carsi' | 'gulistan' | 'ata' | 'ozal' | 'istiklal' | 'batiraman' | 'stadyum' | 'site' | 'kira' | 'malabadi' | 'hasankeyf';
   ad: string;
   /** "… yakaladı" cümlesindeki hâli */
   yer: string;
@@ -43,13 +43,18 @@ export const SOKAKLAR: Sokak[] = [
   // Akşam olur: araçların arasından koşulur, sonda Atatürk Parkı'nın ışıklı kalbi bekler
   { id: 'ozal', ad: 'Turgut Özal Bulvarı', yer: 'Turgut Özal’da', uzunluk: 600, hedef: 560, hedefYazi: 'Parka', hedefAd: 'Atatürk Parkı', heykel: [], odul: { mal: 'altin', n: 50 } },
   // Gün doğar, şehirden çıkılır: çay kıyısı, tepe, köprü ve Hasankeyf (gezi.ts)
-  { id: 'istiklal', ad: 'İstiklal Parkı', yer: 'İstiklal Parkı’nda', uzunluk: 400, hedef: 390, hedefYazi: 'Kıra Dağı’na', hedefAd: 'Kıra Dağı', heykel: [], odul: { mal: 'misir', n: 50 } },
+  { id: 'istiklal', ad: 'İstiklal Parkı', yer: 'İstiklal Parkı’nda', uzunluk: 400, hedef: 390, hedefYazi: 'Batıraman Yolu’na', hedefAd: 'Batıraman Yolu', heykel: [], odul: { mal: 'misir', n: 50 } },
+  // Çevre yolu sola kıvrılır, stadyum sağda kalır: önce duvarı boyunca etrafı dolanılır, sonra tünelden girilir; pistte bir tur, ardından saha, karşı tünelden Site (stat.ts, kivrim.ts)
+  { id: 'batiraman', ad: 'Batıraman Yolu', yer: 'Batıraman Yolu’nda', uzunluk: 300, hedef: 300, hedefYazi: 'Stadyuma', hedefAd: 'Stadyum', heykel: [], odul: { mal: 'atki', n: 50 } },
+  { id: 'stadyum', ad: 'Şehir Stadyumu', yer: 'Şehir Stadyumu’nda', uzunluk: 900, hedef: 890, hedefYazi: 'Site’ye', hedefAd: 'Site', heykel: [], odul: { mal: 'top', n: 50 } },
+  // Yeşil lojman mahallesi: ağaçların arasındaki parke yürüyüş yolu (site.ts)
+  { id: 'site', ad: 'Petrol Sitesi', yer: 'Site’de', uzunluk: 500, hedef: 490, hedefYazi: 'Kıra Dağı’na', hedefAd: 'Kıra Dağı', heykel: [], odul: { mal: 'dondurma', n: 50 } },
   { id: 'kira', ad: 'Kıra Dağı', yer: 'Kıra Dağı’nda', uzunluk: 400, hedef: 390, hedefYazi: 'Malabadi’ye', hedefAd: 'Malabadi', heykel: [], odul: { mal: 'gelincik', n: 50 } },
   { id: 'malabadi', ad: 'Malabadi Köprüsü', yer: 'Malabadi’de', uzunluk: 400, hedef: 250, hedefYazi: 'Köprüye', hedefAd: 'Malabadi Köprüsü', heykel: [], odul: { mal: 'balik', n: 50 } },
   { id: 'hasankeyf', ad: 'Hasankeyf', yer: 'Hasankeyf’te', uzunluk: 600, hedef: 590, hedefYazi: 'Kaleye', hedefAd: 'Kale', heykel: [], odul: { mal: 'incir', n: 50 } },
 ];
 /** Şehir dışındaki açık yerler */
-export const GEZI: Sokak['id'][] = ['istiklal', 'kira', 'malabadi', 'hasankeyf'];
+export const GEZI: Sokak['id'][] = ['istiklal', 'batiraman', 'stadyum', 'site', 'kira', 'malabadi', 'hasankeyf'];
 export const DONGU = SOKAKLAR.reduce((t, q) => t + q.uzunluk, 0);
 /** Bu noktada hangi sokaktayız: i sırası, q sokağın içindeki yer, bas sokağın başladığı yer */
 export function sokakta(s: number): { sokak: Sokak; i: number; q: number; bas: number } {
@@ -60,6 +65,12 @@ export function sokakta(s: number): { sokak: Sokak; i: number; q: number; bas: n
     bas += sokak.uzunluk;
   }
 }
+/** Batıraman Yolu'nda ana yolun sola kıvrıldığı yer; araçlar bundan önce biter */
+export const CATAL = 190;
+/** Stadyumun içindeki yerler: on ve son dış cephe, ic0–ic1 pist ve saha; aralarında tünel vardır. Baştan on'a kadar stadyumun etrafı dolanılır */
+export const STAT = { on: 344, ic0: 374, ic1: 806, son: 836 };
+/** Pistin bitip çim sahanın başladığı yer */
+export const PIST = 575;
 const HEYKELLER = SOKAKLAR.flatMap((k, i) => k.heykel.map((h) => SOKAKLAR.slice(0, i).reduce((t, q) => t + q.uzunluk, 0) + h));
 /**
  * Gülistan'ın orta sırası: pano, su havuzu, pano; sonra boşluk ve yeniden. Yerleri sabittir, caddeyle birlikte çizilir.
@@ -117,6 +128,12 @@ export type Kind =
   | 'balikkasa' | 'kaya' | 'ag' | 'balikci' | 'kayik' | 'kaz'
   // Hasankeyf: çömlekler (zıpla), asılı kilim (eğil), hediyelikçi (kaç), keçiler ve yamaçtan yuvarlanan kaya (zıpla)
   | 'comlek' | 'kilim' | 'hediyelik' | 'keci' | 'yuvarkaya'
+  // Stadyumun önü: demir bariyer (zıpla), atkı asılı ip (eğil), köfteci ve atkıcı (kaç)
+  | 'bariyer' | 'atkiip' | 'kofteci' | 'atkici'
+  // Stadyumun içi, antrenman: engelcik ve huni sırası (zıpla), ayak tenisi filesi (eğil), baraj mankenleri ve top kafesi (kaç), koşan ve top süren futbolcu, yuvarlanan toplar (zıpla)
+  | 'engelcik' | 'huni' | 'filet' | 'baraj' | 'topkafes' | 'futbolcu' | 'calim' | 'toplar'
+  // Site: budanmış çit ve bahçıvan el arabası (zıpla), güllü kemer (eğil), çim biçme aracı ve şemsiyeli çay masası (kaç)
+  | 'calicit' | 'elarabasi' | 'gulkemer' | 'cimbicme' | 'caymasa'
   | 'heykel';
 /** Çarpınca devrilmeyenler */
 export const SABIT: Kind[] = ['heykel', 'pano', 'havuz'];
@@ -149,8 +166,10 @@ const acik = (s: number): boolean => !['elma', 'carsi'].includes(sokakta(s).soka
 export const ucusY = (s: number): number => {
   const { sokak, q } = sokakta(s);
   if (sokak.id === 'gulistan') return sokak.heykel.some((h) => Math.abs(q - h) < 24) ? 5.7 : 4.9;
-  // Parkın girişindeki takın da altından geçer
-  return sokak.id === 'ata' || sokak.id === 'ozal' || (sokak.id === 'istiklal' && q < 40) ? 3.2 : 4.3;
+  // Stadyumun tünelinde alçalır
+  if (sokak.id === 'stadyum' && ((q > STAT.on - 16 && q < STAT.ic0 + 4) || (q > STAT.ic1 - 16 && q < STAT.son + 6))) return 2.2;
+  // Parkın girişindeki takın ve Site kapısının da altından geçer
+  return sokak.id === 'ata' || sokak.id === 'ozal' || ((sokak.id === 'istiklal' || sokak.id === 'site') && q < 40) ? 3.2 : 4.3;
 };
 
 export interface Ob {
@@ -171,8 +190,8 @@ export interface Ob {
   passed: boolean;
 }
 
-/** Toplananlar: Elma Sokağı'nda peynir ve işkembe, Çarşı'da portakal, Gülistan'da gül, iki bulvarda altın, İstiklal Parkı'nda mısır, Kıra Dağı'nda gelincik, Malabadi'de balık, Hasankeyf'te incir */
-export type Mal = 'peynir' | 'iskembe' | 'portakal' | 'gul' | 'altin' | 'misir' | 'gelincik' | 'balik' | 'incir';
+/** Toplananlar: Elma Sokağı'nda peynir ve işkembe, Çarşı'da portakal, Gülistan'da gül, iki bulvarda altın, İstiklal Parkı'nda mısır, Batıraman Yolu'nda atkı, stadyumda futbol topu, Site'de dondurma, Kıra Dağı'nda gelincik, Malabadi'de balık, Hasankeyf'te incir */
+export type Mal = 'peynir' | 'iskembe' | 'portakal' | 'gul' | 'altin' | 'misir' | 'atki' | 'top' | 'dondurma' | 'gelincik' | 'balik' | 'incir';
 /** Toplanan bir parça ya da güç */
 export interface Gul {
   id: number;
@@ -231,6 +250,10 @@ export interface Hal {
 /** Şehir dışındaki yerlerin engelleri; sira: hangi düzen ne sıklıkta (zor: 0–1) */
 export const GEZI_KUR: Partial<Record<Sokak['id'], { mal: Mal; alcak: Kind[]; asili: Kind; engel: Kind[]; hayvan?: Kind; sira: (zor: number) => [string, number][] }>> = {
   istiklal: { mal: 'misir', alcak: ['bank', 'piknik', 'piknik'], asili: 'flama', engel: ['misirci', 'misirci', 'pamukcu', 'baloncu'], sira: (z) => [['tek', 2], ['cift', 0.8 + z * 1.6], ['atla', 1.8], ['egil', 1.2], ['yaya', 1.2], ['karma', 0.5 + z * 1.8], ['motor', 1.5 + z], ['cocuk', 1.2], ['halay', 0.8]] },
+  // Yolda bulvardaki gibi araçlar akar; buradakiler stadyumun önü içindir
+  batiraman: { mal: 'atki', alcak: ['bariyer'], asili: 'atkiip', engel: ['kofteci', 'atkici', 'atkici'], sira: (z) => [['tek', 2], ['cift', 0.8 + z * 1.6], ['atla', 1.8], ['egil', 1.5], ['yaya', 1.6], ['karma', 0.5 + z * 1.8]] },
+  stadyum: { mal: 'top', alcak: ['engelcik', 'engelcik', 'huni'], asili: 'filet', engel: ['baraj', 'baraj', 'topkafes'], sira: (z) => [['tek', 1.6], ['cift', 0.8 + z * 1.6], ['atla', 2], ['egil', 1.3], ['yaya', 1.3], ['karma', 0.5 + z * 1.8], ['karpuz', 1.6], ['cocuk', 1.8]] },
+  site: { mal: 'dondurma', alcak: ['calicit', 'calicit', 'elarabasi'], asili: 'gulkemer', engel: ['caymasa', 'caymasa', 'cimbicme'], sira: (z) => [['tek', 1.8], ['cift', 0.8 + z * 1.6], ['atla', 1.8], ['egil', 1.4], ['yaya', 1.2], ['karma', 0.5 + z * 1.8], ['motor', 1.6 + z], ['cocuk', 1.4]] },
   kira: { mal: 'gelincik', alcak: ['mangal', 'mangal', 'kutuk'], asili: 'dal', engel: ['esek', 'esek', 'odun'], hayvan: 'koyun', sira: (z) => [['tek', 1.8], ['cift', 0.8 + z * 1.6], ['atla', 1.8], ['egil', 1.3], ['yaya', 0.6], ['karma', 0.5 + z * 1.8], ['suru', 2], ['cocuk', 0.9], ['halay', 0.9]] },
   malabadi: { mal: 'balik', alcak: ['balikkasa', 'balikkasa', 'kaya'], asili: 'ag', engel: ['balikci', 'balikci', 'kayik'], hayvan: 'kaz', sira: (z) => [['tek', 1.8], ['cift', 0.8 + z * 1.6], ['atla', 1.7], ['egil', 1.3], ['yaya', 1], ['karma', 0.5 + z * 1.8], ['suru', 2.2], ['cocuk', 0.5]] },
   hasankeyf: { mal: 'incir', alcak: ['comlek', 'comlek', 'kaya'], asili: 'kilim', engel: ['hediyelik', 'hediyelik', 'esek'], hayvan: 'keci', sira: (z) => [['tek', 1.8], ['cift', 0.8 + z * 1.6], ['atla', 1.7], ['egil', 1.3], ['yaya', 1.3], ['karma', 0.5 + z * 1.8], ['suru', 1.6], ['karpuz', 1.4], ['cocuk', 0.5]] },
@@ -260,7 +283,7 @@ export class Sim {
   private canT = 0;
   /** Son çarpılan şey: kovalayan onun sahibidir */
   sonKind: Kind = 'tezgah';
-  sayi: Record<Mal, number> = { peynir: 0, iskembe: 0, portakal: 0, gul: 0, altin: 0, misir: 0, gelincik: 0, balik: 0, incir: 0 };
+  sayi: Record<Mal, number> = { peynir: 0, iskembe: 0, portakal: 0, gul: 0, altin: 0, misir: 0, atki: 0, top: 0, dondurma: 0, gelincik: 0, balik: 0, incir: 0 };
   /** Şimdi dizilen mal */
   private mal: Mal = 'peynir';
   seri = 0;
@@ -480,7 +503,7 @@ export class Sim {
       // Araç, koşan yaklaşınca kalkar; önü doluysa durur
       if (o.kalk !== undefined && (this.s < o.kalk || this.obs.some((k) => k !== o && k.vs < o.vs && Math.abs(k.x - o.x) < k.halfW + o.halfW && k.s > o.s && k.s - k.halfL < o.s + o.halfL + 2))) continue;
       const ahead = o.s - this.s;
-      if ((o.kind === 'motor' || o.kind === 'kurye' || o.kind === 'karpuz' || o.kind === 'bidon' || o.kind === 'bisikletli' || o.kind === 'yuvarkaya') && ahead > 46) continue;
+      if ((o.kind === 'motor' || o.kind === 'kurye' || o.kind === 'karpuz' || o.kind === 'bidon' || o.kind === 'bisikletli' || o.kind === 'yuvarkaya' || o.kind === 'toplar') && ahead > 46) continue;
       o.s += o.vs * dt;
       if (o.vx) {
         o.x += o.vx * dt;
@@ -655,6 +678,23 @@ export class Sim {
       hediyelik: [0.9, 0.9, 0, 2.3],
       keci: [0.7, 0.4, 0, 0.92],
       yuvarkaya: [0.72, 0.5, 0, 0.85],
+      bariyer: [1.0, 0.28, 0, 0.88],
+      atkiip: [1.05, 0.2, 1.15, 2.4],
+      kofteci: [0.88, 1.0, 0, 2.3],
+      atkici: [0.8, 0.6, 0, 2.2],
+      engelcik: [0.95, 0.3, 0, 0.72],
+      huni: [0.9, 0.25, 0, 0.6],
+      filet: [1.05, 0.15, 1.15, 2.4],
+      baraj: [0.92, 0.3, 0, 1.85],
+      topkafes: [0.85, 0.6, 0, 1.5],
+      futbolcu: [0.32, 0.28, 0, 1.8],
+      calim: [0.6, 0.35, 0, 1.8],
+      toplar: [0.72, 0.4, 0, 0.55],
+      calicit: [0.95, 0.32, 0, 0.74],
+      elarabasi: [0.6, 0.55, 0, 0.8],
+      gulkemer: [1.05, 0.2, 1.15, 2.4],
+      cimbicme: [0.68, 0.95, 0, 1.5],
+      caymasa: [0.92, 0.75, 0, 2.3],
     };
     const [halfW, halfL, bottom, top] = D[kind];
     const o: Ob = { id: this.nid++, kind, s, x, halfW, halfL, bottom, top, vs: 0, vx: 0, hit: false, passed: false };
@@ -830,9 +870,11 @@ export class Sim {
     const yer = sokakta(s).sokak.id;
     const elma = yer === 'elma';
     const ozal = yer === 'ozal';
-    const bul = ozal || yer === 'ata';
+    const cevre = yer === 'batiraman' && sokakta(s).q < CATAL - 20;
+    const bul = ozal || yer === 'ata' || cevre;
     const dar = elma || yer === 'carsi';
-    const g = GEZI_KUR[yer];
+    const stat = yer === 'stadyum' ? sokakta(s).q : -1;
+    const g = GEZI_KUR[stat >= 0 && (stat < STAT.on || stat > STAT.ic1) ? 'batiraman' : yer];
     if (g) this.mal = g.mal;
     else if (yer !== 'gulistan') this.mal = elma ? sec<Mal>(['peynir', 'iskembe']) : bul ? 'altin' : 'portakal';
     if (ozal && sokakta(s).q > 545) {
@@ -847,7 +889,15 @@ export class Sim {
       this.uret = Math.max(s + 24, s - sokakta(s).q + 66);
       return;
     }
-    const low = (): Kind => sec<Kind>(g ? g.alcak : bul ? ['alcakpano'] : ['tabure', 'kasa', 'cuval']);
+    for (const [a, b] of [[STAT.on - 16, STAT.ic0 + 12], [STAT.ic1 - 16, STAT.son + 8]])
+      if (stat > a && stat < b) {
+        // Tünelde ve ağızlarında engel yoktur
+        for (const l of lanes) this.dizi(l, s + 2 * Math.abs(l), Math.max(3, Math.floor((b - stat) / 1.7) - 4), () => 0.9);
+        this.uret = s - stat + b;
+        return;
+      }
+    // Pistte atletizm engelleri, çim sahada antrenman malzemesi
+    const low = (): Kind => sec<Kind>(stat >= STAT.ic0 && stat < PIST ? ['engelcik'] : g ? g.alcak : bul ? ['alcakpano'] : ['tabure', 'kasa', 'cuval']);
     const asili: Kind = g ? g.asili : elma ? 'sucuk' : yer === 'carsi' ? 'ortu' : bul ? 'askipano' : 'branda';
     const block = (): Kind => sec<Kind>(g ? g.engel : elma ? ['araba', 'hamal', 'cekcek'] : yer === 'carsi' ? ['tezgah', 'tezgah', 'araba', 'hamal', 'hamal'] : ['tezgah', 'tezgah', 'araba', 'baloncu']);
     const D = s - this.bas0;
@@ -897,7 +947,7 @@ export class Sim {
       this.dizi(sec(lanes.filter((q) => q !== f)), s - 2.6, 4, () => 0.5);
     } else if (p === 'yaya') {
       const n = 2 + Math.floor(R() * (1 + zor * 2));
-      for (let i = 0; i < n; i++) this.ob(R() < 0.45 ? (dar ? 'hamal' : 'simitci') : 'yaya', s + i * 2.8, sec(lanes) * LANE_W).vs = dar && R() < 0.5 ? -1.2 : 1.2; // Gülistan'da ortadaki panolara doğru gelmesinler
+      for (let i = 0; i < n; i++) this.ob(stat >= STAT.ic0 && stat < STAT.ic1 ? 'futbolcu' : R() < 0.45 ? (dar ? 'hamal' : 'simitci') : 'yaya', s + i * 2.8, sec(lanes) * LANE_W).vs = dar && R() < 0.5 ? -1.2 : stat >= STAT.ic0 ? 2.4 : 1.2; // Gülistan'da ortadaki panolara doğru gelmesinler
       len = n * 2.8;
     } else if (p === 'karma') {
       const o = [...lanes].sort(() => R() - 0.5);
@@ -906,14 +956,14 @@ export class Sim {
       this.ob(asili, s, o[2] * LANE_W);
     } else if (p === 'motor') {
       const l = yer === 'gulistan' ? sec([-1, 1]) : sec(lanes);
-      this.ob(yer === 'istiklal' ? 'bisikletli' : yer === 'ata' ? 'kurye' : 'motor', s + 14, l * LANE_W).vs = -6;
+      this.ob(yer === 'istiklal' || yer === 'site' ? 'bisikletli' : yer === 'ata' ? 'kurye' : 'motor', s + 14, l * LANE_W).vs = -6;
       free.push(...lanes.filter((q) => q !== l));
       len = 6;
     } else if (p === 'tasiyan') this.ob(elma ? 'merdiven' : yer === 'carsi' || R() < 0.5 ? 'hali' : 'cam', s, (R() < 0.5 ? -1 : 1) * 2).vx = 1.6 * (R() < 0.5 ? -1 : 1);
     else if (p === 'karpuz') {
       // Devrilen kasadan yuvarlanan karpuzlar: bir ya da iki şerit, art arda
       const l = (yer === 'gulistan' ? [-1, 1] : [...lanes]).sort(() => R() - 0.5).slice(0, 1 + (R() < 0.35 + zor * 0.4 ? 1 : 0));
-      l.forEach((q, i) => (this.ob(yer === 'hasankeyf' ? 'yuvarkaya' : elma ? 'bidon' : 'karpuz', s + 11 + i * 3, q * LANE_W).vs = -4.5));
+      l.forEach((q, i) => (this.ob(yer === 'hasankeyf' ? 'yuvarkaya' : yer === 'stadyum' ? 'toplar' : elma ? 'bidon' : 'karpuz', s + 11 + i * 3, q * LANE_W).vs = -4.5));
       free.push(...lanes.filter((q) => !l.includes(q)));
       len = 6;
     } else if (p === 'tak') {
@@ -937,7 +987,7 @@ export class Sim {
       this.ob('kedi', s, y * 3).vx = -y * 2.6;
       if (R() < 0.4 + zor * 0.4) this.ob(block(), s + 7, sec(lanes) * LANE_W);
       len = 7;
-    } else this.ob('cocuk', s, (R() < 0.5 ? -1 : 1) * 1.5).vx = 2.1 * (R() < 0.5 ? -1 : 1);
+    } else this.ob(yer === 'stadyum' ? 'calim' : 'cocuk', s, (R() < 0.5 ? -1 : 1) * 1.5).vx = 2.1 * (R() < 0.5 ? -1 : 1);
 
     // Başta seyrek, 2 km'ye kadar sıklaşır, sonra yavaş yavaş daha da daralır
     const gap = v * (1.2 - 0.27 * zor - 0.13 * clamp((D - 2000) / 5000, 0, 1)) + 3 + 10 * Math.max(0, 1 - D / 650);

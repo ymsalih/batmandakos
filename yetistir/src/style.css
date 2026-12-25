@@ -55,7 +55,8 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 .gazete { background: var(--kagit); color: var(--koyu); width: min(90vw, 400px); padding: 16px 20px 18px; display: grid; gap: 10px; }
 .gazete .ad { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 24px; border-bottom: 3px double var(--koyu); padding-bottom: 8px; }
 .gazete p { font-size: 16px; }
-.sayilar { display: flex; justify-content: space-around; border-block: 1px solid #b9ac8e; padding: 10px 0; font-size: 14px; }
+.sayilar { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 10px 14px; border-block: 1px solid #b9ac8e; padding: 10px 0; font-size: 14px; }
+.sayilar:not(:has(> div:not(.gizli))) { display: none; }
 .sayilar b { display: block; font-size: 27px; font-variant-numeric: tabular-nums; }
 .ana:disabled { background: #5d6b75; cursor: default; font-size: 18px; }
 .ikinci { border: 0; background: none; color: #fff; font: 600 17px/1 inherit; font-family: inherit; padding: 12px 16px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
