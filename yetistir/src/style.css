@@ -22,7 +22,8 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; t
 .sepet { --r: #8a5624; } .davul { --r: #a3161c; } .ucus { --r: #6b2230; }
 .sag { display: grid; justify-items: end; gap: 8px; }
 .para { background: var(--koyu); color: #fff; border-radius: 12px; padding: 6px 12px; font-size: 22px; display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
-.para svg { width: 24px; height: 24px; }
+/* Sayaçtaki yıldız, yoldaki toplananların yıldızıdır (esya.ts yildizGeo) */
+.para svg { width: 38px; height: 38px; margin: -4px -2px -4px -6px; padding: 8px; box-sizing: border-box; background: #12b3b0; clip-path: polygon(50% 0%, 65% 13%, 85% 15%, 87% 35%, 100% 50%, 87% 65%, 85% 85%, 65% 87%, 50% 100%, 35% 87%, 15% 85%, 13% 65%, 0% 50%, 13% 35%, 15% 15%, 35% 13%); }
 .dugmeler { display: flex; gap: 8px; }
 .dugmeler button { pointer-events: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--koyu); color: #fff; font-size: 16px; }
 #ipucu, #gucYazi { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity .12s; font-weight: 800; }
@@ -82,12 +83,9 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
   #tente { grid-row: 2 / 4; width: 100%; height: 100%; gap: 8px; padding: 50px 18px 12px; } #tente > i { height: 38px; } #tente h2 { font-size: 36px; } #tente img { display: none; } #rSoz { font-size: 18px; } #rSatir { font-size: 15px; }
   #surdur { align-self: end; } #vazgec { align-self: start; }
 }
-/* Karşılama ekranı. Canlı sahne hazır olana kadar aynı görüntünün resimleri durur, sonra sönerler */
-#acilis { position: fixed; inset: 0; overflow: hidden; background: #bcd6e4; transition: opacity .35s; pointer-events: none; }
-#acilis img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#manzara { transform: scale(1.14); transform-origin: 50% 58%; }
-#vitrin:not([src]) { visibility: hidden; }
-#acilis.git { opacity: 0; }
+/* Karşılama ekranı: arkada tek resim (assets_src/gulistan/acilis.sh). Sahne onun arkasında hazırlanır, menüde çizilmez */
+#acilis { position: fixed; inset: 0; overflow: hidden; background: #b9785f; pointer-events: none; }
+#acilis img { width: 100%; height: 100%; object-fit: cover; object-position: 74% 60%; display: block; }
 #gec { position: fixed; inset: 0; background: var(--koyu); opacity: 0; pointer-events: none; }
 #gec.ac { animation: gec .5s ease-out; }
 @keyframes gec { from { opacity: 1; } to { opacity: 0; } }
@@ -105,9 +103,7 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 #rekor { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px 0 11px; border-radius: 19px; background: rgba(13, 21, 28, .62); font-size: 15px; font-variant-numeric: tabular-nums; }
 #rekor svg { width: 18px; height: 18px; fill: var(--sari); } #rekor b { font-size: 17px; }
 .secim { display: grid; gap: 14px; width: 100%; min-width: 0; }
-.kim { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.kim { text-align: center; } .kim div { display: grid; gap: 3px; justify-items: center; } .kim b { font-size: 27px; line-height: 1.1; letter-spacing: -.01em; } .kim span { font-size: 15.500px; line-height: 1.3; color: #dfe5e8; text-wrap: balance; }
-.ok { width: 44px; height: 44px; flex: none; border: 0; background: none; padding: 8px; cursor: pointer; } .ok svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 3; }
+.kim { display: grid; gap: 3px; justify-items: center; text-align: center; min-height: 54px; } .kim b { font-size: 27px; line-height: 1.1; letter-spacing: -.01em; } .kim span { font-size: 15.500px; line-height: 1.3; color: #dfe5e8; text-wrap: balance; }
 #kosanlar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 #kosanlar button { border: 0; border-radius: 10px; padding: 0; aspect-ratio: 1; max-height: 76px; width: 100%; overflow: hidden; background: rgba(214, 224, 228, .3); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 #kosanlar button[aria-checked="true"] { background: #e9dcc0; box-shadow: 0 0 0 3px var(--sari); }
@@ -121,7 +117,7 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 #yukle.git { opacity: 0; }
 .tus { font-size: 15px; color: #dfe5e8; } .tus b { color: #fff; margin-left: 10px; } .tus b:first-child { margin-left: 0; }
 @media (pointer: coarse) { .tus { display: none; } }
-/* Elma Sokağı'ndan Hasankeyf'e 12 durak: varılanlar dolu, arkada görünen yer büyük */
+/* Elma Sokağı'ndan Hasankeyf'e 12 durak: varılanlar dolu, en uzağı büyük */
 #guzergah { display: grid; gap: 9px; }
 #guzergah p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #dfe5e8; } #guzergah p b { color: #fff; } #guzergah span { text-align: right; }
 #duraklar { list-style: none; padding: 0 5px; display: flex; justify-content: space-between; align-items: center; height: 14px; background: linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, .34)) 50% / calc(100% - 14px) 2px no-repeat; }
@@ -131,6 +127,7 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 #gunun { display: flex; align-items: baseline; gap: 9px; min-width: 0; padding: 11px 14px; border-radius: 10px; background: rgba(251, 244, 228, .94); color: var(--koyu); text-decoration: none; font-size: 14.500px; white-space: nowrap; }
 #gunun small { font-size: 11px; font-weight: 700; letter-spacing: .07em; color: #97400f; } #gunun b { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; } #gunun span { margin-left: auto; overflow: hidden; text-overflow: ellipsis; } #gunun span:empty { display: none; }
 @media (orientation: portrait) {
+  #acilis img { object-position: 50% 50%; }
   #giris { grid-template: auto auto 1fr / minmax(0, 1fr); padding: calc(12px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom)); justify-items: center;
     background: linear-gradient(180deg, rgba(13, 21, 28, .38) 0, rgba(13, 21, 28, 0) 26%, rgba(13, 21, 28, 0) 46%, rgba(13, 21, 28, .62) 60%, rgba(13, 21, 28, .92) 70%, rgba(13, 21, 28, .97) 100%); }
   #giris header { width: 100%; }
@@ -138,14 +135,14 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
   .secim { max-width: 460px; gap: 11px; } .kim b { font-size: 24px; } .kim span { font-size: 14.500px; }
   #kosanlar { grid-template-columns: repeat(5, minmax(0, 58px)); justify-content: center; }
 }
-/* Küçük dik telefon: koşana yer kalsın */
-@media (orientation: portrait) and (max-height: 700px) { #kosanlar { display: none; } #giris h1 { width: min(58vw, 200px); } }
+/* Küçük dik telefon: resme yer kalsın */
+@media (orientation: portrait) and (max-height: 700px) { #guzergah { display: none; } #giris h1 { width: min(58vw, 200px); } }
 /* Alçak pencere (dizüstü): hepsi sığsın */
 @media (orientation: landscape) and (max-height: 700px) { .tus { display: none; } .secim { gap: 11px; } }
-@media (orientation: landscape) and (max-height: 620px) { #kosanlar { display: none; } }
+@media (orientation: landscape) and (max-height: 620px) { #guzergah { display: none; } }
 @media (orientation: landscape) and (max-height: 520px) {
   #giris { grid-template: auto 1fr / minmax(0, 400px) 1fr; padding: 12px calc(24px + env(safe-area-inset-right)) 14px calc(24px + env(safe-area-inset-left)); }
   #giris header { position: fixed; top: 10px; right: 20px; left: auto; gap: 10px; } #giris h1 { grid-row: 1; width: 168px; } .secim { gap: 9px; }
-  .tus, #kosanlar { display: none; } .kim b { font-size: 21px; } #basla { padding: 14px; font-size: 21px; } #basla.bekler { font-size: 17px; padding: 16px; } #gunun { padding: 8px 12px; }
+  .tus, .kim span { display: none; } .kim { min-height: 0; } .kim b { font-size: 20px; } #kosanlar button { max-height: 46px; } #basla { padding: 14px; font-size: 21px; } #basla.bekler { font-size: 17px; padding: 16px; } #gunun { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { #gec.ac { animation: none; } }

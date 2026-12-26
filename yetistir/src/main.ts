@@ -2,12 +2,13 @@ import { Sfx } from './audio.ts';
 import { ARAC, AYAR, BAS, DONGU, GEZI, SOKAKLAR, STAT, Sim, cikilir, sokakta } from './sim.ts';
 import type { Ev, Guc, Kind, Mal } from './sim.ts';
 import { KOSANLAR } from './kosanlar.ts';
-import { SURUM } from './hazir.ts';
-import { MANZARA, durak, manzaraAdres } from './giris.ts';
 import { DEVAM_ENAZ, DEVAM_HAKKI, REKLAM_SN, bosMu, boslukSay, esnaflariAl, gorselYolu, reklamSec, resimleriIndir, say, sokaktakiler, waAdres, waNumara } from './esnaf.ts';
 import { KATEGORILER, RENKLER } from './esnaflar.js';
 import type { Esnaf } from './esnaflar.js';
-import { View } from './view.ts';
+import type { View } from './view.ts';
+
+/** Sahne ve three.js ayrı dosyadadır: açılış ekranı bir resimdir, onları beklemeden görünür */
+const gorunum = import('./view.ts');
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
@@ -77,9 +78,7 @@ const SOZ: Record<Kind, [string, string[]]> = {
   gulkemer: ['Bahçıvan', ['Güllerimi kırdın lo!']],
   cimbicme: ['Bahçıvan', ['Çim biçiyorum lo, görmüyor musun!']],
   caymasa: ['Çaycı', ['Çaylar döküldü lo!', 'Masayı devirdin lo!']],
-  atkiip: ['Atkıcı', ['Atkılarım yere düştü lo!']],
   kofteci: ['Köfteci', ['Köfteler yere döküldü lo!', 'Ekmek arası yapıyordum lo!']],
-  atkici: ['Atkıcı', ['Atkıları yeni dizdim lo!', 'Atkısız maça mı gidilir lo!']],
   engelcik: ['Antrenör', ['Zıpla dedim, yıkma lo!', 'Dizlerini kaldır lo!']],
   huni: ['Antrenör', ['Hunileri yeni dizdim lo!', 'Hunilerin içinden değil lo!']],
   filet: ['Antrenör', ['Fileyi yırttın lo!', 'Eğilseydin ya lo!']],
@@ -103,25 +102,25 @@ const GUC: Record<Guc, [string, string]> = {
   ucus: ['Uçan kilim', 'Bağdaş kur, havadakileri topla!'],
 };
 
-/** On tanesi bir araya gelince: [yazı, saçılan renkler] */
-const DEMET: Record<Mal, [string, number[]]> = {
-  peynir: ['KİLO PEYNİR', [0xece2c6, 0xffffff, 0xb9a67c]],
-  iskembe: ['KİLO İŞKEMBE', [0xd9bd90, 0xe9dcc6, 0xb08a5a]],
-  portakal: ['KİLO PORTAKAL', [0xd0701c, 0xe09a4a, 0x3f6b35]],
-  gul: ['DEMET GÜL', [0xb91f2b, 0xc9707a, 0xe6c8cb]],
-  altin: ['BEŞİBİRYERDE', [0xf0b63a, 0xffdf8a, 0xb3121c]],
-  misir: ['KOÇAN MISIR', [0xe0b03a, 0x7f9a45, 0xf0d080]],
-  atki: ['TANE ATKI', [0xb01f2a, 0xefece4, 0xb01f2a]],
-  top: ['TANE TOP', [0xf2f1ec, 0x26282a, 0x6a9a47]],
-  dondurma: ['KÜLAH DONDURMA', [0xefe6d0, 0x9fb56c, 0xc08a48]],
-  gelincik: ['DEMET GELİNCİK', [0xc4241a, 0x2f3a22, 0xe07a60]],
-  balik: ['KASA BALIK', [0xb9bdb4, 0xc27a70, 0xcfe0e6]],
-  incir: ['KİLO İNCİR', [0x54304e, 0xa83a48, 0x55803a]],
+/** On tanesi bir araya gelince çıkan yazı */
+const DEMET: Record<Mal, string> = {
+  peynir: 'KİLO PEYNİR',
+  iskembe: 'KİLO İŞKEMBE',
+  portakal: 'KİLO PORTAKAL',
+  gul: 'DEMET GÜL',
+  altin: 'BEŞİBİRYERDE',
+  misir: 'KOÇAN MISIR',
+  atki: 'TANE ATKI',
+  top: 'TANE TOP',
+  dondurma: 'KÜLAH DONDURMA',
+  gelincik: 'DEMET GELİNCİK',
+  balik: 'KASA BALIK',
+  incir: 'KİLO İNCİR',
 };
+/** Saçılanlar toplanan yıldızın rengindedir, engel renkleriyle karışmaz */
+const YILDIZ_RENK = [0x35d6cf, 0xfff0c4, 0x12b3b0];
 const MALLAR = Object.keys(DEMET) as Mal[];
 
-/** Telefonun hazır resimleri (doku.mjs) */
-const HAZIR_KOK = `${import.meta.env.BASE_URL}m/t/`;
 const LS = { best: 'bk2_rekor', uzak: 'bk2_uzak', ipucu: 'bk2_ipucu', kosan: 'bk2_kosan' };
 
 /** Adresteki ?sokak= (yerlere bakmak için); yoksa Elma Sokağı */
@@ -132,7 +131,8 @@ const SAYIM = 0.7;
 
 class Game {
   sim = new Sim(1);
-  view = new View($<HTMLCanvasElement>('c'));
+  /** Dosyası inince kurulur (yukle) */
+  view!: View;
   sfx = new Sfx();
   /** teklif: yakalandı, devam soruluyor; reklam: esnaf reklamı açık; say: 3-2-1, koşu birazdan sürer */
   state: 'giris' | 'oyun' | 'ara' | 'teklif' | 'reklam' | 'say' | 'son' = 'giris';
@@ -151,15 +151,15 @@ class Game {
   private bekleyen: { kim: string; soz: string; t: number } | null = null;
 
   constructor() {
-    this.view.reset(this.sim);
-    this.view.kosanSec(this.kosan.id);
+    this.yuzleriBagla();
     this.rekorYaz();
     $('degistir').onclick = () => this.menu();
     $('tekrar').onclick = () => this.start();
     $('basla').onclick = () => {
       if (this.bekliyor) return;
       this.bekliyor = true;
-      if (this.view.hazir) this.kalaniBekle();
+      if (this.view?.hazir) void this.kalaniBekle();
+      else this.baslaYaz(this.yuklenen);
     };
     $('devam').onclick = () => this.pause(false);
     $('dur').onclick = () => this.pause(true);
@@ -173,8 +173,6 @@ class Game {
         this.sfx.setMuted(!this.sfx.muted);
         ses();
       };
-    $('onceki').onclick = () => this.sec(KOSANLAR.indexOf(this.kosan) - 1);
-    $('sonraki').onclick = () => this.sec(KOSANLAR.indexOf(this.kosan) + 1);
     this.kaydirSec();
     this.gununuYaz();
     void esnaflariAl().then(() => {
@@ -187,14 +185,13 @@ class Game {
     for (const a of [$('rAra'), $('rGit')]) a.onclick = () => this.ilan && say(this.ilan, 'tik');
     document.addEventListener('visibilitychange', () => document.hidden && this.pause(true));
     this.bindInput();
-    const fit = () => {
-      this.view.resize(innerWidth, innerHeight);
-      // Boyut değişince tuval silinir; sonraki kareyi beklemeden çiz
-      if (this.view.hazir) this.render();
-      else this.vitrinResmi();
-    };
-    addEventListener('resize', fit);
-    fit();
+    addEventListener('resize', () => this.sigdir());
+  }
+
+  private sigdir(): void {
+    this.view?.resize(innerWidth, innerHeight);
+    // Boyut değişince tuval silinir; sonraki kareyi beklemeden çiz
+    if (this.view?.hazir) this.render();
   }
 
   /** Karşılama ekranındaki "Günün esnafı"; satılmamışsa WhatsApp'a çağırır */
@@ -233,94 +230,78 @@ class Game {
       this.baslaYaz(0.8 + 0.2 * this.view.oran);
       await new Promise((r) => setTimeout(r));
     }
+    if (this.view.tam) this.isit();
+    // Esnaf reklamları koşu başlamadan asılsın; yavaş bağlantı oyuncuyu bekletmez
+    await Promise.race([this.reklamAs(), new Promise((r) => setTimeout(r, 1200))]);
     this.bekliyor = false;
     this.baslaYaz();
     this.start();
   }
-  private vitrinResmi(): void {
-    $<HTMLImageElement>('vitrin').src = `${HAZIR_KOK}giris_${this.kosan.id}_${innerHeight > innerWidth ? 'dik' : 'yan'}.webp${SURUM}`;
-  }
-
+  private yuklenen = 0;
   /** Düğmedeki yazı; yüzde verilirse düğmenin altındaki çubuk da dolar */
   private baslaYaz(oran?: number): void {
     const y = this.bekliyor && oran !== undefined ? `HAZIRLANIYOR %${Math.round(oran * 100)}` : 'BAŞLA';
     if ($('baslaYazi').textContent !== y) $('baslaYazi').textContent = y;
     $('basla').classList.toggle('bekler', y !== 'BAŞLA');
+    if (oran !== undefined) this.yuklenen = oran;
     if (oran !== undefined) $('yukle').style.transform = `scaleX(${oran})`;
   }
 
   async yukle(): Promise<void> {
-    this.vitrinResmi();
-    this.yuzleriDiz(KOSANLAR.map((k) => `${HAZIR_KOK}yuz_${k.id}.webp${SURUM}`));
     // Ses düzeneği ilk toplananla, koşunun ortasında kurulup oyunu dondurmasın; dosyalar inerken işlemci boştur
     setTimeout(() => this.sfx.hazirla(), 150);
+    this.view = new (await gorunum).View($<HTMLCanvasElement>('c'));
+    this.view.reset(this.sim);
+    this.sigdir();
     await this.view.yukle((o) => this.baslaYaz(o * 0.8), ADRES_SOKAK > 2);
     this.view.kosanSec(this.kosan.id);
     this.view.update(this.sim, 1 / 60);
-    // Koşunun ilk karesi burada bir kez çizilir, başlayınca takılmasın; sonra canlı sahne resimlerin yerini alır
+    // Koşunun ilk karesi burada, resmin arkasında bir kez çizilir; başlayınca takılmasın
     this.view.render(true);
-    const m = $<HTMLImageElement>('manzara');
-    await m.decode().then(() => this.view.perde.koy(m, MANZARA[0].ak), () => 0);
-    this.view.update(this.sim, 1 / 60);
-    this.render();
-    $('acilis').classList.add('git');
-    setTimeout(() => $('acilis').classList.add('gizli'), 400);
     if (this.bekliyor) void this.kalaniBekle();
     else this.baslaYaz(0.8);
   }
 
-  /** Oyun hazır olduktan sonra öbür manzaralar tek tek iner ve sırayla geçer */
-  private manzaraN = 0;
-  private manzaraT = 5;
-  private manzaraIner = false;
   /** Reklam listesi indi, sokağa asılmayı bekliyor */
   private listeGeldi = false;
-  private manzaralar(dt: number): void {
-    if (this.view.tam) $('yukle').classList.add('git');
-    else if (!this.bekliyor) this.baslaYaz(0.8 + 0.2 * this.view.oran);
-    if (this.view.tam && this.listeGeldi) {
-      this.listeGeldi = false;
-      resimleriIndir();
-      void this.view.esnafAs(sokaktakiler).then((l) => (this.asili = l));
+  private async reklamAs(): Promise<void> {
+    if (!this.listeGeldi || !this.view.tam) return;
+    this.listeGeldi = false;
+    resimleriIndir();
+    this.asili = await this.view.esnafAs(sokaktakiler);
+  }
+  private isindi = false;
+  /** Koşunun ilk karesi resmin arkasında çizilir; BAŞLA'ya basınca takılmasın */
+  private isit(): void {
+    if (this.isindi) return;
+    this.isindi = true;
+    this.view.update(this.sim, 1 / 60);
+    this.view.render(true);
+  }
+  /** Açılış ekranı dururken yolun kalanı hazırlanır; sahne çizilmediği için bütün süre hazırlığa kalır */
+  private hazirlik(): void {
+    // BAŞLA'ya basıldıysa kalaniBekle hazırlar
+    if (this.bekliyor) return;
+    if (!this.view.tam) {
+      this.view.calis(45);
+      return this.baslaYaz(0.8 + 0.2 * this.view.oran);
     }
-    if (!this.view.tam || this.manzaraIner || (this.manzaraT -= dt) > 0) return;
-    this.manzaraIner = true;
-    const n = (this.manzaraN + 1) % MANZARA.length;
-    const r = new Image();
-    r.src = manzaraAdres(MANZARA[n], innerHeight > innerWidth);
-    r.decode().then(
-      () => {
-        this.manzaraN = n;
-        this.manzaraT = 6.5;
-        this.view.perde.koy(r, MANZARA[n].ak);
-        this.durakGoster();
-      },
-      () => (this.manzaraT = 15),
-    ).finally(() => (this.manzaraIner = false));
+    this.isit();
+    $('yukle').classList.add('git');
+    void this.reklamAs();
   }
 
-  /** Güzergâh: arkada görünen yer ve en uzağa varılan durak */
+  /** Güzergâh: en uzağa varılan durak */
   private durakGoster(): void {
     const uzak = Number(localStorage.getItem(LS.uzak) ?? 0);
     const son = uzak ? sokakta(Math.min(uzak + BAS, DONGU - 1)).i : -1;
-    const n = durak(MANZARA[this.manzaraN]);
     if (!$('duraklar').childElementCount) $('duraklar').append(...SOKAKLAR.map(() => document.createElement('li')));
-    [...$('duraklar').children].forEach((d, i) => (d.className = `${i <= son ? 'var' : ''}${i === n ? ' simdi' : ''}`));
-    $('gYer').textContent = SOKAKLAR[n].ad;
-    $('gUzak').textContent = son < 0 ? `${SOKAKLAR.length} durak, Hasankeyf’e ${(SOKAKLAR.slice(0, -1).reduce((t, q) => t + q.uzunluk, -BAS) / 1000).toLocaleString('tr', { maximumFractionDigits: 1 })} km` : son === SOKAKLAR.length - 1 ? 'Hasankeyf’e vardın!' : `En uzağın: ${SOKAKLAR[son].ad}`;
+    [...$('duraklar').children].forEach((d, i) => (d.className = `${i <= son ? 'var' : ''}${i === son ? ' simdi' : ''}`));
+    $('gUzak').textContent = son < 0 ? `${SOKAKLAR.length} durak, ${(SOKAKLAR.slice(0, -1).reduce((t, q) => t + q.uzunluk, -BAS) / 1000).toLocaleString('tr', { maximumFractionDigits: 1 })} km` : son === SOKAKLAR.length - 1 ? 'Hasankeyf’e vardın!' : `En uzağın: ${SOKAKLAR[son].ad}`;
   }
 
-  private yuzleriDiz(yuz: string[]): void {
-    $('kosanlar').append(
-      ...KOSANLAR.map((k, i) => {
-        const d = document.createElement('button');
-        d.role = 'radio';
-        d.ariaLabel = k.ad;
-        d.innerHTML = `<img src="${yuz[i]}" alt="" draggable="false">`;
-        d.onclick = () => this.sec(i);
-        return d;
-      }),
-    );
+  private yuzleriBagla(): void {
+    [...$('kosanlar').children].forEach((d, i) => ((d as HTMLElement).onclick = () => this.sec(i)));
     this.sec(KOSANLAR.indexOf(this.kosan));
   }
 
@@ -336,8 +317,7 @@ class Game {
     if (k !== this.kosan) this.sfx.whoosh();
     this.kosan = k;
     localStorage.setItem(LS.kosan, k.id);
-    this.view.kosanSec(k.id);
-    if (!this.view.hazir) this.vitrinResmi();
+    this.view?.kosanSec(k.id);
     $('kAd').textContent = k.ad;
     $('kNe').textContent = k.ne;
     [...$('kosanlar').children].forEach((d, n) => (d.ariaChecked = String(KOSANLAR[n] === k)));
@@ -347,23 +327,23 @@ class Game {
   menu(): void {
     this.sim = new Sim(1);
     this.view.reset(this.sim);
-    this.view.vitrin = true;
+    this.view.menude = true;
     this.state = 'giris';
     this.rekorYaz();
     for (const i of ['son', 'ara', 'hud']) $(i).classList.add('gizli');
-    $('giris').classList.remove('gizli');
+    for (const i of ['acilis', 'giris']) $(i).classList.remove('gizli');
   }
 
   /** Koşu hep Elma Sokağı'ndan başlar. Adresin sonuna ?sokak=hasankeyf yazılırsa oradan başlar (yerlere bakmak için) */
   start(seed = Math.floor(Math.random() * 1e9), sokak = ADRES_SOKAK): void {
     this.sim = new Sim(seed, sokak, this.kosan.hal);
     this.view.reset(this.sim);
-    this.view.basla();
+    this.view.menude = false;
     this.state = 'oyun';
     this.devamN = 0;
     this.gorulen.clear();
     this.eskiRekor = this.best;
-    for (const i of ['giris', 'son', 'ara']) $(i).classList.add('gizli');
+    for (const i of ['acilis', 'giris', 'son', 'ara']) $(i).classList.add('gizli');
     $('hud').classList.remove('gizli');
     // Kısa bir kararma sahne değişimini örter
     $('gec').classList.remove('ac');
@@ -403,7 +383,7 @@ class Game {
     };
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
-      if (this.state === 'giris' && this.view.hazir) {
+      if (this.state === 'giris') {
         const y = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
         if (y) this.sec(KOSANLAR.indexOf(this.kosan) + y);
         // Boşluk ve Enter, üstünde durulan düğmeyi zaten çalıştırır
@@ -481,8 +461,8 @@ class Game {
         return sfx.coin(e.seri);
       case 'demet':
         sfx.kutlama(e.n % 5 === 0 ? 2 : 1);
-        view.sac(DEMET[e.mal][1], 14, sim.x, sim.y + 1.2, sim.s);
-        this.ucan(`${e.n > 1 ? e.n : 'BİR'} ${DEMET[e.mal][0]}!`, 'gul');
+        view.sac(YILDIZ_RENK, 14, sim.x, sim.y + 1.2, sim.s);
+        this.ucan(`${e.n > 1 ? e.n : 'BİR'} ${DEMET[e.mal]}!`, 'gul');
         if (e.n % 3 === 0) this.balon(sokakta(sim.s).sokak.id === 'stadyum' ? 'Taraftar' : 'Esnaf', pick(OVGU));
         return;
       case 'guc':
@@ -769,6 +749,10 @@ class Game {
   private yolBekle = false;
 
   update(dt: number): void {
+    if (this.state === 'giris') {
+      if (this.view?.hazir) this.hazirlik();
+      return;
+    }
     this.yolBekle = this.state === 'oyun' && this.view.yolYok(this.sim.s);
     if (this.state === 'oyun' && !this.yolBekle) {
       const once = this.sim.s;
@@ -789,7 +773,6 @@ class Game {
       }
     } else if (this.state === 'reklam') this.reklamAkis(dt);
     else if (this.state === 'say') this.sayimAkis(dt);
-    if (this.state === 'giris' && this.view.hazir) this.manzaralar(dt);
     // Reklam ekranı bütün sahneyi örter; arkası boşuna çizilmez
     if (this.state !== 'ara' && this.state !== 'reklam') this.view.update(this.sim, dt);
     this.sfx.su(this.state === 'oyun' ? Math.max(0, 1 - Math.abs(this.view.fiskiyeS - this.sim.s) / 55, this.view.suSesi(this.sim.s)) : 0);
@@ -797,7 +780,8 @@ class Game {
   }
 
   render(): void {
-    if (this.state !== 'reklam') this.view.render(this.state !== 'oyun' || this.yolBekle);
+    // Açılış ekranı ve reklam bütün sahneyi örter; arkası boşuna çizilmez
+    if (this.state !== 'giris' && this.state !== 'reklam') this.view.render(this.state !== 'oyun' || this.yolBekle);
   }
 }
 

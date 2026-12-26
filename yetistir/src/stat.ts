@@ -152,7 +152,7 @@ const px = (x: number, y: number, w: number, h: number): UV => [x / 2048, 1 - (y
 export const YAZI = {
   ad: px(0, 0, 2048, 168), yol: px(0, 172, 1022, 126), saha: px(1026, 172, 1022, 126), duvar: px(0, 302, 1022, 156), duvar2: px(1026, 302, 1022, 156),
   pano: [0, 1, 2, 3, 4, 5].map((i) => px((i % 2) * 1026, 462 + (i >> 1) * 126, 1022, 122)),
-  cizgili: px(2, 844, 380, 176), pankart: px(386, 844, 700, 176), kofte: px(1090, 844, 470, 86), atki: px(1090, 934, 470, 86), bayrak: px(1564, 844, 240, 176), bez: px(1808, 844, 238, 176),
+  cizgili: px(2, 844, 380, 176), pankart: px(386, 844, 700, 176), kofte: px(1090, 844, 470, 86), bayrak: px(1564, 844, 240, 176), bez: px(1808, 844, 238, 176),
 };
 /** Uçan yarasa: taraftar grubu Yarasalar'ın işareti (kanat açıklığı 2) */
 export const YARASA: [number, number][] = (() => {
@@ -252,7 +252,6 @@ const yaziDokusu = (aniso: number) => {
     goz(YAZI.bayrak, '#b01f2a', '72', '#ffffff', 150);
     goz(YAZI.pankart, '#efece4', 'ON İKİNCİ ADAM', '#a51f28', 92, 'HEP DESTEK, TAM DESTEK');
     goz(YAZI.kofte, '#7a2412', 'KÖFTE EKMEK', '#ffe2ae', 66);
-    goz(YAZI.atki, '#a51f28', 'ATKI · BAYRAK', '#ffffff', 60);
   });
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   return t;

@@ -1,10 +1,11 @@
 /**
  * Engeller seçiliyor mu? Tarayıcıda (?debug): import('/test/engel.ts') → ENGEL(sokak) her engeli kendi yerinde, koşanın
  * gözünden çizer; arkasındaki boş görüntüyle renk farkını (Lab, 20 altı zor seçilir) yazar. SAYFA([sokak, …]) hepsini yan yana koyar.
+ * KARISIK([sokak, …]) her engelin yanına o yerde toplanan malı dizer ve ikisinin renk ortaklığını (%) yazar; 25 üstü karışır.
  */
 import './tarayici.ts';
 import { GEZI_KUR, LANE_W, SOKAKLAR, araclar } from '../src/sim.ts';
-import type { Kind } from '../src/sim.ts';
+import type { Kind, Mal } from '../src/sim.ts';
 const w = window as any;
 const YER: Record<string, [number, Kind[]]> = {
   elma: [120, []], carsi: [120, []], gulistan: [334, []], ata: [150, []], ozal: [200, []], istiklal: [150, []], batiraman: [60, []], stadyum: [450, []], site: [200, []], kira: [200, []], malabadi: [120, []], hasankeyf: [200, []],
@@ -77,8 +78,62 @@ export const ENGELLER: Record<string, Kind[]> = {
   ata: ['plasbar', 'koni', 'boybar', 'kamyonet', 'kamyon', 'rampa', 'alcakpano', 'askipano', 'takpano', 'oto', 'dolmus', 'otobus', 'kurye'],
   ...Object.fromEntries(Object.entries(GEZI_KUR).map(([k, q]) => [k, [...new Set([...q!.alcak, ...q!.asili, ...q!.engel, ...(q!.hayvan ? [q!.hayvan] : []), ...araclar(k as 'kira', 100)])]])),
 };
-w.SAYFA = (idler: string[], sutun = 6, uzak = 17) => {
-  const l = idler.flatMap((id) => w.ENGEL(id, ENGELLER[id], uzak) as [string, number, ImageData][]);
+const MAL: Record<string, Mal[]> = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['gul'], ata: ['altin'], ozal: ['altin'], batiraman: ['atki'], stadyum: ['top'] };
+/** Rengin payı: Lab kutuları (parlaklık 25, renk 16 basamak) */
+const dagilim = (a: ImageData, bos: ImageData): Map<string, number> => {
+  const m = new Map<string, number>();
+  let n = 0;
+  for (let q = 0; q < a.data.length; q += 4) {
+    const [d, b] = [a.data, bos.data];
+    if (Math.abs(d[q] - b[q]) + Math.abs(d[q + 1] - b[q + 1]) + Math.abs(d[q + 2] - b[q + 2]) < 40) continue;
+    const [l, u, v] = lab(d[q], d[q + 1], d[q + 2]);
+    const k = [Math.round(l / 25), Math.round(u / 16), Math.round(v / 16)].join();
+    m.set(k, (m.get(k) ?? 0) + 1);
+    n++;
+  }
+  for (const [k, v] of m) m.set(k, v / n);
+  return m;
+};
+w.KARISIK = (idler: string[], sutun = 6, uzak = 15) => {
+  const l = idler.flatMap((id) => {
+    w.ENGEL(id, [], uzak);
+    const g = w.game.sim;
+    const v = w.game.view;
+    const cv = v.renderer.domElement;
+    const [en, boy] = [cv.width, cv.height];
+    const k = Math.min(en, boy * 0.62);
+    const kes = [(en - k) / 2, boy * 0.24, k, k * (T.boy / T.en)] as const;
+    const ayak = g.s;
+    return (MAL[id] ?? [GEZI_KUR[id as 'kira']!.mal]).flatMap((mal) => {
+      const cek = (kind?: Kind, dizi = false) => {
+        [g.obs, g.guller, g.s, g.sendeT] = [[], [], ayak, 0];
+        if (kind) {
+          const o = g.ob(kind, ayak + uzak, 0);
+          o.s += o.halfL;
+          o.x = kind === 'halay' ? LANE_W / 2 : 0;
+        }
+        if (dizi) g.guller = [0, 2.4, 4.8, 7.2].map((q) => ({ s: ayak + uzak - 5 + q, x: -LANE_W, y: 0.7, got: false, mal }));
+        v.engeller(g, 0);
+        v.topla(g);
+        v.player.visible = false;
+        return oku(...kes);
+      };
+      cek();
+      const bos = cek();
+      const m = dagilim(cek(undefined, true), bos);
+      return ENGELLER[id].map((kind): [string, number, ImageData] => {
+        cek(kind);
+        const e = dagilim(cek(kind), bos);
+        let t = 0;
+        for (const [q, a] of m) t += Math.min(a, e.get(q) ?? 0);
+        return [`${mal} / ${kind}`, Math.round(t * 100), cek(kind, true)];
+      });
+    });
+  });
+  return ciz(l, sutun, (f) => f > 25);
+};
+w.SAYFA = (idler: string[], sutun = 6, uzak = 17) => ciz(idler.flatMap((id) => w.ENGEL(id, ENGELLER[id], uzak) as [string, number, ImageData][]), sutun, (f) => f < 20);
+const ciz = (l: [string, number, ImageData][], sutun: number, kotu: (f: number) => boolean) => {
   document.getElementById('izg')?.remove();
   const cv = document.createElement('canvas');
   cv.id = 'izg';
@@ -90,7 +145,7 @@ w.SAYFA = (idler: string[], sutun = 6, uzak = 17) => {
   l.forEach(([ad, f, d], i) => {
     const [x, y] = [(i % sutun) * T.en, Math.floor(i / sutun) * (T.boy + 26)];
     c.putImageData(d, x, y + 26);
-    c.fillStyle = f < 20 ? '#ff6a5a' : '#fff';
+    c.fillStyle = kotu(f) ? '#ff6a5a' : '#fff';
     c.fillText(`${ad}  ${f}`, x + 6, y + 19);
   });
   return l.map(([a, f]) => `${a} ${f}`).join(', ');

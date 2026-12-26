@@ -134,8 +134,8 @@ export type Kind =
   | 'balikci' | 'kayik'
   // Hasankeyf: çömlekler (zıpla), asılı kilim (eğil), hediyelikçi (kaç), keçiler (zıpla)
   | 'comlek' | 'kilim' | 'hediyelik' | 'keci'
-  // Stadyumun önü: atkı asılı ip (eğil), köfteci ve atkıcı (kaç)
-  | 'atkiip' | 'kofteci' | 'atkici'
+  // Stadyumun önü: köfteci (kaç)
+  | 'kofteci'
   // Stadyumun içi, antrenman: engelcik ve huni sırası (zıpla), ayak tenisi filesi (eğil), baraj mankenleri ve top kafesi (kaç), koşan ve top süren futbolcu, yuvarlanan toplar (zıpla)
   | 'engelcik' | 'huni' | 'filet' | 'baraj' | 'topkafes' | 'futbolcu' | 'calim' | 'toplar'
   // Site: budanmış çit (zıpla), güllü kemer (eğil), çim biçme aracı ve şemsiyeli çay masası (kaç)
@@ -272,7 +272,7 @@ export interface Hal {
 export const GEZI_KUR: Partial<Record<Sokak['id'], { mal: Mal; alcak: Kind[]; asili: Kind[]; engel: Kind[]; hayvan?: Kind }>> = {
   istiklal: { mal: 'misir', alcak: ['plasbar', 'piknik', 'koni'], asili: ['flama', 'boybar'], engel: ['misirci', 'konteyner', 'pamukcu', 'moloz'] },
   // Yolda bulvardaki gibi araçlar akar; buradakiler stadyumun önü içindir
-  batiraman: { mal: 'atki', alcak: ['plasbar', 'koni'], asili: ['atkiip', 'boybar', 'boru'], engel: ['kofteci', 'atkici', 'konteyner', 'moloz'] },
+  batiraman: { mal: 'atki', alcak: ['plasbar', 'koni'], asili: ['boybar', 'boru'], engel: ['kofteci', 'konteyner', 'moloz'] },
   stadyum: { mal: 'top', alcak: ['engelcik', 'engelcik', 'huni'], asili: ['filet'], engel: ['baraj', 'baraj', 'topkafes'] },
   site: { mal: 'dondurma', alcak: ['calicit', 'plasbar', 'koni'], asili: ['gulkemer', 'boybar'], engel: ['caymasa', 'cimbicme', 'konteyner', 'moloz'] },
   kira: { mal: 'gelincik', alcak: ['mangal', 'plasbar', 'koni'], asili: ['boru', 'boybar'], engel: ['konteyner', 'moloz', 'kofteci'], hayvan: 'koyun' },
@@ -767,9 +767,7 @@ export class Sim {
       kilim: [1.05, 0.2, 1.15, 2.4],
       hediyelik: [0.9, 0.9, 0, 2.3],
       keci: [0.7, 0.4, 0, 0.92],
-      atkiip: [1.05, 0.2, 1.15, 2.4],
       kofteci: [0.88, 1.0, 0, 2.3],
-      atkici: [0.8, 0.6, 0, 2.2],
       engelcik: [0.95, 0.3, 0, 0.72],
       huni: [0.9, 0.25, 0, 0.6],
       filet: [1.05, 0.15, 1.15, 2.4],

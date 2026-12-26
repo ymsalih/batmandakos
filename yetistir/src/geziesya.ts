@@ -375,11 +375,11 @@ const YAP: Partial<Record<Kind, () => G>> = {
     return kat(l);
   },
   balikci: () => {
-    const l = [K(1.7, 0.08, 0.95, 0, 0.86, 0, 0xb9c2c4), K(1.7, 0.42, 0.04, 0, 0.62, 0.46, 0x1a66b0), K(1.6, 0.06, 0.85, 0, 0.93, 0, 0xdbe7ea)];
+    const l = [K(1.7, 0.08, 0.95, 0, 0.86, 0, 0xb9c2c4), K(1.7, 0.42, 0.04, 0, 0.62, 0.46, 0xb5301f), K(1.6, 0.06, 0.85, 0, 0.93, 0, 0xdbe7ea)];
     for (const x of [-0.78, 0.78]) for (const z of [-0.4, 0.4]) l.push(K(0.06, 0.86, 0.06, x, 0.43, z, 0x6d7478));
     for (let i = 0; i < 9; i++) for (const z of [-0.2, 0.18]) l.push(balikGeo(true).scale(0.85, 0.85, 0.85).rotateX(Math.PI / 2 - 0.35).rotateY(Math.PI / 2 + 0.12).translate(-0.68 + i * 0.17, 1.0, z));
     for (const x of [-0.5, 0, 0.5]) l.push(S(0.05, x, 0.99, 0.4, 0xd9b83a), S(0.07, x + 0.2, 0.98, 0.4, 0x4d7a35, 1.6, 0.6, 1));
-    l.push(C(0.025, 0.025, 1.5, 0, 1.6, -0.3, 0xd8d3c6, 7), ...semsiye(2.2, 1.25, 0x1a66b0, 0xe6e2d6).map((g) => g.translate(0, 0, -0.3)));
+    l.push(C(0.025, 0.025, 1.5, 0, 1.6, -0.3, 0xd8d3c6, 7), ...semsiye(2.2, 1.25, 0xb5301f, 0xe6e2d6).map((g) => g.translate(0, 0, -0.3)));
     return kat(l);
   },
   kayik: () => {
@@ -422,9 +422,9 @@ const YAP: Partial<Record<Kind, () => G>> = {
   calicit: () => kat([K(1.9, 0.24, 0.6, 0, 0.12, 0, 0xa9a08e), cali(1.84, 0.5, 0.54, 3, 0.24)]),
   gulkemer: () => {
     // Üstünden gül sarkan ahşap çardak kemeri
-    const l = [-1.04, 1.04].flatMap((x) => [K(0.1, 2.35, 0.1, x, 1.175, -0.2, 0xb7ab95), K(0.1, 2.35, 0.1, x, 1.175, 0.2, 0xb7ab95)]);
-    for (const y of [1.28, 2.3]) for (const z of [-0.2, 0.2]) l.push(K(2.3, 0.09, 0.07, 0, y, z, 0xb7ab95));
-    for (let i = 0; i < 9; i++) l.push(K(0.05, 0.05, 0.62, -1 + i * 0.25, 2.37, 0, 0xc4b9a4), K(0.035, 1.02, 0.03, -1 + i * 0.25, 1.79, -0.16, 0xc4b9a4));
+    const l = [-1.04, 1.04].flatMap((x) => [K(0.1, 2.35, 0.1, x, 1.175, -0.2, 0x8a4a24), K(0.1, 2.35, 0.1, x, 1.175, 0.2, 0x8a4a24)]);
+    for (const y of [1.28, 2.3]) for (const z of [-0.2, 0.2]) l.push(K(2.3, 0.09, 0.07, 0, y, z, 0x8a4a24));
+    for (let i = 0; i < 9; i++) l.push(K(0.05, 0.05, 0.62, -1 + i * 0.25, 2.37, 0, 0x9c5a2e), K(0.035, 1.02, 0.03, -1 + i * 0.25, 1.79, -0.16, 0x9c5a2e));
     for (let i = 0; i < 8; i++) l.push(...gulluk(0.27, 9, 20 + i, i % 3 ? [0xa3262c, 0xb8434a] : [0xc98a92, 0xe0c4c2]).map((g) => g.scale(1, 1, 0.75).translate(-0.98 + i * 0.28, 1.22 + (i % 2 ? 0.62 : 0.08) + (i % 3) * 0.12, 0)));
     for (const x of [-1.04, 1.04]) l.push(...gulluk(0.24, 5, 40, [0xa3262c]).map((g) => g.translate(x, 0, 0)), ...gulluk(0.2, 5, 41, [0xc98a92]).map((g) => g.translate(x, 0.7, 0)));
     return kat(l);
@@ -443,34 +443,17 @@ const YAP: Partial<Record<Kind, () => G>> = {
   },
   caymasa: () => {
     // Çay bahçesinden taşan masa: tavşan kanı çaylar, demlik, üç sandalye
-    const l = [C(0.42, 0.42, 0.04, 0, 0.74, 0, 0x8a5c36, 22), C(0.035, 0.035, 0.72, 0, 0.37, 0, 0x4a4f52, 8), C(0.22, 0.26, 0.04, 0, 0.02, 0, 0x4a4f52, 14), C(0.022, 0.022, 1.5, 0, 1.45, 0, 0xc9c4b6, 7), ...semsiye(2.2, 1.12, 0x47674a, 0xe2dccd)];
+    const l = [C(0.42, 0.42, 0.04, 0, 0.74, 0, 0x8a5c36, 22), C(0.035, 0.035, 0.72, 0, 0.37, 0, 0x4a4f52, 8), C(0.22, 0.26, 0.04, 0, 0.02, 0, 0x4a4f52, 14), C(0.022, 0.022, 1.5, 0, 1.45, 0, 0xc9c4b6, 7), ...semsiye(2.2, 1.12, 0xb5301f, 0xe2dccd)];
     for (let i = 0; i < 4; i++) {
       const [a, r] = [i * 1.57 + 0.5, 0.27];
       const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
       l.push(C(0.05, 0.045, 0.012, x, 0.77, z, 0xf0ede4, 12), C(0.027, 0.022, 0.075, x, 0.815, z, 0x9c2f14, 10), C(0.029, 0.029, 0.012, x, 0.858, z, 0xe8d9c4, 10));
     }
     l.push(S(0.09, 0.02, 0.85, 0.02, 0xb9bfc2, 1, 0.85, 1), C(0.03, 0.05, 0.05, 0.02, 0.94, 0.02, 0xb9bfc2, 10));
-    for (const [x, z, a] of [[-0.68, 0.1, -1.57], [0.68, 0.1, 1.57], [0, -0.62, 3.14]]) l.push(...[K(0.4, 0.04, 0.4, 0, 0.44, 0, 0xe2dccd), K(0.4, 0.42, 0.04, 0, 0.7, 0.2, 0xe2dccd), ...[-0.17, 0.17].flatMap((u) => [-0.17, 0.17].map((v) => K(0.04, 0.44, 0.04, u, 0.22, v, 0xd4ccba)))].map((g) => g.rotateY(a).translate(x, 0, z)));
+    for (const [x, z, a] of [[-0.68, 0.1, -1.57], [0.68, 0.1, 1.57], [0, -0.62, 3.14]]) l.push(...[K(0.4, 0.04, 0.4, 0, 0.44, 0, 0xb5301f), K(0.4, 0.42, 0.04, 0, 0.7, 0.2, 0xb5301f), ...[-0.17, 0.17].flatMap((u) => [-0.17, 0.17].map((v) => K(0.04, 0.44, 0.04, u, 0.22, v, 0xd4ccba)))].map((g) => g.rotateY(a).translate(x, 0, z)));
     return kat(l);
   },
   // ---- Stadyumun önü
-  atkiip: () => {
-    const l = [...[-1.05, 1.05].flatMap((x) => [C(0.03, 0.04, 2.4, x, 1.2, 0, 0x8d9497, 8), C(0.16, 0.2, 0.1, x, 0.05, 0, 0x55595c, 12)]), boya(new THREE.CylinderGeometry(0.015, 0.015, 2.1, 6).rotateZ(Math.PI / 2).translate(0, 2.3, 0), 0xd8d2c4)];
-    // İpe yan yana asılmış 72 atkıları: kırmızı gövde, beyaz yuvarlak, siyah çubuklu uç, beyaz püskül
-    for (let i = 0; i < 9; i++) {
-      const [x, b] = [-0.88 + i * 0.22, 1.04 - (i % 3) * 0.05];
-      const z = Math.sin(i * 2) * 0.02;
-      l.push(K(0.19, b, 0.03, x, 2.28 - b / 2, z, 0xc01f28));
-      for (const s of [-1, 1]) {
-        for (const k of [-1, 0, 1]) l.push(K(0.038, 0.2, 0.005, x + k * 0.076, 2.28 - b + 0.1, z + s * 0.016, 0x17171a));
-        l.push(boya(new THREE.CircleGeometry(0.07, 14).rotateY(s < 0 ? Math.PI : 0).translate(x, 2.28 - b + 0.3, z + s * 0.018), 0xf4f1ea));
-        const yazi = kat([sekil(YEDI, -0.115, 0, 0.13, 0xf4f1ea), sekil(IKI, 0.015, 0, 0.13, 0xf4f1ea)]);
-        l.push(yazi.rotateY(s < 0 ? Math.PI : 0).translate(x, 2.28 - b * 0.42, z + s * 0.018));
-      }
-      for (let k = 0; k < 6; k++) l.push(K(0.02, 0.07, 0.012, x - 0.08 + k * 0.032, 2.25 - b, z, 0xf4f1ea));
-    }
-    return kat(l);
-  },
   kofteci: () => {
     const l = [K(1.6, 0.62, 0.9, 0, 0.66, 0, 0xc9ccca), K(1.66, 0.05, 1.0, 0, 0.99, 0, 0xaab0b2), K(0.7, 0.05, 0.6, -0.36, 1.03, 0.05, 0x26282a), K(1.6, 0.05, 0.02, 0, 0.4, 0.46, 0xa51f28)];
     for (const x of [-0.82, 0.82]) l.push(...teker(x, 0.1, 0.3));
@@ -482,20 +465,6 @@ const YAP: Partial<Record<Kind, () => G>> = {
     l.push(C(0.09, 0.09, 0.22, 0.7, 1.13, -0.3, 0x9fae62, 12), C(0.092, 0.092, 0.04, 0.7, 1.25, -0.3, 0xa51f28, 12));
     for (const x of [-0.76, 0.76]) for (const z of [-0.42, 0.42]) l.push(C(0.02, 0.02, 1.05, x, 1.5, z, 0xd8d3c6, 6));
     return kat([...l, ...tente(1.76, 1.2, 2.02, 0xa51f28, 0xece7dc)]);
-  },
-  atkici: () => {
-    // Portatif tezgâh: üstünde katlı atkılar, bereler; arkasında asılı forma ve bayraklar
-    const l = [K(1.5, 0.05, 0.8, 0, 0.82, 0, 0x8a623c), K(1.52, 0.62, 0.03, 0, 0.52, 0.41, 0xa51f28)];
-    for (const x of [-0.7, 0.7]) for (const z of [-0.36, 0.36]) l.push(K(0.05, z < 0 ? 2.15 : 0.8, 0.05, x, z < 0 ? 1.075 : 0.4, z, 0x6b4a2e));
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) for (let b = 0; b < 4; b++) l.push(K(0.05, 0.045, 0.3, -0.63 + i * 0.2 + b * 0.05, 0.87 + k * 0.05, 0.16 - (k % 2) * 0.02, b === 3 ? 0xf4f1ea : (b + k) % 2 ? 0x17171a : 0xc01f28));
-    for (let i = 0; i < 5; i++) l.push(S(0.09, -0.5 + i * 0.25, 0.88, -0.16, i % 2 ? 0xe9e6de : 0xab1f29, 1, 0.8, 1), S(0.03, -0.5 + i * 0.25, 0.97, -0.16, i % 2 ? 0xab1f29 : 0xe9e6de));
-    l.push(boya(new THREE.CylinderGeometry(0.018, 0.018, 1.45, 6).rotateZ(Math.PI / 2).translate(0, 2.1, -0.36), 0x9a7a50));
-    // Çubuklu formalar
-    for (const x of [-0.42, 0.06, 0.5]) for (let b = 0; b < 5; b++) {
-      l.push(K(0.066, 0.52, 0.03, x - 0.132 + b * 0.066, 1.8, -0.33, b % 2 ? 0xe9e6de : 0xab1f29));
-      if (b === 0 || b === 4) l.push(K(0.1, 0.17, 0.028, x - 0.132 + b * 0.066 + (b ? 0.07 : -0.07), 1.96, -0.33, 0xab1f29, b ? 0.35 : -0.35));
-    }
-    return kat(l);
   },
   // ---- Antrenman
   engelcik: () => {
@@ -524,7 +493,7 @@ const YAP: Partial<Record<Kind, () => G>> = {
     // Tekerlekli top arabası: tel kafes, içi top dolu; önünde çanaklar
     const l = [K(1.5, 0.06, 0.95, 0, 0.3, 0, 0x3b3f42), ...[-0.73, 0.73].flatMap((x) => [-0.45, 0.45].flatMap((z) => [C(0.025, 0.025, 1.15, x, 0.88, z, 0xc3c8c8, 7), boya(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12).rotateZ(Math.PI / 2).translate(x, 0.12, z), 0x1f2123), K(0.04, 0.2, 0.05, x, 0.22, z, 0x55595c)]))];
     for (const y of [0.42, 1.45]) l.push(...[-0.45, 0.45].map((z) => K(1.5, 0.035, 0.035, 0, y, z, 0xc3c8c8)), ...[-0.73, 0.73].map((x) => K(0.035, 0.035, 0.93, x, y, 0, 0xc3c8c8)));
-    const t = topGeo(0.16, 2);
+    const t = saglikTopu(0.16, 2);
     for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) {
       // Ortada kalan toplar görünmez; en üst sıra seyrektir
       if (j === 3 ? i % 5 === 1 : i < 4 || (i < 8 && i % 4 % 3)) continue;
@@ -579,12 +548,14 @@ const tel = (w: number, h: number, x: number, y: number, z: number): G => {
   for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * w) / 0.12, (u.getY(i) * h) / 0.12);
   return g;
 };
-/** Futbolcunun ayağındaki top ve yuvarlanan toplar */
+/** Engel olan toplar: turuncu, siyah kuşaklı sağlık topu. Toplanan futbol topuna benzemez */
+const saglikTopu = (r: number, n: number): G => boya(new THREE.IcosahedronGeometry(r, n), 0xe07a1c, (_, y) => (Math.abs(y) < r * 0.2 ? 0.05 : 1));
+/** Futbolcunun ayağındaki top ve yuvarlanan sağlık topları */
 export const futbolTopu = (): THREE.Mesh => ag(geo('futboltopu', () => topGeo(0.17, 5)));
 export function toplar(): THREE.Group {
   const g = new THREE.Group();
   for (const [x, z] of [[-0.5, 0.1], [0, -0.2], [0.5, 0.15]]) {
-    const q = ag(geo('toplar', () => topGeo(0.24, 5)));
+    const q = ag(geo('toplar', () => saglikTopu(0.24, 4)));
     q.position.set(x, 0.24, z);
     g.add(q);
   }

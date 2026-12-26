@@ -90,18 +90,27 @@ export function gulGeo(): G {
   return kat(l);
 }
 
-/** Yumuşak parıltı (kameraya bakan levha) */
-export function haleMat(renk: number): THREE.MeshBasicMaterial {
-  const t = tuval(64, 64, (c) => {
-    const g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,.4)');
-    g.addColorStop(0.4, 'rgba(255,255,255,.13)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 64, 64);
-  });
-  return new THREE.MeshBasicMaterial({ map: t, color: renk, transparent: true, depthWrite: false, fog: false });
+/**
+ * Toplananın işareti: fildişi kenarlı, turkuaz, sekiz köşeli çini yıldızı (Zeynel Bey Türbesi'nin çinisi). Her mal bunun önünde durur.
+ * Bu renk ve biçim hiçbir engelde kullanılmaz: turkuaz yıldız alınır, gerisinden kaçılır.
+ */
+export function yildizGeo(): G {
+  const [p, c]: number[][] = [[], []];
+  const HALKA: [number, number][] = [[0, 0x35d6cf], [0.42, 0x35d6cf], [0.42, 0x12b3b0], [0.8, 0x12b3b0], [0.8, 0xfff0c4], [0.93, 0xfff0c4], [0.93, 0x0d3f45], [1, 0x0d3f45]];
+  const nokta = (k: number, i: number) => {
+    const [r, h] = HALKA[k];
+    const q = r * (i % 2 ? 0.8 : 1);
+    p.push(Math.sin((i * Math.PI) / 8) * q, Math.cos((i * Math.PI) / 8) * q, 0);
+    c.push(...new THREE.Color(h).toArray());
+  };
+  for (let k = 0; k < HALKA.length; k += 2)
+    for (let i = 0; i < 16; i++) for (const [a, b] of [[k, i], [k + 1, i + 1], [k + 1, i], [k, i], [k, i + 1], [k + 1, i + 1]]) nokta(a, b);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  return g;
 }
+export const yildizMat = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
 
 /** Portakal: hafif basık, tepesinde sap ve yaprak */
 export function portakalGeo(): G {

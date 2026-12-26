@@ -102,6 +102,20 @@ export async function kabartmaAl(kok: string, ad: string, aniso: number): Promis
   return new Kabartma(t, v, KABARTMA[ad].kat);
 }
 
+/** three.js'in computeBoundingSphere'i, nesne kurmadan */
+function kure(p: Float32Array): THREE.Sphere {
+  const kutu = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < p.length; i++) {
+    const e = i % 3;
+    if (p[i] < kutu[e]) kutu[e] = p[i];
+    if (p[i] > kutu[e + 3]) kutu[e + 3] = p[i];
+  }
+  const [x, y, z] = [(kutu[0] + kutu[3]) / 2, (kutu[1] + kutu[4]) / 2, (kutu[2] + kutu[5]) / 2];
+  let r = 0;
+  for (let i = 0; i < p.length; i += 3) r = Math.max(r, (p[i] - x) ** 2 + (p[i + 1] - y) ** 2 + (p[i + 2] - z) ** 2);
+  return new THREE.Sphere(new THREE.Vector3(x, y, z), Math.sqrt(r));
+}
+
 /** Yüzeyleri yerlerine koyup tek geometride toplar. İlk `yakin` indeks yakından, kalanı uzaktan görünüştür */
 export function topla(l: { y: Yuzey; m: THREE.Matrix4 }[]): { geo: THREE.BufferGeometry; yakin: number; uzak: number } {
   let [n, a, b] = [0, 0, 0];
@@ -118,7 +132,9 @@ export function topla(l: { y: Yuzey; m: THREE.Matrix4 }[]): { geo: THREE.BufferG
     const e = m.elements;
     const p = y.konum;
     for (let q = 0, w = k * 3; q < p.length; q += 3, w += 3) {
-      const [x, yy, z] = [p[q], p[q + 1], p[q + 2]];
+      const x = p[q];
+      const yy = p[q + 1];
+      const z = p[q + 2];
       P[w] = e[0] * x + e[4] * yy + e[8] * z + e[12];
       P[w + 1] = e[1] * x + e[5] * yy + e[9] * z + e[13];
       P[w + 2] = e[2] * x + e[6] * yy + e[10] * z + e[14];
@@ -132,6 +148,6 @@ export function topla(l: { y: Yuzey; m: THREE.Matrix4 }[]): { geo: THREE.BufferG
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
   geo.setIndex(new THREE.BufferAttribute(I, 1));
-  geo.computeBoundingSphere();
+  geo.boundingSphere = kure(P);
   return { geo, yakin: a, uzak: b };
 }
