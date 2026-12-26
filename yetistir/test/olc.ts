@@ -4,7 +4,7 @@ const w = window as any;
 const git = (sk: number, q: number) => {
   w.KUR(4, sk);
   const s0 = w.game.sim.s;
-  w.GIT((s: any) => ((s.can = 3), (s.over = false), s.s - s0 >= q));
+  w.GIT((s: any) => ((s.sendeT = 0), (s.over = false), s.s - s0 >= q));
 };
 w.OLC = (yer = [60, 150, 240], sokaklar?: number[]) => {
   const v = w.game.view;
@@ -15,7 +15,7 @@ w.OLC = (yer = [60, 150, 240], sokaklar?: number[]) => {
     for (const q of yer) {
       git(i, q);
       const t0 = performance.now();
-      for (let k = 0; k < 60; k++) (w.game.sim.can = 3), (w.game.sim.over = false), w.game.update(1 / 60);
+      for (let k = 0; k < 60; k++) (w.game.sim.sendeT = 0), (w.game.sim.over = false), w.game.update(1 / 60);
       const t1 = performance.now();
       // Telefonda gölge iki karede bir çizilir: tek kareye bakmak yanıltır
       for (let k = 0; k < 20; k++) {

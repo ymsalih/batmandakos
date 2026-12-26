@@ -53,18 +53,49 @@ const kosanlar = await ev(`(await import('/src/kosanlar.ts')).KOSANLAR.map((k) =
 const yuzler = await ev('game.view.yuzler()');
 kosanlar.forEach((k, i) => yaz(join(T, `yuz_${k}.webp`), yuzler[i]));
 
-// 2. Açılış görüntüleri (telefon görünümü): dik ve yan
+// 2. Karşılama ekranının manzaraları (src/giris.ts): oyunun kendi yerlerinden, hafif bulanık
+const manzaralar = await ev(`(await import('/src/giris.ts')).MANZARA`);
+for (const [yon, en, boy] of [['dik', 720, 1280], ['yan', 1600, 900]])
+  for (const m of manzaralar)
+    yaz(join(T, `manzara_${m.yer}_${yon}.webp`), await ev(`await (async () => {
+      const { SOKAKLAR } = await import('/src/sim.ts');
+      const v = game.view, i = SOKAKLAR.findIndex((q) => q.id === '${m.yer}');
+      game.start(4, i);
+      const s = game.sim;
+      s.s = SOKAKLAR.slice(0, i).reduce((t, q) => t + q.uzunluk, 0) + ${m.q};
+      [s.obs, s.guller] = [[], []];
+      v.renderer.setPixelRatio(1);
+      v.resize(${en}, ${boy});
+      for (let k = 0; k < 90; k++) v.update(s, 1 / 60);
+      const gizli = [v.player, v.isaret, v.leke, v.blob, v.parM].filter((o) => o?.visible);
+      gizli.forEach((o) => (o.visible = false));
+      const [x, y, bx, by, f] = ${JSON.stringify(m[yon])}, c = v.camera;
+      c.fov = f;
+      c.updateProjectionMatrix();
+      c.position.set(x, y, -s.s);
+      c.lookAt(x + bx, y + by, -s.s - 10);
+      v.renderer.shadowMap.needsUpdate = true;
+      v.renderer.render(v.scene, c);
+      gizli.forEach((o) => (o.visible = true));
+      const q = document.createElement('canvas');
+      [q.width, q.height] = [${en}, ${boy}];
+      const k = q.getContext('2d');
+      k.filter = 'blur(${boy > en ? 1.1 : 1.3}px) saturate(1.12)';
+      k.drawImage(v.renderer.domElement, -4, -4, ${en + 8}, ${boy + 8});
+      return q.toDataURL('image/webp', 0.7);
+    })()`));
+
+// 3. Koşanın açılış görüntüsü (telefon görünümü), arkası saydam: dik ve yan
 await ac(true);
 for (const [yon, en, boy] of [['dik', 750, 1000], ['yan', 1200, 540]])
   for (const k of kosanlar)
-    yaz(join(T, `giris_${k}_${yon}.webp`), await ev(`(() => {
+    yaz(join(T, `giris_${k}_${yon}.webp`), await ev(`await (async () => {
       const v = game.view;
       v.renderer.setPixelRatio(1);
       v.resize(${en}, ${boy});
       v.kosanSec('${k}');
-      for (let i = 0; i < 240; i++) game.update(1 / 60);
-      game.render();
-      return v.renderer.domElement.toDataURL('image/webp', 0.8);
+      for (let i = 0; i < 130; i++) v.update(game.sim, 1 / 60);
+      return v.kesit(${en}, ${boy}).toDataURL('image/webp', 0.82);
     })()`));
 
 writeFileSync(join(T, 'liste.json'), JSON.stringify({ ozet: dokuOzeti(), adlar }, null, 1));

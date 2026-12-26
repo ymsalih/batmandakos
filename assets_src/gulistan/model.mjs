@@ -1204,7 +1204,151 @@ G.tekne = (m) => { // Hasankeyf'in iki katlı tur teknesi; burnu -x'e bakar
   m.b('boya_beyaz', -4.8, -2.3, 3.3, 7, 2.3, 3.5); m.b('boya_beyaz', -4.6, -1.2, 1.2, -3, 1.2, 3.3); m.b('cam_ust', -4.65, -1, 2.1, -4.55, 1, 3); for (const x of [-2.5, 6]) for (const y of [-1.9, 1.9]) m.c('boya_beyaz', x, y, 4.6, 0.04, 2.3, 'z', 6); m.b('oto_mavi', -3.2, -2.3, 5.7, 6.8, 2.3, 5.78); m.c('koyu', 6.8, 0, 6.4, 0.03, 3.2, 'z', 6); for (const y of [-2.2, 2.2]) for (const x of [-1, 3]) m.p('duba', `torus(0.28,0.08,segs=12,rings=5) | rot(90,0,0) | move(${x},${f(y * 1.02)},2.6)`);
 };
 
+// ------------------------------------------------------------------ Yol engelleri (engel.glb): işi rengiyle belli olur
+// Kırmızı-beyaz üstünden atlanır, sarı-siyah ve turuncu boru altından kayılır, iri tek renk olanın yanından geçilir. Koşan -y'den gelir
+const X = {};
+/** x-z düzleminde yatık şeritli levha: iki renk sırayla */
+function verevli(m, a, b, x0, x1, z0, z1, y0, y1, en = 0.2, yon = 1) {
+  const e = (z1 - z0) * 0.9 * yon, n = Math.ceil((x1 - x0 + Math.abs(e)) / en);
+  for (let i = 0; i < n; i++) {
+    const p = x0 - Math.max(0, e) + i * en, k = (x) => Math.min(x1, Math.max(x0, x));
+    // Kenarda kesilen şerit: dört köşe yerine altı köşe
+    const q = [[p, 0], [p + en, 0], [p + en + e, 1], [p + e, 1]];
+    const kes = (P, sinir, isaret) => P.flatMap((c, j) => { const d = P[(j + 1) % P.length], ic = (v) => isaret * (v[0] - sinir) >= 0; const ara = () => { const t = (sinir - c[0]) / (d[0] - c[0]); return [sinir, c[1] + (d[1] - c[1]) * t]; }; return ic(c) ? (ic(d) ? [c] : [c, ara()]) : ic(d) ? [ara()] : []; });
+    const P = kes(kes(q, x0, 1), x1, -1);
+    if (P.length > 2 && k(p) < x1) m.lev(i % 2 ? a : b, P.map(([x, t]) => [x, z0 + (z1 - z0) * t]).filter((c, j, l) => { const o = l[(j + 1) % l.length]; return Math.hypot(c[0] - o[0], c[1] - o[1]) > 0.002; }), y0, y1);
+  }
+}
+const donel = (m, mat, x, y, z, prof, seg = 20) => m.p(mat, `revolve([${prof.map(pt).join(',')}],${seg}) | move(${f(x)},${f(y)},${f(z)})`);
+X.plasbar = (m) => { // Birbirine geçen plastik yol bariyeri
+  const K = [[-0.27, 0], [0.27, 0], [0.27, 0.13], [0.15, 0.3], [0.115, 0.78], [-0.115, 0.78], [-0.15, 0.3], [-0.27, 0.13]];
+  for (let i = 0; i < 3; i++) {
+    const x = -0.99 + i * 0.66, mt = i % 2 ? 'bar_beyaz' : 'bar_kirmizi', o = i % 2 ? 'bar_kirmizi' : 'bar_beyaz';
+    kes2(m, mt, K, x + 0.012, x + 0.648, 0.035);
+    for (const y of [-1, 1]) m.b(o, x + 0.1, y * 0.137 - 0.012, 0.5, x + 0.56, y * 0.137 + 0.012, 0.64, ' | bevel(sharp,0.01,1)');
+    m.c('koyu', x + 0.33, 0, 0.78, 0.055, 0.03, 'z', 14); for (const y of [-1, 1]) m.b('koyu', x + 0.18, y * 0.268 - 0.006, 0.03, x + 0.48, y * 0.268 + 0.006, 0.1);
+  }
+  for (const x of [-0.5, 0.5]) { m.c('koyu', x, 0, 0.87, 0.05, 0.16, 'z', 12); m.b('serit_sari', x - 0.08, -0.06, 0.93, x + 0.08, 0.06, 1.0, ' | bevel(sharp,0.02,1)'); m.c('ic_ikaz', x, 0, 1.06, 0.07, 0.12, 'z', 14); }
+};
+X.koni = (m) => { // Üç koni, arasında kırmızı-beyaz çubuk
+  for (const x of [-0.74, 0, 0.74]) {
+    m.b('koyu', x - 0.23, -0.23, 0, x + 0.23, 0.23, 0.05, ' | bevel(sharp,0.02,1)');
+    const r = (z) => 0.185 - 0.15 * (z / 0.76); const D = (mat, a, b, k = 0) => donel(m, mat, x, 0, 0.05, [[0, a], [r(a) + k, a], [r(b) + k, b], [0, b]]);
+    D('koni_t', 0, 0.2); D('bar_beyaz', 0.2, 0.36, 0.004); D('koni_t', 0.36, 0.47); D('bar_beyaz', 0.47, 0.58, 0.004); D('koni_t', 0.58, 0.76);
+  }
+  for (let i = 0; i < 10; i++) m.c(i % 2 ? 'bar_beyaz' : 'bar_kirmizi', -0.9 + i * 0.2, 0, 0.7, 0.04, 0.2, 'x', 12);
+};
+X.meyve = (m) => { // Renkli plastik kasalar, içi dolu
+  const kasa = (x, y, z, mat, dolu, w = 0.6, d = 0.42, h = 0.3) => {
+    for (const s of [-1, 1]) { m.b(mat, x - w / 2, y + s * d / 2 - 0.015, z, x + w / 2, y + s * d / 2 + 0.015, z + h, ' | bevel(sharp,0.008,1)'); m.b(mat, x + s * w / 2 - 0.015, y - d / 2, z, x + s * w / 2 + 0.015, y + d / 2, z + h); m.b('koyu', x - 0.1, y + s * (d / 2 + 0.012) - 0.006, z + h - 0.1, x + 0.1, y + s * (d / 2 + 0.012) + 0.006, z + h - 0.055); for (let i = 0; i < 5; i++) m.b('koyu', x - w / 2 + 0.08 + i * 0.1, y + s * (d / 2 + 0.012) - 0.005, z + 0.06, x - w / 2 + 0.12 + i * 0.1, y + s * (d / 2 + 0.012) + 0.005, z + 0.15); }
+    m.b(mat, x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + 0.03);
+    if (dolu) for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) m.s_(dolu, x - w / 2 + 0.07 + i * 0.092 + (j % 2) * 0.03, y - d / 2 + 0.08 + j * 0.088, z + h - 0.015 + m.rnd() * 0.05, 0.055, 0.055, 0.05, 8);
+  };
+  kasa(-0.63, 0, 0, 'kont_mavi', null); kasa(0, 0, 0, 'bar_kirmizi', null); kasa(0.63, 0, 0, 'kont_yesil', null);
+  kasa(-0.63, 0, 0.31, 'bar_kirmizi', 'pk3'); kasa(0, 0, 0.31, 'kont_yesil', 'domates'); kasa(0.63, 0, 0.31, 'kont_mavi', 'portakal');
+};
+X.boybar = (m) => { // Yükseklik bariyeri: iki direk, sarı-siyah şeritli kiriş, yuvarlak levha
+  for (const s of [-1, 1]) { m.b('koyu', s * 1.0 - 0.17, -0.3, 0, s * 1.0 + 0.17, 0.3, 0.07, ' | bevel(sharp,0.02,1)'); for (let i = 0; i < 12; i++) m.c(i % 2 ? 'koyu' : 'serit_sari', s * 1.0, 0, 0.17 + i * 0.2, 0.07, 0.2, 'z', 14); m.c('serit_sari', s * 1.0, 0, 2.5, 0.08, 0.06, 'z', 14); }
+  verevli(m, 'serit_sari', 'koyu', -1.0, 1.0, 1.22, 1.54, -0.07, 0.07, 0.2); m.tube('serit_sari', [[-1, 0, 2.38], [1, 0, 2.38]], 0.055);
+  for (const x of [-0.78, -0.52, 0.52, 0.78]) m.c('bar_kirmizi', x, 0, 1.95, 0.028, 0.86, 'z', 10);
+  m.c('bar_kirmizi', 0, -0.03, 1.94, 0.37, 0.05, 'y', 30); m.c('bar_beyaz', 0, -0.06, 1.94, 0.27, 0.03, 'y', 30);
+  for (const k of [-1, 1]) m.lev('koyu', k > 0 ? [[-0.12, 2.17], [0.12, 2.17], [0, 2.04]] : [[-0.12, 1.71], [0, 1.84], [0.12, 1.71]], -0.085, -0.07); m.b('koyu', -0.15, -0.085, 1.915, 0.15, -0.07, 1.965);
+};
+X.boru = (m) => { // Yolu aşan turuncu petrol borusu: flanşlı iki hat, vana, kırmızı-beyaz sehpalar
+  for (const [z, r] of [[1.42, 0.2], [1.98, 0.17]]) { m.c('boru_t', 0, 0, z, r, 2.14, 'x', 26); for (const x of [-0.5, 0.5]) for (const d of [-0.035, 0.035]) { m.c('kont_mavi', x + d, 0, z, r + 0.075, 0.05, 'x', 26); } for (const x of [-0.5, 0.5]) for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; m.c('galvaniz', x, Math.cos(a) * (r + 0.045), z + Math.sin(a) * (r + 0.045), 0.02, 0.17, 'x', 6); } for (const x of [-0.9, 0, 0.9]) m.c('bar_beyaz', x, 0, z, r + 0.006, 0.1, 'x', 26); }
+  for (const s of [-1, 1]) { for (const y of [-1, 1]) for (let i = 0; i < 8; i++) { const a = i / 8, b = (i + 1) / 8, P = (t) => [s * 1.02, y * (0.42 - 0.32 * t), 0.05 + 2.2 * t]; m.tube(i % 2 ? 'bar_beyaz' : 'bar_kirmizi', [P(a), P(b)], 0.042); } m.tube('bar_kirmizi', [[s * 1.02, -0.33, 0.6], [s * 1.02, 0.33, 0.6]], 0.03); for (const y of [-0.42, 0.42]) m.b('koyu', s * 1.02 - 0.1, y - 0.1, 0, s * 1.02 + 0.1, y + 0.1, 0.05); }
+  m.c('koyu', 0, 0, 2.22, 0.05, 0.2, 'z', 10); m.p('bar_kirmizi', `torus(0.2,0.03) | move(0,0,2.33)`); for (let i = 0; i < 2; i++) m.b('bar_kirmizi', i ? -0.02 : -0.19, i ? -0.19 : -0.02, 2.315, i ? 0.02 : 0.19, i ? 0.19 : 0.02, 2.345);
+};
+X.konteyner = (m) => { // Tekerlekli iri çöp konteyneri: kapağı açık, torbalar taşmış
+  const H = (w, d) => `[(${f(-w)},${f(-d)}),(${f(w)},${f(-d)}),(${f(w)},${f(d)}),(${f(-w)},${f(d)})]`;
+  m.p('kont_mavi', `loft([(0.24,${H(0.72, 0.42)}),(1.32,${H(0.88, 0.56)})]) | bevel(sharp,0.05,2)`);
+  for (const x of [-0.5, 0, 0.5]) for (const s of [-1, 1]) m.p('kont_mavi', `loft([(0.34,[(${f(x - 0.07)},${f(s * 0.47 - 0.02)}),(${f(x + 0.07)},${f(s * 0.47 - 0.02)}),(${f(x + 0.07)},${f(s * 0.47 + 0.02)}),(${f(x - 0.07)},${f(s * 0.47 + 0.02)})]),(1.18,[(${f(x - 0.07)},${f(s * 0.575 - 0.02)}),(${f(x + 0.07)},${f(s * 0.575 - 0.02)}),(${f(x + 0.07)},${f(s * 0.575 + 0.02)}),(${f(x - 0.07)},${f(s * 0.575 + 0.02)})])])`);
+  m.b('kont_koyu', -0.94, -0.62, 1.27, 0.94, 0.62, 1.37, ' | bevel(sharp,0.03,2)'); for (const s of [-1, 1]) { m.c('koyu', s * 0.96, 0, 1.18, 0.05, 0.16, 'x', 14); verevli(m, 'bar_kirmizi', 'bar_beyaz', s > 0 ? 0.56 : -0.86, s > 0 ? 0.86 : -0.56, 1.02, 1.2, -0.61, -0.585, 0.1, s); }
+  for (const x of [-0.58, 0.58]) for (const y of [-0.32, 0.32]) { m.c('koyu', x, y, 0.11, 0.11, 0.07, 'x', 16); m.b('galvaniz', x - 0.06, y - 0.03, 0.1, x + 0.06, y + 0.03, 0.27); }
+  // Kapak geriye açık: bombeli sırtı ileride
+  m.p('kont_mavi', `extrude2d([(0.5,1.36),(0.62,1.36),(0.74,1.62),(0.78,1.94),(0.7,2.14),(0.62,2.12),(0.68,1.92),(0.63,1.64)],-0.9,0.9) | rot(90,0,90) | bevel(sharp,0.03,1)`);
+  for (const [x, y, z, a, mt] of [[-0.5, -0.12, 1.5, 0.34, 'koyu'], [0.12, -0.16, 1.55, 0.36, 'serit_sari'], [0.58, 0.08, 1.48, 0.3, 'koyu'], [-0.12, 0.24, 1.66, 0.34, 'koyu']]) { m.s_(mt, x, y, z, a, a * 0.85, a * 0.72, 12); m.s_(mt, x, y, z + a * 0.72, 0.07, 0.07, 0.09, 8); }
+  m.p('karton', 'box(0.5,0.34,0.42) | rot(14,18,24) | move(-0.42,0.2,1.86)');
+};
+X.moloz = (m) => { // Sarı moloz kabı: içi tepeleme, tahtalar çıkmış
+  kes2(m, 'moloz_sari', [[-0.6, 0.06], [0.6, 0.06], [0.98, 1.12], [-0.98, 1.12]], -0.92, 0.92, 0.03); m.b('moloz_koyu', -0.98, -1.02, 1.08, 0.98, 1.02, 1.2, ' | bevel(sharp,0.03,1)');
+  for (const s of [-1, 1]) { for (const y of [-0.36, 0.36]) { m.b('moloz_koyu', s * 0.94 - 0.03, y - 0.05, 0.1, s * 0.94 + 0.03, y + 0.05, 1.1); m.c('koyu', s * 0.99, y, 0.8, 0.06, 0.14, 'x', 12); } }
+  for (const x of [-0.45, 0.45]) m.p('moloz_koyu', `box(0.08,0.05,1.08) | rot(-19.7,0,0) | move(${x},-0.81,0.6)`);
+  // Eğik ön yüzde uyarı şeridi
+  m.p('bar_beyaz', 'box(1.7,0.02,0.24) | rot(-19.7,0,0) | move(0,-0.875,0.74)'); for (let i = 0; i < 6; i++) m.p('bar_kirmizi', `extrude2d([(-0.13,-0.12),(0.03,-0.12),(0.13,0.12),(-0.03,0.12)],-0.012,0.012) | rot(90,0,0) | rot(-19.7,0,0) | move(${f(-0.7 + i * 0.28)},-0.885,0.74)`);
+  for (let i = 0; i < 46; i++) { const a = m.rnd() * 6.28, q = Math.sqrt(m.rnd()), x = Math.cos(a) * q * 0.84, y = Math.sin(a) * q * 0.88, z = 1.16 + (1 - q) * 0.62, k = 0.13 + m.rnd() * 0.14; m.p(m.pick(['moloz_a', 'moloz_a', 'moloz_b', 'tugla']), `box(${f(k * 1.7)},${f(k * 1.2)},${f(k)}) | rot(${f(m.rnd() * 60)},${f(m.rnd() * 60)},${f(m.rnd() * 180)}) | move(${f(x)},${f(y)},${f(z)})`); }
+  for (const [x, a, b, h] of [[-0.4, 16, -14, 0.66], [0.1, -10, 9, 0.8], [0.5, 12, 20, 0.6]]) m.p('kasa_tahta', `box(0.16,0.035,${f(h * 2)}) | rot(${a},${b},0) | move(${x},0.1,${f(1.4 + h * 0.4)})`);
+};
+X.triportor = (m) => { // Üç tekerlekli yük motoru, 3 m: arkası tenteli kasa, sürücüsü oyunda oturur
+  m.b('bar_kirmizi', -0.64, -1.5, 0.52, 0.64, 0.2, 0.6); for (const s of [-1, 1]) m.b('bar_kirmizi', s * 0.62 - 0.025, -1.5, 0.58, s * 0.62 + 0.025, 0.2, 0.98, ' | bevel(sharp,0.015,1)'); m.b('bar_kirmizi', -0.64, 0.16, 0.58, 0.64, 0.2, 1.1); m.b('bar_kirmizi', -0.64, -1.53, 0.56, 0.64, -1.48, 0.98, ' | bevel(sharp,0.015,1)');
+  m.b('bar_beyaz', -0.5, -1.545, 0.7, 0.5, -1.525, 0.84); m.b('beyaz_mat', -0.2, -1.55, 0.44, 0.2, -1.52, 0.55); for (const s of [-1, 1]) { m.b('ic_stop', s * 0.56 - 0.06, -1.56, 0.6, s * 0.56 + 0.06, -1.52, 0.72); m.b('serit_sari', s * 0.64 - 0.008, -1.4, 0.74, s * 0.64 + 0.012, 0.1, 0.84); }
+  for (const s of [-1, 1]) { m.c('siyah_deri', s * 0.56, -0.95, 0.3, 0.3, 0.15, 'x', 20); m.c('krom', s * 0.64, -0.95, 0.3, 0.17, 0.03, 'x', 14); m.b('koyu', s * 0.56 - 0.1, -1.28, 0.58, s * 0.56 + 0.1, -0.62, 0.63); }
+  m.tube('koyu', [[0, 0.1, 0.45], [0, 0.6, 0.42], [0, 1.0, 0.72], [0, 0.98, 1.0]], 0.045); m.b('siyah_deri', -0.17, 0.1, 0.8, 0.17, 0.62, 0.92, ' | bevel(sharp,0.04,2)'); m.b('bar_kirmizi', -0.13, 0.55, 0.62, 0.13, 0.92, 0.9, ' | bevel(sharp,0.05,2)'); m.b('koyu', -0.16, 0.3, 0.3, 0.16, 0.66, 0.6, ' | bevel(sharp,0.04,1)');
+  m.c('siyah_deri', 0, 1.24, 0.3, 0.3, 0.12, 'x', 22); m.c('krom', 0, 1.24, 0.3, 0.18, 0.14, 'x', 14); for (const s of [-1, 1]) m.tube('krom', [[s * 0.09, 1.24, 0.3], [s * 0.09, 1.0, 1.02]], 0.022); m.p('bar_kirmizi', 'extrude2d([(1.0,0.56),(1.24,0.66),(1.5,0.5),(1.54,0.42),(1.22,0.58),(0.98,0.48)],-0.09,0.09) | rot(90,0,90)');
+  m.tube('koyu', [[-0.36, 0.78, 1.08], [-0.2, 0.96, 1.06], [0.2, 0.96, 1.06], [0.36, 0.78, 1.08]], 0.02); m.c('ic_far', 0, 1.13, 0.92, 0.1, 0.06, 'y', 18); m.c('krom', 0, 1.08, 0.92, 0.12, 0.08, 'y', 18);
+  // Tente: kırmızı-beyaz çizgili, kemerli
+  for (const x of [-0.6, 0.6]) for (const y of [-1.45, 0.14]) m.tube('krom', [[x, y, 0.95], [x, y, 1.92]], 0.018);
+  for (let i = 0; i < 7; i++) { const y0 = -1.6 + i * 0.27, y1 = y0 + 0.27; m.p(i % 2 ? 'bar_beyaz' : 'bar_kirmizi', `sheet([${[-0.72, -0.7, -0.4, 0, 0.4, 0.7, 0.72].map((x) => { const z = Math.abs(x) > 0.71 ? 1.76 : 1.94 + 0.14 * Math.cos((x / 0.7) * 1.57); return `[${pt([x, y0, z])},${pt([x, y1, z])}]`; }).join(',')}],t=0.015)`); }
+  // Yük: karpuz ve renkli kasalar
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) m.s_(i % 2 ? 'karpuz_a' : 'karpuz_b', -0.38 + i * 0.38, -1.22 + j * 0.38, 0.8, 0.19, 0.2, 0.17, 12); for (let i = 0; i < 2; i++) m.s_('karpuz_a', -0.2 + i * 0.4, -1.05, 1.06, 0.18, 0.19, 0.16, 12);
+  for (const [x, mt, d] of [[-0.31, 'kont_mavi', 'portakal'], [0.31, 'kont_yesil', 'domates']]) { m.b(mt, x - 0.28, -0.46, 0.6, x + 0.28, 0.12, 1.05, ' | bevel(sharp,0.02,1)'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) m.s_(d, x - 0.2 + i * 0.13, -0.38 + j * 0.13, 1.07, 0.07, 0.07, 0.06, 8); }
+};
+// Üstüne çıkılan yeni araçlar (bulvar.glb): ölçüleri sim.ts UST ile aynıdır
+V.oto3 = (m) => binek(m, 'ara_kirmizi');
+V.oto4 = (m) => binek(m, 'ara_turkuaz', { hb: true });
+V.kamyonet = (m) => { // Mavi kamyonet, kasası karpuz dolu; 4,8 m
+  const W = 0.93;
+  kes2(m, 'ara_mavi', [[0.42, 0.42], [2.2, 0.38], [2.36, 0.52], [2.36, 0.9], [2.24, 1.06], [1.62, 1.14], [1.14, 1.72], [0.98, 1.84], [0.5, 1.86], [0.42, 1.8]], -0.88, 0.88, 0.06); m.b('koyu', -0.6, -2.25, 0.34, 0.6, 2.1, 0.5);
+  m.p('cam_arac', 'box(1.5,0.03,0.66) | rot(39.5,0,0) | move(0,1.415,1.43)'); m.b('cam_arac', -0.62, 0.4, 1.34, 0.62, 0.425, 1.72); for (const s of [-1, 1]) { m.p('cam_arac', `extrude2d([(0.56,1.2),(1.44,1.2),(1.06,1.68),(0.56,1.7)],${f(s > 0 ? 0.872 : -0.892)},${f(s > 0 ? 0.892 : -0.872)}) | rot(90,0,90)`); m.b('koyu', s * 0.99 - 0.08, 1.4, 1.16, s * 0.99 + 0.08, 1.5, 1.42, ' | bevel(sharp,0.03,1)'); m.b('bar_beyaz', s * 0.885 - 0.006, 0.45, 0.86, s * 0.885 + 0.006, 2.2, 0.93); m.c('koyu', s * 0.64, 2.36, 0.78, 0.15, 0.04, 'y', 18); m.c('ic_far', s * 0.64, 2.38, 0.78, 0.115, 0.04, 'y', 18); }
+  m.b('koyu', -0.42, 2.34, 0.66, 0.42, 2.38, 0.9); for (let i = 0; i < 4; i++) m.b('krom', -0.4, 2.36, 0.68 + i * 0.055, 0.4, 2.39, 0.7 + i * 0.055); m.b('krom', -0.9, 2.3, 0.4, 0.9, 2.44, 0.54, ' | bevel(sharp,0.03,1)');
+  // Kasa: boyalı ahşap yanlar, demir dikmeler
+  m.b('ara_mavi', -W, -2.36, 0.68, W, 0.36, 0.8); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) m.b(i === 1 ? 'bar_beyaz' : 'ara_mavi', s * W - 0.03, -2.36, 0.82 + i * 0.17, s * W + 0.03, 0.36, 0.97 + i * 0.17, ' | bevel(sharp,0.012,1)'); for (const y of [-2.3, -1.4, -0.5, 0.3]) m.b('koyu', s * (W + 0.035) - 0.015, y - 0.03, 0.76, s * (W + 0.035) + 0.015, y + 0.03, 1.36); }
+  for (let i = 0; i < 3; i++) m.b(i === 1 ? 'bar_beyaz' : 'ara_mavi', -W, -2.4, 0.82 + i * 0.17, W, -2.34, 0.97 + i * 0.17, ' | bevel(sharp,0.012,1)'); m.b('ara_mavi', -W, 0.3, 0.8, W, 0.36, 1.42); for (const x of [-0.6, 0.6]) m.b('koyu', x - 0.03, -2.42, 0.76, x + 0.03, -2.39, 1.34);
+  m.b('koyu', -0.92, -2.4, 0.46, 0.92, -2.3, 0.66); for (const s of [-1, 1]) { m.b('ic_stop', s * 0.72 - 0.15, -2.43, 0.5, s * 0.72 + 0.15, -2.38, 0.63); m.b('oto_sari', s * 0.48 - 0.07, -2.43, 0.5, s * 0.48 + 0.07, -2.38, 0.63); } m.b('beyaz_mat', -0.26, -2.42, 0.5, 0.26, -2.39, 0.62);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 5 - k; i++) for (let j = 0; j < 7 - k; j++) { const q = 0.18 + m.rnd() * 0.02; m.s_(m.rnd() < 0.55 ? 'karpuz_a' : 'karpuz_b', (i - (4 - k) / 2) * 0.37 + (m.rnd() - 0.5) * 0.03, -2.1 + k * 0.18 + j * 0.37, 1.08 + k * 0.26, q, q * 1.08, q * 0.92, 11); }
+  jant(m, -1.5, 0.82, 0.36); jant(m, 1.52, 0.82, 0.36);
+};
+V.traktor = (m) => { // Kırmızı traktör ve saman balyalı römork, 7,4 m
+  // Römork
+  const W = 0.98; m.b('trak_yesil', -W, -3.7, 0.72, W, -0.34, 0.84); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) m.b(i ? 'serit_sari' : 'trak_yesil', s * W - 0.03, -3.7, 0.86 + i * 0.19, s * W + 0.03, -0.34, 1.03 + i * 0.19, ' | bevel(sharp,0.012,1)'); for (const y of [-3.7, -0.34]) for (let i = 0; i < 2; i++) m.b(i ? 'serit_sari' : 'trak_yesil', -W, y - 0.03, 0.86 + i * 0.19, W, y + 0.03, 1.03 + i * 0.19, ' | bevel(sharp,0.012,1)');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = j ? 0.47 : -0.47, y = -3.28 + i * 0.84; m.p('saman', `box(0.9,0.8,0.72) | bevel(sharp,0.07,2) | move(${x},${f(y)},1.22)`); for (const d of [-0.2, 0.2]) m.p('bar_kirmizi', `box(0.92,0.022,0.745) | bevel(sharp,0.06,1) | move(${x},${f(y + d)},1.22)`); }
+  m.b('koyu', -0.5, -3.5, 0.6, 0.5, -0.4, 0.72); m.b('koyu', -0.9, -3.76, 0.52, 0.9, -3.7, 0.7); for (const s of [-1, 1]) { m.b('ic_stop', s * 0.72 - 0.15, -3.79, 0.54, s * 0.72 + 0.15, -3.75, 0.68); m.lev('ic_stop', [[s * 0.32 - 0.1, 0.52], [s * 0.32 + 0.1, 0.52], [s * 0.32, 0.7]], -3.79, -3.76); } for (const y of [-2.7, -1.5]) jant(m, y, 0.82, 0.34); m.tube('koyu', [[0, -0.4, 0.62], [0, 0.2, 0.55]], 0.05);
+  // Traktör
+  for (const s of [-1, 1]) { m.c('siyah_deri', s * 0.76, 0.86, 0.72, 0.72, 0.36, 'x', 28); for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.2832; m.p('siyah_deri', `box(0.38,0.09,0.07) | rot(${f((a * 180) / Math.PI)},0,0) | move(${s * 0.76},${f(0.86 + Math.cos(a) * 0.73)},${f(0.72 + Math.sin(a) * 0.73)})`); } m.c('serit_sari', s * 0.93, 0.86, 0.72, 0.4, 0.05, 'x', 22); m.c('koyu', s * 0.96, 0.86, 0.72, 0.13, 0.05, 'x', 12);
+    m.c('siyah_deri', s * 0.68, 2.92, 0.42, 0.42, 0.24, 'x', 22); m.c('serit_sari', s * 0.81, 2.92, 0.42, 0.23, 0.04, 'x', 18);
+    m.p('ara_kirmizi', `tube([(${f(s * 0.72)},0.02,1.06),(${f(s * 0.72)},0.28,1.4),(${f(s * 0.72)},0.86,1.54),(${f(s * 0.72)},1.4,1.36)],r=0.09)`); m.b('ara_kirmizi', s * 0.72 - 0.2, 0.3, 1.38, s * 0.72 + 0.2, 1.3, 1.5, ' | bevel(sharp,0.05,2)'); }
+  m.b('koyu', -0.28, 0.2, 0.5, 0.28, 3.1, 0.86); kes2(m, 'ara_kirmizi', [[1.5, 0.84], [3.36, 0.8], [3.44, 0.92], [3.4, 1.22], [3.2, 1.34], [1.5, 1.4]], -0.36, 0.36, 0.06); m.b('koyu', -0.28, 3.4, 0.84, 0.28, 3.45, 1.2); for (const s of [-1, 1]) { m.c('ic_far', s * 0.2, 3.45, 1.08, 0.08, 0.05, 'y', 14); m.b('bar_beyaz', s * 0.365 - 0.006, 1.7, 1.08, s * 0.365 + 0.006, 3.2, 1.16); } m.c('koyu', 0.24, 2.35, 1.62, 0.045, 0.6, 'z', 12);
+  m.b('siyah_deri', -0.27, 0.42, 0.96, 0.27, 0.92, 1.08, ' | bevel(sharp,0.04,2)'); m.b('siyah_deri', -0.27, 0.34, 1.06, 0.27, 0.45, 1.42, ' | bevel(sharp,0.04,2)'); m.p('koyu', 'torus(0.2,0.02) | rot(35,0,0) | move(0,1.34,1.42)');
+  for (const x of [-0.56, 0.56]) for (const y of [0.12, 1.5]) m.tube('koyu', [[x, y, 1.3], [x, y, 1.95]], 0.025); m.b('bar_beyaz', -0.76, -0.1, 1.94, 0.76, 1.66, 2.04, ' | bevel(sharp,0.04,2)'); m.b('ic_ikaz', -0.07, 0.0, 2.04, 0.07, 0.12, 2.12);
+};
+V.kamyon = (m) => { // Brandalı kamyon, 9 m: üstü boydan boya koşulur
+  const W = 1.02, d = (y0, y1) => { m.b('ara_kirmizi', -W, y0, 0.98, W, y1, 2.96, ' | bevel(sharp,0.05,2)'); };
+  d(-4.5, 2.35); m.b('koyu', -0.6, -4.3, 0.62, 0.6, 4.1, 0.9); m.b('galvaniz', -W - 0.01, -4.52, 0.92, W + 0.01, 2.37, 1.04, ' | bevel(sharp,0.015,1)'); m.b('galvaniz', -W - 0.01, -4.52, 2.86, W + 0.01, 2.37, 2.97, ' | bevel(sharp,0.02,1)');
+  for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) { m.b('bar_beyaz', s * (W + 0.008) - 0.012, -4.1 + i * 0.76, 1.0, s * (W + 0.008) + 0.012, -4.04 + i * 0.76, 2.88); m.b('koyu', s * (W + 0.02) - 0.012, -4.1 + i * 0.76, 0.86, s * (W + 0.02) + 0.012, -4.04 + i * 0.76, 1.06); } m.b('bar_beyaz', s * (W + 0.004) - 0.008, -4.45, 1.7, s * (W + 0.004) + 0.008, 2.3, 2.14); }
+  // Arka: iki kanat, kilit çubukları, kırmızı-beyaz uyarı şeritleri
+  for (const s of [-1, 1]) { m.b('bar_beyaz', s * 0.5 - 0.47, -4.54, 1.1, s * 0.5 + 0.47, -4.49, 2.84, ' | bevel(sharp,0.02,1)'); for (const x of [0.2, 0.62]) { m.c('galvaniz', s * x, -4.57, 1.97, 0.02, 1.74, 'z', 8); m.b('galvaniz', s * x - 0.05, -4.6, 1.5, s * x + 0.05, -4.56, 1.56); } verevli(m, 'bar_kirmizi', 'serit_sari', s > 0 ? 0.04 : -0.96, s > 0 ? 0.96 : -0.04, 1.14, 1.42, -4.555, -4.535, 0.18, s); verevli(m, 'bar_kirmizi', 'serit_sari', s > 0 ? 0.04 : -0.96, s > 0 ? 0.96 : -0.04, 2.52, 2.8, -4.555, -4.535, 0.18, -s);
+    m.b('ic_stop', s * 0.78 - 0.2, -4.58, 0.68, s * 0.78 + 0.2, -4.5, 0.84); m.b('oto_sari', s * 0.48 - 0.07, -4.58, 0.68, s * 0.48 + 0.07, -4.5, 0.84); m.b('koyu', s * 0.76 - 0.2, -3.9, 0.14, s * 0.76 + 0.2, -3.86, 0.6); }
+  m.b('koyu', -0.98, -4.54, 0.62, 0.98, -4.46, 0.9); m.b('beyaz_mat', -0.26, -4.56, 0.7, 0.26, -4.53, 0.82);
+  // Kabin
+  kes2(m, 'bar_beyaz', [[2.5, 0.6], [4.32, 0.56], [4.46, 0.72], [4.46, 1.3], [4.28, 2.3], [4.0, 2.5], [2.5, 2.52]], -0.98, 0.98, 0.07); m.p('cam_arac', 'box(1.76,0.04,0.9) | rot(10,0,0) | move(0,4.385,1.83)'); m.b('ara_kirmizi', -0.985, 4.4, 0.98, 0.985, 4.475, 1.2); m.b('koyu', -0.6, 4.44, 0.68, 0.6, 4.49, 0.94); for (const s of [-1, 1]) { m.b('ic_far', s * 0.78 - 0.14, 4.44, 0.72, s * 0.78 + 0.14, 4.5, 0.9); m.b('cam_arac', s * 0.985 - 0.012, 3.1, 1.36, s * 0.985 + 0.012, 4.1, 2.2); m.tube('koyu', [[s * 0.96, 4.2, 2.1], [s * 1.14, 4.36, 2.1]], 0.025); m.b('koyu', s * 1.14 - 0.08, 4.3, 1.6, s * 1.14 + 0.08, 4.42, 2.1, ' | bevel(sharp,0.03,1)'); }
+  for (const y of [-3.3, -2.4, 3.4]) jant(m, y, 0.88, 0.46, 8);
+};
+V.rampa = (m) => { // Araba taşıyan çekici: kasası yere inmiş, üstüne koşularak çıkılır; 8,6 m
+  const Y0 = -4.3, Y1 = 1.72, Z0 = 0.07, Z1 = 2.02, z = (y) => Z0 + ((Z1 - Z0) * (y - Y0)) / (Y1 - Y0), a = (Math.atan2(Z1 - Z0, Y1 - Y0) * 180) / Math.PI;
+  // Eğik tabla: açık gri sac, sarı ok işaretleri, kırmızı-beyaz kenar
+  const tab = (mat, x0, x1, u0, u1, h0, h1) => { const y = Y0 + (Y1 - Y0) * ((u0 + u1) / 2), L = Math.hypot(Y1 - Y0, Z1 - Z0) * (u1 - u0); m.p(mat, `box(${f(x1 - x0)},${f(L)},${f(h1 - h0)}) | rot(${f(a)},0,0) | move(${f((x0 + x1) / 2)},${f(y)},${f(z(y) + (h0 + h1) / 2)})`); };
+  tab('tabla', -0.98, 0.98, 0, 1, -0.09, 0); for (let i = 0; i < 24; i++) for (const s of [-1, 1]) tab(i % 2 ? 'bar_beyaz' : 'bar_kirmizi', s > 0 ? 0.9 : -1.02, s > 0 ? 1.02 : -0.9, i / 24, (i + 1) / 24, -0.12, 0.07);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const u = 0.08 + i * 0.155, y = Y0 + (Y1 - Y0) * u; m.p('serit_sari', `extrude2d([(0,0.34),(0,0.1),(${s * 0.62},-0.26),(${s * 0.62},-0.02)],0,0.014) | rot(${f(a)},0,0) | move(0,${f(y)},${f(z(y) + 0.004)})`); }
+  // Şase, taşıyıcı ayaklar, tekerlekler
+  m.b('koyu', -0.55, -1.5, 0.5, 0.55, 4.1, 0.72); for (const s of [-1, 1]) { for (const y of [-1.4, -0.3, 0.8, 1.55]) m.b('ara_turuncu', s * 0.86 - 0.05, y - 0.05, 0.6, s * 0.86 + 0.05, y + 0.05, z(y) - 0.06); m.b('ara_turuncu', s * 0.86 - 0.05, -1.5, 0.6, s * 0.86 + 0.05, 1.7, 0.74); m.tube('krom', [[s * 0.5, 1.2, 0.72], [s * 0.5, 0.2, z(0.2) - 0.1]], 0.05); }
+  // Kabin: turuncu, tepesinde çakar
+  kes2(m, 'ara_turuncu', [[1.9, 0.6], [4.1, 0.56], [4.26, 0.72], [4.26, 1.2], [3.98, 2.02], [3.74, 2.18], [1.9, 2.2]], -0.96, 0.96, 0.07); m.p('cam_arac', 'box(1.7,0.04,0.78) | rot(18.8,0,0) | move(0,4.13,1.62)'); m.b('cam_arac', -0.7, 1.875, 1.45, 0.7, 1.9, 1.98); m.b('bar_beyaz', -0.965, 4.2, 0.92, 0.965, 4.275, 1.1); m.b('koyu', -0.55, 4.24, 0.66, 0.55, 4.29, 0.88);
+  for (const s of [-1, 1]) { m.b('ic_far', s * 0.76 - 0.13, 4.24, 0.68, s * 0.76 + 0.13, 4.3, 0.86); m.b('cam_arac', s * 0.965 - 0.012, 2.5, 1.26, s * 0.965 + 0.012, 3.7, 1.92); m.b('bar_beyaz', s * 0.968 - 0.008, 1.95, 0.92, s * 0.968 + 0.008, 4.1, 1.08); m.b('koyu', s * 1.08 - 0.08, 3.96, 1.4, s * 1.08 + 0.08, 4.06, 1.8, ' | bevel(sharp,0.03,1)'); m.b('ic_ikaz', s * 0.62 - 0.22, 2.06, 2.18, s * 0.62 + 0.22, 2.22, 2.3); m.b('ic_stop', s * 0.8 - 0.1, -2.66, 0.3, s * 0.8 + 0.1, -2.6, 0.44); }
+  jant(m, -1.7, 0.84, 0.4, 6); jant(m, 3.2, 0.84, 0.42, 6);
+};
+
 const hepsi = {};
+for (const [k, v] of Object.entries(X)) hepsi[`x_${k}`] = v;
 for (const [k, v] of Object.entries(G)) hepsi[`g_${k}`] = v;
 for (const [k, v] of Object.entries(A)) hepsi[`a_${k}`] = v;
 for (const [k, v] of Object.entries(V)) hepsi[`v_${k}`] = v;

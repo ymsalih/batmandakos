@@ -50,5 +50,5 @@ async function model(ad) {
   console.log(ad.padEnd(9), `${Math.round(once / 1000)} → ${Math.round(sonra / 1000)} bin üçgen`, `${mb(join(P, `${ad}.glb`))} → ${mb(join(P, 'm', `${ad}.glb`))} MB`);
 }
 const sec = process.argv.slice(2);
-await Promise.all((sec.length ? sec : ['gulistan', 'elma', 'bulvar', 'ata', 'gezi', 'kosan']).map(model));
+await Promise.all((sec.length ? sec : ['gulistan', 'elma', 'bulvar', 'ata', 'gezi', 'kosan', 'engel']).map(model));
 if (!sec.length) for (const a of ['zemin_ana', 'zemin_ana_n']) await sharp(await yarim(join(P, `${a}.webp`))).toFile(join(P, 'm', `${a}.webp`));

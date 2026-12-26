@@ -1,8 +1,7 @@
-/** Şehir dışındaki yerlerin toplananları ve engelleri: mısır, gelincik, alabalık, incir; mangal, eşek, kayık, kilim, güllü kemer... Hepsi oyun açılırken üretilir. */
+/** Şehir dışındaki yerlerin toplananları ve engelleri: mısır, gelincik, alabalık, incir; mangal, kayık, kilim, güllü kemer... Hepsi oyun açılırken üretilir. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { renkli } from './esya.ts';
-import { kazGeo, tas } from './gezi.ts';
 import { YARASA, canakGeo, fileMat, mankenGeo } from './stat.ts';
 import { cali, gulluk } from './site.ts';
 import type { Kind } from './sim.ts';
@@ -324,7 +323,6 @@ const semsiye = (y: number, r: number, a: number, b: number): G[] => Array.from(
 const direk = (x: number, y: number, h = 0x6b4a2e) => C(0.035, 0.045, y, x, y / 2, 0, h, 7);
 
 const YAP: Partial<Record<Kind, () => G>> = {
-  bank: () => kat([...[-0.7, 0.7].map((x) => K(0.16, 0.42, 0.42, x, 0.21, 0, 0xa8a296)), ...[-0.16, 0, 0.16].map((z) => K(1.7, 0.05, 0.13, 0, 0.45, z, 0x9a6638)), ...[0.6, 0.75].map((y) => K(1.7, 0.1, 0.04, 0, y, -0.24, 0x9a6638)), ...[-0.7, 0.7].map((x) => K(0.05, 0.42, 0.05, x, 0.6, -0.27, 0x4a4f52))]),
   piknik: () => {
     const l: G[] = [];
     for (let i = 0; i < 10; i++) for (let j = 0; j < 7; j++) l.push(K(0.19, 0.015, 0.19, -0.855 + i * 0.19, 0.01 + ((i + j) % 2) * 0.001, -0.57 + j * 0.19, (i + j) % 2 ? 0xe4ddce : i % 2 === j % 2 ? 0xa8322a : 0xc4685c));
@@ -376,72 +374,12 @@ const YAP: Partial<Record<Kind, () => G>> = {
     }
     return kat(l);
   },
-  kutuk: () => kat([boya(new THREE.CylinderGeometry(0.27, 0.3, 1.8, 16, 6).rotateZ(Math.PI / 2).translate(0, 0.28, 0), 0x6f5439, (x, y, z) => 0.68 + 0.42 * Math.abs(Math.sin(Math.atan2(z, y - 0.28) * 11 + Math.sin(x * 7)))), ...[-0.9, 0.9].flatMap((x) => [0.26, 0.19, 0.11].map((r, i) => boya(new THREE.CylinderGeometry(r, r, 0.02 + i * 0.006, 16).rotateZ(Math.PI / 2).translate(x, 0.28, 0), [0xc49a64, 0xa87d4a, 0xc9a26e][i]))), boya(new THREE.CylinderGeometry(0.05, 0.08, 0.34, 8).rotateZ(-0.5).translate(0.4, 0.55, 0.05), 0x6f5439), ...[-0.5, 0.1, 0.62].map((x) => S(0.12, x, 0.5, 0.12, 0x6d7d3e, 1.6, 0.35, 0.9))]),
-  dal: () => {
-    // Yola sarkan çam dalı: gövdesi solda, ucu sağda bir kazığa yaslı
-    const l = [C(0.11, 0.17, 2.5, -1.12, 1.25, -0.05, 0x5a4634, 9), T([[-1.1, 1.75, 0], [-0.4, 1.62, 0.02], [0.4, 1.56, 0], [1.12, 1.6, 0]], 0.06, 0x5f4936, 14), T([[-1.1, 2.2, 0], [-0.2, 2.1, 0], [0.9, 2.12, 0]], 0.045, 0x5f4936, 12), C(0.04, 0.05, 1.6, 1.08, 0.8, 0, 0x7a5f42, 7)];
-    let r = 7;
-    const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 170; i++) {
-      const u = R();
-      const ust = R() < 0.4;
-      const [x, y] = [-1.0 + u * 2.05, ust ? 2.13 : 1.6];
-      const b = 0.16 + R() * 0.16;
-      const g = new THREE.ConeGeometry(0.05, b, 4).translate(0, b / 2, 0).rotateZ(-1.2 + R() * 2.4 + (R() < 0.6 ? Math.PI : 0)).rotateX((R() - 0.5) * 2);
-      l.push(boya(g.translate(x, y, 0), R() < 0.5 ? 0x3c5a30 : 0x54733c, () => 0.8 + R() * 0.12));
-    }
-    l.push(...[-0.5, 0.15, 0.66].map((x) => S(0.05, x, 1.42, 0.05, 0x7a5636, 1, 1.5, 1)));
-    return kat(l);
-  },
-  odun: () => {
-    const l: G[] = [];
-    let r = 3;
-    const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 9 - (j > 4 ? j - 4 : 0); i++) {
-      const [x, y, q] = [-0.84 + (i + (j % 2) * 0.5 + (j > 4 ? (j - 4) * 0.5 : 0)) * 0.2, 0.11 + j * 0.19, 0.09 + R() * 0.022];
-      const k = 0.8 + R() * 0.3;
-      l.push(boya(new THREE.CylinderGeometry(q, q, 1.36, 8).rotateX(Math.PI / 2).translate(x, y, (R() - 0.5) * 0.14), 0x6a5038, () => k), boya(new THREE.CircleGeometry(q * 0.85, 8).translate(x, y, 0.77), 0xc7a06c, () => k));
-    }
-    return kat([...l, ...[-1, 1].map((s) => C(0.045, 0.05, 1.5, s * 0.98, 0.75, 0.4, 0x5a4330, 7))]);
-  },
-  balikkasa: () => {
-    const l: G[] = [];
-    const kasa = (x: number, y: number, z: number, a: number) => {
-      const p = [K(0.62, 0.05, 0.42, 0, 0.03, 0, 0xe6e8e6), ...[-1, 1].flatMap((s) => [K(0.62, 0.19, 0.035, 0, 0.12, s * 0.2, 0xe9ebe8), K(0.035, 0.19, 0.42, s * 0.295, 0.12, 0, 0xdfe2df)]), K(0.55, 0.05, 0.36, 0, 0.15, 0, 0xcfe0e6)];
-      for (let i = 0; i < 5; i++) {
-        const b = balikGeo(true).scale(0.62, 0.62, 0.62).rotateX(Math.PI / 2 - 0.3).rotateY(Math.PI / 2 + (i % 2) * 0.25).translate(-0.2 + i * 0.1, 0.21, 0);
-        p.push(b);
-      }
-      l.push(...p.map((g) => g.rotateY(a).translate(x, y, z)));
-    };
-    kasa(-0.55, 0, 0, 0.06);
-    kasa(0.12, 0, 0.04, -0.05);
-    kasa(0.68, 0, -0.06, 0.12);
-    kasa(-0.2, 0.23, 0, 0.1);
-    return kat(l);
-  },
-  kaya: () => kat([tas(0.42, 3, 0xb09a78).translate(-0.36, 0.28, 0), tas(0.36, 5, 0xa8916e).translate(0.4, 0.23, 0.05), tas(0.2, 8, 0xb9a482).translate(0.02, 0.13, 0.3), tas(0.17, 2, 0xa8916e).translate(-0.78, 0.1, 0.22)]),
-  ag: () => {
-    const l = [direk(-1.06, 2.4), direk(1.06, 2.4), T([[-1.06, 2.32, 0], [0, 2.2, 0], [1.06, 2.32, 0]], 0.018, 0x8a7a5c, 12)];
-    // Kuruyan balık ağı: baklava gözler, mantarlar
-    const Y = (x: number, v: number) => 2.24 - 0.09 * (1 - x * x) - v * (0.98 + 0.07 * Math.sin(x * 4));
-    for (let i = -9; i <= 9; i++) for (const y of [-1, 1]) {
-      const p: [number, number, number][] = [];
-      for (let k = 0; k <= 8; k++) {
-        const x = (i / 9) * 1.03 + y * (k / 8) * 0.75;
-        if (Math.abs(x) <= 1.05) p.push([x, Y(x, k / 8), Math.sin(x * 6 + k) * 0.03]);
-      }
-      if (p.length > 1) l.push(boya(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => V(...q))), 8, 0.0085, 3), 0x4f7f78));
-    }
-    for (let i = 0; i < 9; i++) l.push(S(0.05, -0.9 + i * 0.225, 2.2 - 0.09 * (1 - (-0.9 + i * 0.225) ** 2), 0.02, 0xc9742c, 1.4, 1, 1));
-    return kat(l);
-  },
   balikci: () => {
-    const l = [K(1.7, 0.08, 0.95, 0, 0.86, 0, 0xb9c2c4), K(1.7, 0.42, 0.04, 0, 0.62, 0.46, 0x2f6474), K(1.6, 0.06, 0.85, 0, 0.93, 0, 0xdbe7ea)];
+    const l = [K(1.7, 0.08, 0.95, 0, 0.86, 0, 0xb9c2c4), K(1.7, 0.42, 0.04, 0, 0.62, 0.46, 0x1a66b0), K(1.6, 0.06, 0.85, 0, 0.93, 0, 0xdbe7ea)];
     for (const x of [-0.78, 0.78]) for (const z of [-0.4, 0.4]) l.push(K(0.06, 0.86, 0.06, x, 0.43, z, 0x6d7478));
     for (let i = 0; i < 9; i++) for (const z of [-0.2, 0.18]) l.push(balikGeo(true).scale(0.85, 0.85, 0.85).rotateX(Math.PI / 2 - 0.35).rotateY(Math.PI / 2 + 0.12).translate(-0.68 + i * 0.17, 1.0, z));
     for (const x of [-0.5, 0, 0.5]) l.push(S(0.05, x, 0.99, 0.4, 0xd9b83a), S(0.07, x + 0.2, 0.98, 0.4, 0x4d7a35, 1.6, 0.6, 1));
-    l.push(C(0.025, 0.025, 1.5, 0, 1.6, -0.3, 0xd8d3c6, 7), ...semsiye(2.2, 1.25, 0x2f6474, 0xe6e2d6).map((g) => g.translate(0, 0, -0.3)));
+    l.push(C(0.025, 0.025, 1.5, 0, 1.6, -0.3, 0xd8d3c6, 7), ...semsiye(2.2, 1.25, 0x1a66b0, 0xe6e2d6).map((g) => g.translate(0, 0, -0.3)));
     return kat(l);
   },
   kayik: () => {
@@ -469,7 +407,7 @@ const YAP: Partial<Record<Kind, () => G>> = {
       g.computeVertexNormals();
       l.push(boya(g, ust, (_, y) => (y > 0.86 ? 1.5 : 1)), ...(alt ? [] : []));
     };
-    kabuk(1, 0, 0x2f6a7c, 0);
+    kabuk(1, 0, 0x1a66b0, 0);
     kabuk(0.94, 0.05, 0x8a623c, 0);
     for (const z of [-0.7, 0.3, 1.3]) l.push(K(1.3 - Math.max(0, -z) * 0.3, 0.05, 0.24, 0, 0.84, z, 0xa87b4a));
     l.push(...[-1, 1].map((s) => T([[s * 0.5, 0.95, 1.4], [s * 0.35, 1.02, -0.9]], 0.022, 0xc49a64)), ...[1.1, -0.9].flatMap((z) => [K(1.1, 0.3, 0.14, 0, 0.15, z, 0x6b4a2e), ...[-1, 1].map((s) => K(0.14, 0.5, 0.14, s * 0.48, 0.25, z, 0x6b4a2e))]), C(0.36, 0.36, 0.02, 0, 0.6, 1.92, 0x8a623c, 4));
@@ -482,14 +420,6 @@ const YAP: Partial<Record<Kind, () => G>> = {
   },
   // ---- Site
   calicit: () => kat([K(1.9, 0.24, 0.6, 0, 0.12, 0, 0xa9a08e), cali(1.84, 0.5, 0.54, 3, 0.24)]),
-  elarabasi: () => {
-    // Biçilmiş çim yüklü el arabası, yanında tırmık
-    const l = [boya(new THREE.CylinderGeometry(0.5, 0.3, 0.32, 4, 1).rotateY(Math.PI / 4).scale(1.1, 1, 0.8).translate(0, 0.46, 0), 0x3f6a4a), boya(new THREE.TorusGeometry(0.17, 0.05, 7, 16).rotateY(Math.PI / 2).translate(0, 0.2, 0.52), 0x26282a), C(0.05, 0.05, 0.08, 0, 0.2, 0.52, 0x9aa0a0)];
-    for (const x of [-1, 1]) l.push(T([[x * 0.07, 0.2, 0.52], [x * 0.24, 0.32, 0.1], [x * 0.3, 0.42, -0.4], [x * 0.3, 0.58, -0.85]], 0.022, 0x7a5a3c), C(0.02, 0.02, 0.32, x * 0.28, 0.16, -0.36, 0x9aa0a0, 6));
-    for (let i = 0; i < 46; i++) l.push(boya(new THREE.IcosahedronGeometry(0.09, 0).scale(1, 0.6, 1).translate(Math.sin(i * 2.4) * 0.32 * Math.sqrt(i / 46), 0.64 + 0.13 * (1 - i / 46), Math.cos(i * 2.4) * 0.27 * Math.sqrt(i / 46)), i % 3 ? 0x6d8a3e : 0x84994c));
-    l.push(boya(new THREE.CylinderGeometry(0.016, 0.016, 1.5, 6).rotateX(1.25).translate(0.42, 0.62, 0), 0xb08a5c), K(0.34, 0.03, 0.04, 0.42, 0.87, 0.72, 0x8a3a2c));
-    return kat(l);
-  },
   gulkemer: () => {
     // Üstünden gül sarkan ahşap çardak kemeri
     const l = [-1.04, 1.04].flatMap((x) => [K(0.1, 2.35, 0.1, x, 1.175, -0.2, 0xb7ab95), K(0.1, 2.35, 0.1, x, 1.175, 0.2, 0xb7ab95)]);
@@ -524,13 +454,6 @@ const YAP: Partial<Record<Kind, () => G>> = {
     return kat(l);
   },
   // ---- Stadyumun önü
-  bariyer: () => {
-    const l = [-1.0, 1.0].flatMap((x) => [boya(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 7).translate(x, 0.45, 0), 0xb6bbbd), K(0.06, 0.04, 0.55, x, 0.03, 0, 0x7d8386)]);
-    for (const y of [0.16, 0.88]) l.push(boya(new THREE.CylinderGeometry(0.025, 0.025, 2, 7).rotateZ(Math.PI / 2).translate(0, y, 0), 0xb6bbbd));
-    for (let i = 1; i < 15; i++) l.push(C(0.011, 0.011, 0.72, -1 + i * 0.1333, 0.52, 0, 0xa3a9ab, 5));
-    l.push(K(1.1, 0.3, 0.02, 0, 0.56, 0.03, 0xa51f28), K(1.1, 0.07, 0.022, 0, 0.56, 0.032, 0xefece4));
-    return kat(l);
-  },
   atkiip: () => {
     const l = [...[-1.05, 1.05].flatMap((x) => [C(0.03, 0.04, 2.4, x, 1.2, 0, 0x8d9497, 8), C(0.16, 0.2, 0.1, x, 0.05, 0, 0x55595c, 12)]), boya(new THREE.CylinderGeometry(0.015, 0.015, 2.1, 6).rotateZ(Math.PI / 2).translate(0, 2.3, 0), 0xd8d2c4)];
     // İpe yan yana asılmış 72 atkıları: kırmızı gövde, beyaz yuvarlak, siyah çubuklu uç, beyaz püskül
@@ -667,17 +590,6 @@ export function toplar(): THREE.Group {
   }
   return g;
 }
-/** Yuvarlanan kayalar */
-export function kayalar(): THREE.Group {
-  const g = new THREE.Group();
-  for (const [x, r, k] of [[-0.34, 0.42, 1], [0.36, 0.34, 6]]) {
-    const q = ag(geo(`yk${k}`, () => tas(r * 1.15, k, 0xb39b76)));
-    q.position.set(x, r, 0);
-    q.userData.r = r;
-    g.add(q);
-  }
-  return g;
-}
 
 /** Duran eşyalar */
 export function esyaGezi(k: Kind): THREE.Object3D | null {
@@ -722,32 +634,18 @@ function hayvan(ad: string, govde: () => G, bacak: () => G, yer: [number, number
 const yun: F = (x, y, z) => 0.82 + 0.22 * benek(x, y, z, 34) + (y - 0.5) * 0.3;
 export const koyun = (): THREE.Group =>
   hayvan('koyun', () => {
-    const l = [S(0.27, 0, 0.6, 0, 0xddd3bd, 1.45, 0.95, 0.95, yun)];
+    // Sırtı kına ile işaretli, yüzü kara
+    const l = [S(0.27, 0, 0.6, 0, 0xf2ecdc, 1.45, 0.95, 0.95, yun)];
     for (let i = 0; i < 26; i++) {
       const [a, u] = [i * 2.4, -0.3 + (i / 25) * 0.6];
-      l.push(S(0.1, u, 0.61 + Math.sin(a) * 0.19, Math.cos(a) * 0.19, 0xe2d8c3, 1, 1, 1, yun));
+      l.push(S(0.1, u, 0.61 + Math.sin(a) * 0.19, Math.cos(a) * 0.19, i % 13 > 3 && i % 13 < 9 && Math.sin(a) > 0.2 ? 0xd2442a : 0xf6f0e2, 1, 1, 1, yun));
     }
-    l.push(S(0.1, 0.5, 0.76, 0, 0x5a4636, 1.35, 1, 0.8), S(0.1, 0.42, 0.84, 0, 0xe2d8c3, 1, 0.8, 0.9), ...[-1, 1].flatMap((z) => [S(0.05, 0.42, 0.78, z * 0.12, 0x5a4636, 0.7, 0.45, 1.5), S(0.012, 0.57, 0.79, z * 0.062, 0x111111)]), S(0.09, -0.4, 0.6, 0, 0xd8cdb6, 0.8, 1.3, 1));
+    l.push(S(0.1, 0.5, 0.76, 0, 0x2a211c, 1.35, 1, 0.8), S(0.1, 0.42, 0.84, 0, 0xe2d8c3, 1, 0.8, 0.9), ...[-1, 1].flatMap((z) => [S(0.05, 0.42, 0.78, z * 0.12, 0x2a211c, 0.7, 0.45, 1.5), S(0.012, 0.57, 0.79, z * 0.062, 0x111111)]), S(0.09, -0.4, 0.6, 0, 0xd8cdb6, 0.8, 1.3, 1));
     return kat(l);
-  }, () => boya(new THREE.CapsuleGeometry(0.035, 0.3, 3, 6).translate(0, -0.18, 0), 0x5a4636), [[0.22, 0.11], [0.22, -0.11], [-0.22, 0.11], [-0.22, -0.11]], 0.4);
+  }, () => boya(new THREE.CapsuleGeometry(0.035, 0.3, 3, 6).translate(0, -0.18, 0), 0x2a211c), [[0.22, 0.11], [0.22, -0.11], [-0.22, 0.11], [-0.22, -0.11]], 0.4);
 export const keci = (): THREE.Group =>
   hayvan('keci', () => kat([
     S(0.2, 0, 0.62, 0, 0x2e2622, 1.7, 0.98, 0.85, (x, y, z) => 0.85 + 0.35 * benek(x, y * 0.3, z, 60)), ...Array.from({ length: 16 }, (_, i) => boya(new THREE.ConeGeometry(0.045, 0.2, 5).rotateX(Math.PI).translate(-0.28 + (i >> 1) * 0.08, 0.46, (i % 2 ? 1 : -1) * 0.12), 0x241d1a)),
     boya(new THREE.CapsuleGeometry(0.08, 0.2, 4, 8).rotateZ(-0.7).translate(0.36, 0.79, 0), 0x2e2622), S(0.085, 0.49, 0.93, 0, 0x362c27, 1.4, 0.9, 0.78), S(0.045, 0.6, 0.89, 0, 0xa89a88, 1, 0.8, 0.9), boya(new THREE.ConeGeometry(0.03, 0.14, 5).rotateX(Math.PI).translate(0.55, 0.79, 0), 0x241d1a),
     ...[-1, 1].flatMap((z) => [T([[0.45, 0.99, z * 0.04], [0.37, 1.13, z * 0.09], [0.24, 1.17, z * 0.15]], 0.02, 0x8d7d66), S(0.05, 0.42, 0.93, z * 0.11, 0x4a3c34, 0.6, 0.5, 1.6), S(0.012, 0.55, 0.95, z * 0.06, 0xd8a83a)]), boya(new THREE.ConeGeometry(0.035, 0.14, 5).rotateZ(0.7).translate(-0.37, 0.76, 0), 0x241d1a),
   ]), () => kat([boya(new THREE.CapsuleGeometry(0.03, 0.36, 3, 6).translate(0, -0.22, 0), 0x2e2622), C(0.034, 0.038, 0.05, 0, -0.43, 0, 0x14110f, 6)]), [[0.24, 0.09], [0.24, -0.09], [-0.25, 0.09], [-0.25, -0.09]], 0.46);
-export const kaz = (): THREE.Group => hayvan('kaz', kazGeo, () => kat([C(0.014, 0.014, 0.18, 0, -0.09, 0, 0xd98a2a, 5), K(0.12, 0.015, 0.1, 0.03, -0.18, 0, 0xd98a2a)]), [[0, 0.07], [0, -0.07]], 0.2);
-/** Eşek: semerli, iki yanında odun; başı koşana (+z) dönük durur */
-export const esek = (): THREE.Group =>
-  hayvan('esek', () => {
-    const B = 0x7d7268;
-    const l = [S(0.3, 0, 0.98, 0, B, 1.75, 0.95, 0.85, (_, y) => (y < 0.82 ? 1.5 : 0.95)), boya(new THREE.CapsuleGeometry(0.13, 0.36, 5, 10).rotateZ(-0.62).translate(0.58, 1.24, 0), B), S(0.13, 0.86, 1.4, 0, B, 1.55, 0.95, 0.8), S(0.095, 1.04, 1.32, 0, 0xd2c8b8, 1.1, 0.95, 0.95)];
-    for (const z of [-1, 1]) l.push(boya(new THREE.ConeGeometry(0.055, 0.34, 7).rotateX(z * 0.32).rotateZ(0.2).translate(0.74, 1.62, z * 0.1), 0x6a6057), S(0.02, 0.94, 1.44, z * 0.1, 0x14110e), S(0.014, 1.13, 1.33, z * 0.045, 0x2a2420));
-    l.push(...Array.from({ length: 7 }, (_, i) => boya(new THREE.ConeGeometry(0.05, 0.16, 4).translate(0.38 + i * 0.06, 1.3 + i * 0.055, 0), 0x2e2825)), T([[-0.5, 1.05, 0], [-0.62, 0.85, 0], [-0.62, 0.55, 0]], 0.028, B), S(0.06, -0.62, 0.52, 0, 0x2e2825, 0.8, 1.6, 0.8));
-    // Semer ve kilim örtü
-    l.push(boya(new THREE.CylinderGeometry(0.31, 0.31, 0.62, 14, 1, true, -1.7, 3.4).rotateZ(Math.PI / 2).rotateX(0).translate(-0.05, 0.99, 0), 0x8a2f26, (x) => (Math.abs(x + 0.05) > 0.24 ? 1.7 : 0.9)), K(0.42, 0.1, 0.36, -0.05, 1.32, 0, 0x9c7a4c));
-    let r = 9;
-    const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    for (const z of [-1, 1]) for (let i = 0; i < 11; i++) l.push(boya(new THREE.CylinderGeometry(0.03 + R() * 0.018, 0.035, 1.05, 6).rotateZ(Math.PI / 2 + (R() - 0.5) * 0.12).translate(-0.05 + (R() - 0.5) * 0.12, 0.82 + (i % 4) * 0.12 + R() * 0.03, z * (0.36 + Math.floor(i / 4) * 0.075)), R() < 0.5 ? 0x6b513a : 0x82664a));
-    return kat(l);
-  }, () => kat([boya(new THREE.CapsuleGeometry(0.055, 0.62, 3, 7).translate(0, -0.36, 0), 0x857a6e), C(0.06, 0.07, 0.09, 0, -0.74, 0, 0x2a2522, 7)]), [[0.36, 0.13], [0.36, -0.13], [-0.36, 0.13], [-0.36, -0.13]], 0.78);

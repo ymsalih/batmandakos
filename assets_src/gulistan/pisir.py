@@ -36,6 +36,9 @@ DUZ = dict(
     tas_mala='c6a97c', tas_mala2='d3b98e', tas_mala_k='7d6a4e', tas_yeni='ddd0b2', tas_hk='c2a578', tas_oyma='b0916a', tas_yazi='b0916a', tas_minare='b8986c', moloz='a99270', kubbe_tas='c9b896', kubbe_tugla='a87c54', cini_buyuk='b48a5e', cini_yazi='2b6f86', cini_kufi='b48a5e', ahsap_kizil='7a4428', cati_koyu='55504a',
     siva_gri='5f6468', tugla_ham='b48a5e', cini_mavi='2b8f96', cini='b48a5e',
     oto_beyaz='dfe0de', oto_gri='6d7276', oto_lacivert='24324a', oto_sari='d9a21c', oto_sari2='c9a03a', oto_mavi='2f5f95', oto_yesil='3f7a5c', oto_belsari='e0bd16', cam_siyah='14171a', sac_golge='8e9190', krom='c9cdd0', koruk='3b3d40', midye='20222b', midye2='c98a4a',
+    # Engeller ve yeni araçlar: temiz, dolgun boya; kiri azdır (aşağıda startswith)
+    bar_kirmizi='d2241a', bar_beyaz='f3f1ea', koni_t='f0601a', serit_sari='f4c01c', kont_mavi='1c5fb4', kont_koyu='143f78', kont_yesil='2a9450', moloz_sari='f0ac18', moloz_koyu='b87c10', moloz_a='b9b2a6', moloz_b='8f887c', boru_t='ea6a1a', tabla='545b62', saman='dcb856', karpuz_a='2f6b34', karpuz_b='8fb060',
+    ara_kirmizi='c4221c', ara_turkuaz='1f8f98', ara_mavi='1f66b4', ara_turuncu='ec7420', trak_yesil='2a7d48',
     ic_vzemin='c9c0b2', ic_vduvar='e2d8c6', ic_vtavan='e9e5dc', ic_doner='8a4a24', baklava='c98a2c', baklava2='a86a22', kadayif='d6a24a',
     kumas1='a3343f', kumas2='2c3f63', kumas3='d9c8b0', kumas4='3f6b57', kumas5='1f1f24', kumas6='c98a3a', kumas7='8b6fa3', kumas8='54708f')
 PARLAK = dict(ic_pen1=('ffc878', .8), ic_pen2=('dfe8f2', .7), ic_pen3=('f0a860', .5), ic_beyazisik=('f4f8ff', 1.2), ic_mavisik=('3f8cff', 1.1), ic_serit=('e8f2ff', 1), ic_kol=('ffffff', 1), ic_stop=('ff2a1c', .95), ic_far=('fff4dc', 1.2), ic_otobus=('dcecff', .62), ic_led=('ffa21c', .9), ic_taksi=('ffd23c', 1), ic_ampul=('ffe0a0', 1.2), ic_ikaz=('ff9a14', 1.1), ic_kalp=('ff3a3a', 1), ic_harf=('fff4ea', 1), ic_kor=('ff6a24', 1), ic_turkuaz=('3fe6f0', 1.1), ic_morisik=('9a5cff', 1.1), ic_kafe=('f2c98c', .72), ic_yesilisik=('7dff5a', 1), ic_kirmiziisik=('ff3428', 1.1), ic_yika=('ffffff', 1), ic_bal=('ffc46a', 2.6), ic_loca=('b8722c', .32))
@@ -149,7 +152,7 @@ def malzeme(ad):
     elif ad.startswith('kumas'):
         c = carp(c, ramp(noise(7, (1, 1, .5), 3), g(.62), g(1.0)))
     elif ad == 'kepenk': c = carp(c, ramp(noise(3), g(.7), g(1)))
-    elif not ad.startswith(('kilif', 'ic_', 'oto_', 'cam_gece', 'altin', 'krem_boya', 'cam_', 'beyaz', 'kirmizi_boya', 'tente')): c = carp(c, ramp(noise(5), g(.78), g(1)))
+    elif not ad.startswith(('kilif', 'ic_', 'oto_', 'cam_gece', 'altin', 'krem_boya', 'cam_', 'beyaz', 'kirmizi_boya', 'tente', 'bar_', 'koni_', 'serit_', 'kont_', 'moloz_sari', 'boru_', 'ara_')): c = carp(c, ramp(noise(5), g(.78), g(1)))
     L.new(c, b.inputs[0]); return m
 
 def temizle():
@@ -175,14 +178,14 @@ def yukle(ad):
             b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0004); b.to_mesh(o.data); b.free()
             if o.data.attributes.get('custom_normal'): o.data.attributes.remove(o.data.attributes['custom_normal'])
             o.data.shade_smooth()
-        if ad[:2] == 'g_' or ad in ('v_dolmus', 'v_otobus'):  # yuvarlak yüzeyler yumuşak, köşeler keskin
+        if ad[:2] in ('g_', 'x_') or ad in ('v_dolmus', 'v_otobus', 'v_kamyonet', 'v_traktor', 'v_kamyon', 'v_rampa'):  # yuvarlak yüzeyler yumuşak, köşeler keskin
             import bmesh
             b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0004); b.to_mesh(o.data); b.free()
             if o.data.attributes.get('custom_normal'): o.data.attributes.remove(o.data.attributes['custom_normal'])
             o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(32))
         o.data.materials.clear(); o.data.materials.append(malzeme(mt))
         ys = [v.co.y for v in o.data.vertices]; zs = [v.co.z for v in o.data.vertices]
-        t = 'cam' if mt == 'cam' else 'ic' if ad in GECE or ad.startswith('s_') or ad.startswith('v_') and mt.startswith('ic_') or ad.startswith('d_') and min(ys) > .2 and max(zs) < 3.27 and not mt.startswith('sove') else 'dis'
+        t = 'cam' if mt == 'cam' else 'ic' if ad in GECE or ad.startswith('s_') or ad[:2] in ('v_', 'x_') and mt.startswith('ic_') or ad.startswith('d_') and min(ys) > .2 and max(zs) < 3.27 and not mt.startswith('sove') else 'dis'
         gr[t].append(o)
     son = {}
     for t, l in gr.items():
@@ -237,7 +240,7 @@ def projektor(ad):
     elif ad == 'v_minare': cem(8, 3, .4, 90, .5); cem(8, 4, 4.5, 130, .5); cem(8, 5, 11, 90, .5); cem(8, 2.05, 15.6, 60, .5); cem(8, 4, 19, 80, .5); cem(8, 1.8, 24.8, 40, .5); cem(8, 3, 27, 45, .5); cem(4, 3, 31.5, 25)
     else:
         for i in range(5): isik(-15.5 + i * 4.5, -7.4, .4, 60); isik(-13.3 + i * 4.5, -6.6, 8.4, 40); isik(4 + i * 2.7, -2.4, .4, 32); isik(4 + i * 2.7, -2.2, 6.2, 14); isik(-17.4, -3 + i * 3.4, .5, 55)
-BOY = lambda ad: (2048 if ad[2:] in ('malabadi', 'turbe', 'rizk') else 1024 if ad[2:] in ('kopru55', 'hamam', 'zaviye', 'yaya', 'kapi', 'tesis') else 512) if ad[:2] == 'g_' else 2048 if ad in ('v_kulliye', 'v_kultur') else 1024 if ad == 'v_minare' else 1536 if ad[:2] == 's_' else (1024 if ad[2:] in ('krem', 'pembe', 'gri', 'ofis', 'eski', 'cami', 'simitaraba') else 512) if ad[:2] == 'a_' else (2048 if ad[2:] in ('kule', 'lacivert', 'tas', 'kavis', 'turuncu', 'avmpark', 'avmkuyu', 'otobus') else 1024 if ad[2:] in ('pompa', 'turbe', 'dolmus', 'midyeci', 'taksi', 'oto0', 'oto1', 'oto2', 'kalp') else 512) if ad[:2] == 'v_' else 1024 if ad[:2] == 'z_' else 1024 if ad[0] in 'db' or ad in ('e_dolmus', 'e_tezgah') else 512
+BOY = lambda ad: (2048 if ad[2:] in ('malabadi', 'turbe', 'rizk') else 1024 if ad[2:] in ('kopru55', 'hamam', 'zaviye', 'yaya', 'kapi', 'tesis') else 512) if ad[:2] == 'g_' else 2048 if ad in ('v_kulliye', 'v_kultur') else 1024 if ad == 'v_minare' else 1536 if ad[:2] == 's_' else (1024 if ad[2:] in ('krem', 'pembe', 'gri', 'ofis', 'eski', 'cami', 'simitaraba') else 512) if ad[:2] == 'a_' else (2048 if ad[2:] in ('kule', 'lacivert', 'tas', 'kavis', 'turuncu', 'avmpark', 'avmkuyu', 'otobus') else 1024 if ad[2:] in ('pompa', 'turbe', 'dolmus', 'midyeci', 'taksi', 'oto0', 'oto1', 'oto2', 'oto3', 'oto4', 'kamyonet', 'traktor', 'kamyon', 'rampa', 'kalp') else 512) if ad[:2] == 'v_' else 1024 if ad[:2] == 'z_' else 1024 if ad[0] in 'db' or ad in ('e_dolmus', 'e_tezgah') else 512
 def pisir(ad):
     t0 = time.time(); temizle(); son = yukle(ad); dunya(.62 if ad[:2] == 's_' else .16 if ad in GECE else 1); tavan(ad); projektor(ad); z = zemin(ad); sc = bpy.context.scene
     l = [son[k] for k in ('dis', 'ic') if k in son]

@@ -1,5 +1,5 @@
 /** Otomatik oyuncu: hem denge ölçümünde (node) hem tarayıcı denemesinde kullanılır. */
-import { LANE_W, Sim, UST, mulberry32, ustY } from '../src/sim.ts';
+import { LANE_W, Sim, UST, cikilir, mulberry32, ustte } from '../src/sim.ts';
 import type { Ob } from '../src/sim.ts';
 
 export interface Bot {
@@ -18,14 +18,16 @@ function lanePenalty(g: Sim, lane: number, obs: Ob[]): { cost: number; act: 'jum
   for (const o of obs) {
     const v = Math.max(4, g.speed - o.vs);
     const t = Math.max(0, (o.s - g.s) / v);
-    const ox = o.x + o.vx * t;
+    const ox = o.varis ?? o.x;
     if (Math.abs(ox - lane * LANE_W) > o.halfW + 0.42) continue;
     const d = (o.s - o.halfL - g.s) / v;
     // Aracın üstündeysek ya da üstüne inebiliyorsak engel sayılmaz
-    if (UST[o.kind] && g.y >= ustY(o.kind, Math.min(g.s - o.s, o.halfL)) - 0.4) continue;
-    if (o.top < 1 || o.kind === 'oto') {
+    if (UST[o.kind] && g.y >= ustte(o, Math.min(g.s, o.s + o.halfL)) - 0.4) continue;
+    // Rampaya ucundan, koşarak girilir
+    if (o.kind === 'rampa' && g.s < o.s - o.halfL + 1) continue;
+    if (o.top < 1 || cikilir(o)) {
       // Arabanın üstüne ancak yanı kapalıysa ya da altın varsa çıkılır
-      if (o.kind === 'oto') cost += 0.5;
+      if (cikilir(o)) cost += 0.5;
       cost += 0.3;
       if (d < at) [act, at] = ['jump', d];
     } else if (o.bottom > 0.9) {
@@ -70,7 +72,7 @@ export class Oyuncu {
     }
     // İki şerit ötesine giderken ortadaki şerit o an kapalıysa bekler
     let best = g.lane + Math.sign(hedef - g.lane);
-    const dar = !g.ucuyor && g.obs.some((o) => !o.hit && o.top > 1 && o.bottom < 0.9 && !(UST[o.kind] && g.y >= ustY(o.kind, g.s - o.s) - 0.4) && Math.abs(o.x - best * LANE_W) < o.halfW + 0.42 && o.s + o.halfL > g.s - 0.5 && o.s - o.halfL < g.s + (g.speed - o.vs) * 0.16);
+    const dar = !g.ucuyor && g.obs.some((o) => !o.hit && o.top > 1 && o.bottom < 0.9 && !(UST[o.kind] && g.y >= ustte(o, g.s) - 0.4) && Math.abs(o.x - best * LANE_W) < o.halfW + 0.42 && o.s + o.halfL > g.s - 0.5 && o.s - o.halfL < g.s + (g.speed - o.vs) * 0.16);
     if (dar && (c3[g.lane + 1] < 5 || best !== hedef)) best = g.lane;
     if (best !== g.lane) g.press(best < g.lane ? 'left' : 'right');
     const me = lanePenalty(g, g.lane, obs);

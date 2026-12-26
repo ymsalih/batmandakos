@@ -4,7 +4,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import sharp from 'sharp';
 import { readFileSync, writeFileSync } from 'node:fs';
-const DOY = [[/^s_zuccaciye/, 0.3], [/^s_/, 0.55], [/^z_/, 0.85], [/^v_(kulliye|minare|kultur)/, 1], [/^v_/, 0.82], [/^a_(krem|pembe|gri|ofis|eski|cami)/, 0.78], [/^a_/, 0.85], [/^d_manav/, 0.85], [/^d_/, 0.62], [/^e_(kasa|tezgah)/, 0.82], [/^e_/, 0.66], [/^b_/, 0.72], [/Yaprak/, 0.72], [/^g_turbe/, 0.72], [/^g_/, 0.86], [/^uzak_elma/, 0.6], [/^uzak_carsi/, 0.85], [/^uzak_bina/, 0.72], [/^uzak/, 0.62]];
+const DOY = [[/^s_zuccaciye/, 0.3], [/^s_/, 0.55], [/^z_/, 0.85], [/^v_(kulliye|minare|kultur)/, 1], [/^v_(oto3|oto4|kamyonet|traktor|kamyon|rampa)/, 0.95], [/^v_/, 0.82], [/^a_(krem|pembe|gri|ofis|eski|cami)/, 0.78], [/^a_/, 0.85], [/^d_manav/, 0.85], [/^d_/, 0.62], [/^e_(kasa|tezgah)/, 0.82], [/^e_/, 0.66], [/^b_/, 0.72], [/Yaprak/, 0.72], [/^g_turbe/, 0.72], [/^g_/, 0.86], [/^uzak_elma/, 0.6], [/^uzak_carsi/, 0.85], [/^uzak_bina/, 0.72], [/^uzak/, 0.62]];
 const k = (ad) => DOY.find(([r]) => r.test(ad))?.[1] ?? 1;
 const cevir = (b, q) => sharp(b).modulate({ saturation: q }).webp({ quality: 84 }).toBuffer();
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

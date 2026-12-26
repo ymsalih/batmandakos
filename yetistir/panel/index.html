@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Esnaf paneli, Batman'da Koş</title>
+    <link rel="stylesheet" href="/src/panel.css" />
+  </head>
+  <body>
+    <form id="girisF" hidden>
+      <h1>Esnaf paneli</h1>
+      <label>Şifre<input type="password" name="sifre" autocomplete="current-password" required /></label>
+      <p class="hata" role="alert"></p>
+      <button class="ana">Gir</button>
+    </form>
+    <main id="panel" hidden>
+      <header><h1>Esnaf paneli</h1><a href="/" target="_blank">Oyunu aç</a><button id="cikis">Çıkış</button></header>
+      <p id="yerel" hidden>Bu, bilgisayarındaki deneme paneli. Burada eklediğin yalnız bu bilgisayardaki oyunda görünür. Herkesin gördüğü reklamları, oyunun yayındaki adresinin sonuna /panel yazıp gir.</p>
+      <form id="ayarF">
+        <label>WhatsApp numaran<input name="whatsapp" type="tel" inputmode="tel" placeholder="0532 000 00 00" /></label>
+        <button>Kaydet</button>
+        <p id="ayarNot"></p>
+      </form>
+      <section>
+        <div class="ust"><h2>Reklamlar</h2><button class="ana" id="yeni">Yeni reklam</button></div>
+        <div class="suz">
+          <label>Kategori<select id="sKat"></select></label>
+          <label>Görünürlük<select id="sPak"></select></label>
+          <label>Durum<select id="sDur"></select></label>
+        </div>
+        <ul id="liste"></ul>
+      </section>
+      <section><h2>Görünürlük ne demek?</h2><table id="paketler"></table></section>
+    </main>
+    <dialog id="esnafD">
+      <form id="esnafF" method="dialog">
+        <h2></h2>
+        <div class="iki">
+          <div class="alanlar">
+            <label>Dükkânın adı<input name="ad" maxlength="40" required /></label>
+            <label>Açıklama<textarea name="aciklama" maxlength="90" rows="2" placeholder="Oyundan gelene ayran bizden!"></textarea></label>
+            <label>Adresi, saatleri<input name="satir" maxlength="80" placeholder="Gülistan Caddesi, 12.00–23.00" /></label>
+            <div class="yan">
+              <label>Kategori<select name="kategori"></select></label>
+              <label>Görünürlük<select name="paket"></select></label>
+            </div>
+            <p id="rakip"></p>
+            <label>Görsel<input type="file" id="dosya" accept="image/*" /></label>
+            <button type="button" id="gorselSil" hidden>Görseli kaldır</button>
+            <fieldset><legend>Renk</legend><div id="renkler"></div></fieldset>
+            <div class="yan">
+              <label>Telefon<input name="telefon" type="tel" maxlength="20" /></label>
+              <label>Bağlantı (harita, Instagram)<input name="adres" type="url" maxlength="300" placeholder="https://" /></label>
+            </div>
+            <div class="yan">
+              <label>İlk gün<input name="bas" type="date" /></label>
+              <label>Son gün<input name="son" type="date" /></label>
+            </div>
+            <label class="kutu"><input name="acik" type="checkbox" /> Yayında olsun</label>
+          </div>
+          <div class="on">
+            <span>Oyunda böyle görünecek</span>
+            <div id="onizle"><i></i><img alt="" hidden /><b></b><p></p><small></small></div>
+          </div>
+        </div>
+        <p class="hata" role="alert"></p>
+        <div class="son"><button type="button" class="vazgec">Vazgeç</button><button class="ana">Kaydet</button></div>
+      </form>
+    </dialog>
+    <dialog id="raporD">
+      <h2></h2>
+      <p>Bunlar gösterim sayısıdır, kişi sayısı değildir: bir kişi birkaç kez görmüş olabilir.</p>
+      <div class="tasar"><table></table></div>
+      <div class="son"><button type="button" class="vazgec">Kapat</button><button class="ana" id="kopya">Esnafa gönderilecek yazıyı kopyala</button></div>
+    </dialog>
+    <script type="module" src="/src/panel.ts"></script>
+  </body>
+</html>

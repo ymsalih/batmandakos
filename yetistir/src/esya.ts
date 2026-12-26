@@ -1,4 +1,4 @@
-/** Küçük eşyalar: gül, altın, karpuz, halı, balon, davul, nazar boncuğu, sepet, reklam panosu, havuz suyu. Hepsi oyun açılırken üretilir. */
+/** Küçük eşyalar: gül, altın, karpuz, halı, balon, davul, sepet, reklam panosu, havuz suyu. Hepsi oyun açılırken üretilir. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HAFIF } from './hazir.ts';
@@ -350,32 +350,6 @@ export const kaynakMat = bir(() => {
 });
 
 // ------------------------------------------------------------------ Engeli belli eden işaretler
-/**
- * Engelin yerdeki çerçevesi: kehribar çizgi, içinde hafif parıltı, iki yanında ince koyu kenar (açık taşta da kara parkede de seçilir).
- * Örneğin eni ve boyu metredir; y ölçeği görünürlüktür, 2 eklenmişse çizgi kesiklidir (altından kayılan engel).
- */
-export const isaretMat = bir(() => {
-  const m = new THREE.MeshBasicMaterial({ color: 0xffa51c, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: false });
-  m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYer;\nvarying vec2 vBoy;\nvarying float vGor;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      vBoy = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)) * 0.5;
-      vYer = position.xz * 2.0 * vBoy;
-      vGor = length(instanceMatrix[1].xyz);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vYer;\nvarying vec2 vBoy;\nvarying float vGor;').replace('#include <map_fragment>', `
-      const float PAY = 0.32;
-      vec2 k = abs(vYer) - (vBoy - PAY - 0.16);
-      float d = length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - 0.16;
-      float ince = max(fwidth(d), 0.012);
-      float cizgi = 1.0 - smoothstep(0.045, 0.045 + ince, abs(d));
-      float koyu = 1.0 - smoothstep(0.075, 0.075 + ince * 1.5, abs(d));
-      if (vGor > 1.5) { float c = smoothstep(0.42, 0.5, abs(fract((vYer.x + vYer.y) * 2.2) - 0.5) + 0.22); cizgi *= c; koyu *= c; }
-      float isi = d > 0.0 ? 0.42 * exp(-d * 9.0) * smoothstep(PAY, 0.1, d) : 0.16 + 0.3 * exp(d * 6.0);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.02, 0.01), koyu * (1.0 - cizgi) * 0.8);
-      diffuseColor.a = max(max(cizgi * 0.95, koyu * 0.55), isi) * (vGor > 1.5 ? vGor - 2.0 : vGor);`);
-  };
-  m.customProgramCacheKey = () => 'isaret';
-  return m;
-});
 const belirginler = new Map<THREE.Material, THREE.Material>();
 /** Engelin malzemesi: çevresinden biraz aydınlık, kenarları sıcak ışık almış kopya */
 export function belirgin(m: THREE.Material): THREE.Material {
@@ -596,23 +570,6 @@ export function kedi(): THREE.Group {
 }
 
 // ------------------------------------------------------------------ Güçler
-
-export function nazar(): THREE.Mesh {
-  const t = tuval(128, 128, (c) => {
-    c.fillStyle = '#123a9c';
-    c.fillRect(0, 0, 128, 128);
-    for (const [r, k] of [[43, '#f4f7fa'], [29, '#55b4ec'], [15, '#0b0f1c']] as const) {
-      c.fillStyle = k;
-      c.beginPath();
-      c.arc(64, 64, r, 0, 7);
-      c.fill();
-    }
-  });
-  const yuz = new THREE.MeshStandardMaterial({ map: t, roughness: 0.08, envMapIntensity: 1.2 });
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 28).rotateY(Math.PI / 2).rotateX(Math.PI / 2), [new THREE.MeshStandardMaterial({ color: 0x123a9c, roughness: 0.08 }), yuz, yuz]);
-  m.castShadow = true;
-  return m;
-}
 
 export function sepet(ic: G = gulGeo(), olc = 0.5): THREE.Group {
   const t = tuval(64, 64, (c) => {

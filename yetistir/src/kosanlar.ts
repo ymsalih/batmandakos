@@ -15,7 +15,7 @@ export interface Kosan {
 }
 
 export const KOSANLAR: Kosan[] = [
-  { id: 'gerkek', ad: 'Genç Erkek', ne: 'Çabuk toparlanır: canı daha hızlı yenilenir', hitap: 'lo', kimi: 'koşan genci', hal: { can: 1.6 } },
+  { id: 'gerkek', ad: 'Genç Erkek', ne: 'Çabuk toparlanır: sendeleyince esnafı çabuk atlatır', hitap: 'lo', kimi: 'koşan genci', hal: { toparla: 0.65 } },
   { id: 'gkiz', ad: 'Genç Kız', ne: 'Gözü açık: yolda daha sık güç bulur', hitap: 'le', kimi: 'koşan genç kızı', hal: { gucAra: 0.7 } },
   { id: 'topcu', ad: 'Topçu', ne: 'Bacağı kuvvetli: daha yükseğe zıplar', hitap: 'lo', kimi: 'koşan topçuyu', hal: { zipla: 1.1 } },
   { id: 'sdayi', ad: 'Şalvarlı Dayı', ne: 'Tecrübeli: sepet, davul ve kilim daha uzun sürer', hitap: 'lo', kimi: 'koşan dayıyı', hal: { guc: 1.4 } },

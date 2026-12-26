@@ -23,6 +23,6 @@ w.GIT = (f: (g: Sim) => boolean, max = 9000) => {
   document.getElementById('ucan')!.innerHTML = '';
   w.game.render();
   const g: Sim = w.game.sim;
-  return { t: +g.time.toFixed(1), s: Math.round(g.s), can: g.can, ...g.sayi, tur: g.tur, durum: w.game.state, ...w.game.view.info };
+  return { t: +g.time.toFixed(1), s: Math.round(g.s), ...g.sayi, tur: g.tur, durum: w.game.state, ...w.game.view.info };
 };
 export {};

@@ -38,7 +38,7 @@ export const ev = async (x) => {
 export const ac = async (telefon) => {
   await cmd('Emulation.setDeviceMetricsOverride', { width: telefon ? 750 : 1280, height: telefon ? 1000 : 720, deviceScaleFactor: 1, mobile: telefon });
   await cmd('Emulation.setTouchEmulationEnabled', { enabled: telefon });
-  await cmd('Page.navigate', { url: 'http://localhost:5199/?debug' });
+  await cmd('Page.navigate', { url: 'http://localhost:5199/?debug&esnaf=yok' });
   for (let i = 0; i < 400; i++) {
     await bekle(150);
     if (await ev('!!(window.game && game.view.hazir)').catch(() => false)) break;

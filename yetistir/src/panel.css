@@ -1,0 +1,44 @@
+:root { --koyu: #1d2b36; --kagit: #fbf4e4; --cizgi: #ddd2ba; --kirmizi: #b92c1b; --sari: #ffc53d; --sonuk: #5c6870; color: var(--koyu); background: var(--kagit); font: 16px/1.45 'Segoe UI', system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+body { padding: 0 16px 60px; }
+h1 { font-size: 26px; letter-spacing: -.01em; } h2 { font-size: 21px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 1px solid #a99d80; border-radius: 9px; background: none; padding: 9px 15px; cursor: pointer; } button:hover { background: #f1e6cb; }
+.ana { border-color: var(--kirmizi); background: var(--kirmizi); color: #fff; font-weight: 700; } .ana:hover { background: #9c2113; } button:disabled { opacity: .55; cursor: default; }
+input:not([type=checkbox]), select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #a99d80; border-radius: 9px; background: #fff; resize: vertical; }
+:focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; min-width: 0; } label > * { font-size: 16px; font-weight: 400; }
+a { color: #8b2012; }
+.hata { color: #a01b0c; font-weight: 600; } .hata:empty { display: none; }
+#girisF { width: min(100%, 340px); margin: 18vh auto 0; display: grid; gap: 16px; }
+main { max-width: 900px; margin: 0 auto; display: grid; gap: 34px; }
+header { display: flex; align-items: center; gap: 16px; padding-top: 20px; } header h1 { flex: 1; }
+#yerel { background: #fff; border: 1px solid var(--cizgi); border-radius: 10px; padding: 12px 15px; max-width: 75ch; }
+#ayarF { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; } #ayarF label { width: 230px; } #ayarF p { flex-basis: 100%; font-size: 15px; color: var(--sonuk); }
+.ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.suz { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 10px; margin: 14px 0 6px; }
+#liste { list-style: none; padding: 0; }
+#liste li { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--cizgi); }
+#liste .bos { display: block; color: var(--sonuk); }
+.kucuk { width: 104px; aspect-ratio: 4 / 3; border-radius: 7px; overflow: hidden; display: grid; place-items: center; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.15; padding: 6px; overflow-wrap: anywhere; } .kucuk img { width: calc(100% + 12px); height: calc(100% + 12px); margin: -6px; object-fit: cover; }
+.bilgi b { font-size: 18px; } .bilgi p { font-size: 15px; } .bilgi .sayi { font-variant-numeric: tabular-nums; color: var(--sonuk); }
+.durum { font-size: 13px; font-weight: 700; margin-left: 8px; white-space: nowrap; } .durum.yayinda { color: #1f6b34; } .durum.bekliyor { color: #7a5200; } .durum.bitti, .durum.kapali { color: var(--sonuk); }
+.isler { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; max-width: 220px; } .isler > * { font-size: 14px; padding: 6px 11px; } .isler a { border: 1px solid #a99d80; border-radius: 9px; color: inherit; text-decoration: none; } .isler a:hover { background: #f1e6cb; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; } th, td { padding: 9px 8px; border-bottom: 1px solid var(--cizgi); text-align: center; } th { font-size: 14px; } th:first-child, td:first-child { text-align: left; }
+dialog { width: min(100vw - 24px, 860px); max-height: calc(100dvh - 24px); margin: auto; border: 0; border-radius: 14px; padding: 22px; background: var(--kagit); color: inherit; } dialog::backdrop { background: rgba(20, 28, 34, .6); }
+#raporD { width: min(100vw - 24px, 680px); } .tasar { overflow: auto; max-height: 55dvh; } #raporD p { margin-top: 6px; font-size: 15px; }
+.iki { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 26px; margin-top: 16px; } .alanlar { display: grid; gap: 14px; align-content: start; }
+.yan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+#rakip { font-size: 15px; } #rakip:empty { display: none; } #gorselSil { justify-self: start; }
+.kutu { display: flex; align-items: center; gap: 9px; font-size: 16px; } .kutu input { width: 20px; height: 20px; }
+fieldset { border: 0; padding: 0; } legend { font-size: 14px; font-weight: 600; padding: 0 0 6px; } #renkler { display: flex; flex-wrap: wrap; gap: 9px; }
+#renkler label { width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; cursor: pointer; border: 1px solid rgba(0, 0, 0, .25); } #renkler input { position: absolute; opacity: 0; width: 1px; height: 1px; } #renkler label:has(:checked) { outline: 3px solid #2f6fb0; outline-offset: 2px; }
+.on { display: grid; gap: 8px; align-content: start; position: sticky; top: 0; } .on > span { font-size: 14px; font-weight: 600; }
+#onizle { --z: #a8261c; --y: #fff6e0; position: relative; min-height: 330px; overflow: hidden; border-radius: 4px 4px 12px 12px; background: var(--z); color: var(--y); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 44px 16px 18px; text-align: center; overflow-wrap: anywhere; }
+#onizle i { position: absolute; inset: 0 0 auto; height: 30px; background: repeating-linear-gradient(90deg, var(--y) 0 10%, color-mix(in srgb, var(--z) 78%, #000) 10% 20%); }
+#onizle img { width: calc(100% + 32px); aspect-ratio: 4 / 3; object-fit: cover; margin-top: -14px; } #onizle b { font-size: 28px; line-height: 1.05; } #onizle p { font-weight: 600; } #onizle small { font-size: 14px; }
+.son { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+@media (max-width: 720px) {
+  .iki { grid-template-columns: 1fr; } .on { position: static; } .suz { grid-template-columns: 1fr 1fr; }
+  #liste li { grid-template-columns: 76px minmax(0, 1fr); } .kucuk { width: 76px; font-size: 11px; } .isler { grid-column: 1 / -1; justify-content: flex-start; max-width: none; margin-top: 6px; } dialog { padding: 18px 16px; }
+}
