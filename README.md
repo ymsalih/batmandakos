@@ -69,3 +69,11 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 - Bilgisayarda (`npm run dev`) `http://localhost:5173/panel/` deneme panelidir, şifresi `batman-deneme`. Verisi `.yerel/` klasöründe durur, yayındaki reklamlara dokunmaz. Reklamı oyunda görmek için adrese `?esnaf=<reklam adı>` (paneldeki "Oyunda gör"), uydurma örnek için `?esnaf=ornek`, reklamsız açmak için `?esnaf=yok`.
 - Dosya, adres ve kutu (id) adlarında "reklam", "sponsor", "sayac" kullanılmaz: reklam engelleyiciler bu adları keser, sayfa bozulur ya da reklam ekranı görünmez olur.
 - `npm run esnaf` paneli, listeyi ve sayacı sahte bir depoyla dener.
+
+## Ses
+
+- Hiçbiri dosyadan gelmez. `src/tini.ts` çalgı, ayak ve sokak seslerini hesaplar; oyun açıldıktan sonra arkada bir işçide (`src/tini-isci.ts`) bir kez üretilir.
+- `src/muzik.ts`: ezgiler (`E`), bölge düzenleri (`DUZEN`) ve çalan. Ezgiler bu oyun için yazıldı, bilinen türkü ya da kayıt konmaz. Tempo koşanın adımına bağlıdır.
+- `src/audio.ts`: kısa efektler, sokak sesleri (`ORTAM`), hangi bölgede hangi müzik (`PARCA`). Müzik ile seslerin düğmesi ayrıdır (açılışta ve duraklatınca).
+- `npm run ses` perdeleri, seviyeleri ve dönen seslerin dikişini denetler; sonuna klasör yazılırsa dinlenecek dosyaları oraya koyar.
+- Seslendirilecek cümleler: `KAYIT-LISTESI.md`.

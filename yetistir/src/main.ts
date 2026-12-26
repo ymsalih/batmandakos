@@ -163,14 +163,15 @@ class Game {
     };
     $('devam').onclick = () => this.pause(false);
     $('dur').onclick = () => this.pause(true);
-    const sesler = [$('ses'), $('sesG')];
+    const sesler = document.querySelectorAll<HTMLElement>('.muzikD, .sesD');
     const ses = () => {
-      for (const b of sesler) [b.textContent, b.ariaLabel] = this.sfx.muted ? ['🔇', 'Sesi aç'] : ['🔊', 'Sesi kapat'];
+      for (const b of sesler) b.ariaChecked = String(!(b.matches('.muzikD') ? this.sfx.muziksiz : this.sfx.muted));
     };
     ses();
     for (const b of sesler)
       b.onclick = () => {
-        this.sfx.setMuted(!this.sfx.muted);
+        if (b.matches('.muzikD')) this.sfx.setMuziksiz(!this.sfx.muziksiz);
+        else this.sfx.setMuted(!this.sfx.muted);
         ses();
       };
     this.kaydirSec();
@@ -255,6 +256,7 @@ class Game {
     this.sigdir();
     await this.view.yukle((o) => this.baslaYaz(o * 0.8), ADRES_SOKAK > 2);
     this.view.kosanSec(this.kosan.id);
+    this.sfx.uret();
     this.view.update(this.sim, 1 / 60);
     // Koşunun ilk karesi burada, resmin arkasında bir kez çizilir; başlayınca takılmasın
     this.view.render(true);
@@ -337,6 +339,7 @@ class Game {
   /** Koşu hep Elma Sokağı'ndan başlar. Adresin sonuna ?sokak=hasankeyf yazılırsa oradan başlar (yerlere bakmak için) */
   start(seed = Math.floor(Math.random() * 1e9), sokak = ADRES_SOKAK): void {
     this.sim = new Sim(seed, sokak, this.kosan.hal);
+    this.sfx.basla();
     this.view.reset(this.sim);
     this.view.menude = false;
     this.state = 'oyun';
@@ -751,6 +754,8 @@ class Game {
   update(dt: number): void {
     if (this.state === 'giris') {
       if (this.view?.hazir) this.hazirlik();
+      // Yükleme bitmeden müzik girmez: işlemci doluyken takılırdı
+      if (this.view?.tam) this.sesAkis();
       return;
     }
     this.yolBekle = this.state === 'oyun' && this.view.yolYok(this.sim.s);
@@ -775,8 +780,26 @@ class Game {
     else if (this.state === 'say') this.sayimAkis(dt);
     // Reklam ekranı bütün sahneyi örter; arkası boşuna çizilmez
     if (this.state !== 'ara' && this.state !== 'reklam') this.view.update(this.sim, dt);
-    this.sfx.su(this.state === 'oyun' ? Math.max(0, 1 - Math.abs(this.view.fiskiyeS - this.sim.s) / 55, this.view.suSesi(this.sim.s)) : 0);
-    this.sfx.tribun(this.state === 'oyun' ? this.view.tribunde(this.sim.s) : 0);
+    this.sesAkis();
+  }
+
+  /** Müzik, sokağın sesi ve ayak sesi */
+  private sesAkis(): void {
+    const { sim: g, view: v, state } = this;
+    const { sokak, q } = sokakta(g.s);
+    const cim = sokak.id === 'stadyum' && q > STAT.ic0 && q < STAT.ic1;
+    this.sfx.akis({
+      hal: state === 'giris' || state === 'son' ? 'menu' : state === 'oyun' || state === 'say' ? 'kos' : state === 'reklam' ? 'sus' : 'dur',
+      yer: sokak.id,
+      hiz: g.speed,
+      evre: state === 'oyun' ? v.evre : -1,
+      pesinde: g.sendeT > 0 && !g.over,
+      davul: g.davulT > 0,
+      ucus: g.ucusT > 0,
+      zemin: g.ustte ? 'sac' : cim ? 'cim' : 'tas',
+      su: Math.max(0, 1 - Math.abs(v.fiskiyeS - g.s) / 55, v.suSesi(g.s)),
+      tribun: v.tribunde(g.s),
+    });
   }
 
   render(): void {

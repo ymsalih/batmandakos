@@ -1,10 +1,52 @@
+import { Muzik, perde, type Parca } from './muzik.ts';
+import type { Sokak } from './sim.ts';
+import type { Tini } from './tini.ts';
+
 /**
- * Oyun sesleri: hepsi Web Audio ile anında üretilir (dosya indirmez, telefonda hafif).
- * Bölgeye özgü renk: seri ve rekorlarda davul vuruşu ve hicaz makamında kısa bir zurna nağmesi.
+ * Oyun sesleri: hiçbiri dosyadan gelmez. Çalgılar, ayak ve sokak sesleri menüde arkada üretilir (tini.ts), kısa efektler anında.
+ * Müzik (muzik.ts) ile efektlerin düğmeleri ayrıdır.
  * Seslendirilmiş tepkiler (Batman ağzıyla, yerel seslendirmenlerle kaydedilecek; erkeğe "lo", kadına "le") public/ses/tepki altına
  * konup liste.json'a yazılınca kendiliğinden çalınır; liste boşsa yalnız yazılı tepki gösterilir.
  */
 const LS_MUTE = 'bk_sessiz';
+const LS_MUZIK = 'bk_muziksiz';
+const EFEKT = 0.55;
+const MUZIK = 0.62;
+
+type Yer = Sokak['id'];
+/** Sokağın müziği ve arkadan duyulanlar */
+const PARCA: Record<Yer, Parca> = { elma: 'sehir', carsi: 'sehir', gulistan: 'sehir', ata: 'bulvar', ozal: 'bulvar', istiklal: 'kir', batiraman: 'kir', stadyum: 'stat', site: 'kir', kira: 'kir', malabadi: 'tarih', hasankeyf: 'tarih' };
+type Donen = 'su' | 'ruzgar' | 'trafik' | 'kus' | 'dag' | 'kalabalik';
+const ORTAM: Record<Yer, Partial<Record<Donen, number>>> = {
+  elma: { kalabalik: 0.15 },
+  carsi: { kalabalik: 0.24 },
+  gulistan: { kalabalik: 0.14, kus: 0.05 },
+  ata: { trafik: 0.17, kalabalik: 0.06 },
+  ozal: { trafik: 0.17 },
+  istiklal: { kus: 0.13, kalabalik: 0.07 },
+  batiraman: { trafik: 0.12, ruzgar: 0.12 },
+  stadyum: { kalabalik: 0.1 },
+  site: { kus: 0.15, ruzgar: 0.05 },
+  kira: { dag: 0.2, ruzgar: 0.16 },
+  malabadi: { su: 0.16, ruzgar: 0.12, kus: 0.05 },
+  hasankeyf: { ruzgar: 0.2, su: 0.12 },
+};
+
+/** Her karede oyunun hali */
+export interface Akis {
+  hal: 'menu' | 'kos' | 'dur' | 'sus';
+  yer: Yer;
+  hiz: number;
+  /** Adımın evresi (0–1), ayak yerde değilse -1 */
+  evre: number;
+  pesinde: boolean;
+  davul: boolean;
+  ucus: boolean;
+  zemin: 'tas' | 'cim' | 'sac';
+  /** Fıskiye ve havuz (0–1) */
+  su: number;
+  tribun: number;
+}
 
 /** Hicaz dizisi (Re üzerinden, Hz): zurna nağmeleri bundan seçilir. */
 const HICAZ = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
@@ -17,13 +59,24 @@ export class Sfx {
   private voiceEl: HTMLAudioElement | null = null;
   private lastCoin = 0;
   muted = localStorage.getItem(LS_MUTE) === '1';
+  /** Eskiden tek düğme vardı: sesi kapatmış olana müzik de çalmaz */
+  muziksiz = (localStorage.getItem(LS_MUZIK) ?? localStorage.getItem(LS_MUTE)) === '1';
+  private cikis: AudioNode | null = null;
+  private muzikG: GainNode | null = null;
+  private muzik: Muzik | null = null;
+  private tini = new Map<string, AudioBuffer>();
+  private makam: 'huseyni' | 'hicaz' = 'huseyni';
 
   constructor() {
     // Tarayıcılar sesi ancak ilk dokunuştan/tuştan sonra açar
     const unlock = () => {
       this.ensure();
-      if (this.ctx?.state === 'suspended') void this.ctx.resume();
+      if (this.ctx && this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume();
     };
+    // Başka uygulamaya geçince oyun arkada ses çıkarmaz
+    document.addEventListener('visibilitychange', () => {
+      if (this.ctx) void (document.hidden ? this.ctx.suspend() : this.ctx.resume());
+    });
     window.addEventListener('pointerdown', unlock, { passive: true });
     // Telefonda dokunma ancak parmak kalkınca sayılır
     window.addEventListener('pointerup', unlock, { passive: true });
@@ -36,16 +89,34 @@ export class Sfx {
     this.ensure();
   }
 
+  /** Çalgıları arkada üretir; oyunun dosyaları indikten sonra çağrılır ki yüklemeyle yarışmasın */
+  uret(): void {
+    const c = this.ensure();
+    if (!c) return;
+    const w = new Worker(new URL('./tini-isci.ts', import.meta.url), { type: 'module' });
+    w.onmessage = ({ data }: MessageEvent<Tini | null>) => {
+      if (!data) return w.terminate();
+      const b = c.createBuffer(1, data.v.length, data.hz);
+      b.copyToChannel(data.v, 0);
+      this.tini.set(data.ad, b);
+    };
+  }
+
   private ensure(): AudioContext | null {
     if (this.ctx) return this.ctx;
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.55;
+    this.master.gain.value = this.muted ? 0 : EFEKT;
     // Ani tepeleri yumuşatır (davul + para sesi üst üste gelince cızırdamasın)
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(this.ctx.destination);
+    this.cikis = comp;
+    this.muzikG = this.ctx.createGain();
+    this.muzikG.gain.value = this.muziksiz ? 0 : MUZIK;
+    this.muzikG.connect(this.cikis);
+    this.muzik = new Muzik(this.ctx, this.muzikG, this.tini);
     const len = this.ctx.sampleRate * 0.5;
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const ch = this.noiseBuf.getChannelData(0);
@@ -56,8 +127,14 @@ export class Sfx {
   setMuted(m: boolean): void {
     this.muted = m;
     localStorage.setItem(LS_MUTE, m ? '1' : '0');
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.55, this.ctx.currentTime, 0.02);
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : EFEKT, this.ctx.currentTime, 0.02);
     if (m) this.voiceEl?.pause();
+  }
+
+  setMuziksiz(m: boolean): void {
+    this.muziksiz = m;
+    localStorage.setItem(LS_MUZIK, m ? '1' : '0');
+    if (this.muzikG && this.ctx) this.muzikG.gain.setTargetAtTime(m ? 0 : MUZIK, this.ctx.currentTime, 0.05);
   }
 
   // ------------------------------------------------------------------ Yapı taşları
@@ -114,20 +191,105 @@ export class Sfx {
     s.stop(t0 + dur + 0.02);
   }
 
+  /** Üretilmiş bir sesi çalar; son: o kadar sn sonra söner */
+  private cal(ad: string, t: number, g: number, hiz = 1, son = 0): void {
+    const b = this.tini.get(ad);
+    if (!b) return;
+    const c = this.ctx!;
+    const s = c.createBufferSource();
+    s.buffer = b;
+    s.playbackRate.value = hiz;
+    const k = c.createGain();
+    k.gain.setValueAtTime(g, t);
+    s.connect(k).connect(this.master!);
+    s.start(t);
+    if (!son) return;
+    k.gain.setTargetAtTime(0, t + son, 0.03);
+    s.stop(t + son + 0.2);
+  }
+
   /** Davul: kalın tokmak (güm) ya da ince çubuk (tek). */
   private davul(t0: number, kalin: boolean, vol = 1): void {
-    if (kalin) {
-      this.tone(110, t0, 0.32, { type: 'sine', vol: 0.75 * vol, slide: 0.45 });
-      this.noise(t0, 0.12, 180, 0.35 * vol, 'lowpass');
-    } else {
-      this.noise(t0, 0.07, 2600, 0.28 * vol, 'bandpass');
-      this.tone(320, t0, 0.06, { type: 'triangle', vol: 0.12 * vol });
+    this.cal(kalin ? 'gum' : 'cubuk', t0, (kalin ? 0.85 : 0.8) * vol);
+  }
+  private zurna(t0: number, hz: number, sn: number, g = 0.34): void {
+    this.cal('zurna1', t0, g, hz / 392, sn);
+  }
+
+  // ------------------------------------------------------------------ Akış: müzik, sokak, ayak
+
+  private sonAyak = -1;
+  private havada = 0;
+  private donen = new Map<Donen, { g: GainNode; s: AudioBufferSourceNode; hedef: number }>();
+  /** Yeni koşu: müzik baştan girer */
+  basla(): void {
+    this.muzik?.bastan();
+  }
+
+  akis(a: Akis): void {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    const parca = a.hal === 'menu' ? 'menu' : a.davul ? 'halay' : a.ucus ? 'tarih' : PARCA[a.yer];
+    this.makam = PARCA[a.yer] === 'bulvar' || PARCA[a.yer] === 'stat' ? 'hicaz' : 'huseyni';
+    this.muzik!.ilerle(parca, this.muziksiz ? 0 : { menu: 0.6, kos: 1, dur: 0.25, sus: 0 }[a.hal], a.hal === 'menu' ? 10 : a.hiz, a.evre, a.pesinde);
+    if (this.muted) return;
+    this.ortam(a);
+    if (a.hal !== 'kos') return;
+    // Ayak: sol 0'da, sağ 0,5'te basar; uzun süre havada kalan ilk basışta daha tok iner
+    const ayak = a.evre < 0 ? -1 : a.evre < 0.5 ? 0 : 1;
+    if (ayak < 0) this.havada++;
+    else if (ayak !== this.sonAyak) {
+      const inis = this.havada > 8 ? 1.7 : 1;
+      this.havada = 0;
+      const y = a.zemin === 'sac' ? 'tas' : a.zemin;
+      this.cal(`${y}${Math.floor(Math.random() * 4)}`, c.currentTime, 0.5 * inis * (0.85 + Math.random() * 0.3), (ayak ? 1.04 : 0.97) * (a.zemin === 'sac' ? 0.85 : 1));
+      if (a.zemin === 'sac') this.cal('tek', c.currentTime, 0.3, 0.55);
     }
+    this.sonAyak = ayak;
+  }
+
+  /** Sokağın sesi; bölge değişince biri sönerken öteki açılır. Duyulmayan ses çalınmaz */
+  private ortam(a: Akis): void {
+    const c = this.ctx!;
+    const o = a.hal === 'kos' ? ORTAM[a.yer] : {};
+    for (const ad of ['su', 'ruzgar', 'trafik', 'kus', 'dag', 'kalabalik'] as const) {
+      let h = o[ad] ?? 0;
+      if (a.hal === 'kos') {
+        if (ad === 'su') h = Math.max(h, 0.32 * a.su * a.su);
+        if (ad === 'kalabalik') h = Math.max(h, 0.22 * a.tribun);
+        // Kilimde yer uzaklaşır, rüzgâr kalır
+        if (a.ucus) h = ad === 'ruzgar' ? Math.max(h, 0.3) : h * 0.4;
+      }
+      // Müzik kapalıysa sokak öne çıkar
+      if (this.muziksiz) h *= 1.5;
+      let d = this.donen.get(ad);
+      if (!d) {
+        const b = h > 0 ? this.tini.get(ad) : undefined;
+        if (!b) continue;
+        const s = c.createBufferSource();
+        s.buffer = b;
+        s.loop = true;
+        const g = c.createGain();
+        g.gain.value = 0;
+        s.connect(g).connect(this.master!);
+        s.start(0, Math.random() * b.duration);
+        this.donen.set(ad, (d = { g, s, hedef: 0 }));
+      }
+      if (Math.abs(h - d.hedef) > 0.006 || (h === 0 && d.hedef > 0)) {
+        d.hedef = h;
+        d.g.gain.setTargetAtTime(h, c.currentTime, ad === 'su' ? 0.2 : 0.7);
+        if (h === 0) {
+          d.s.stop(c.currentTime + 4);
+          this.donen.delete(ad);
+        }
+      }
+    }
+    this.tribun(a.hal === 'kos' ? a.tribun : 0);
   }
 
   // ------------------------------------------------------------------ Oyun olayları
 
-  /** Para toplama: seri uzadıkça perde yükselir (bir oktava kadar, sonra döner). */
+  /** Toplama: seri uzadıkça perde yükselir (bir sekizli, sonra döner). */
   coin(streak: number): void {
     const c = this.ready();
     if (!c) return;
@@ -135,10 +297,11 @@ export class Sfx {
     // Çok sık gelirse (uçuşta) sesleri seyrelt: kulak yorulmasın
     if (t - this.lastCoin < 0.045) return;
     this.lastCoin = t;
-    const step = streak % 13;
-    const f = 880 * Math.pow(2, step / 12);
-    this.tone(f, t, 0.09, { type: 'square', vol: 0.07 });
-    this.tone(f * 1.5, t + 0.035, 0.12, { type: 'sine', vol: 0.11 });
+    // Müziğin perdelerinden merdiven gibi çıkar: art arda toplamak ezgiye karışır
+    const f = perde(7 + (streak % 8), this.makam);
+    this.cal('baglama5', t, 0.34, f / 587.33, 0.16);
+    this.tone(f * 2, t, 0.14, { type: 'sine', vol: 0.1 });
+    this.tone(f * 4, t + 0.02, 0.07, { type: 'sine', vol: 0.03 });
   }
 
   /** Altın/bonus eşya: parlak arpej. */
@@ -146,7 +309,10 @@ export class Sfx {
     const c = this.ready();
     if (!c) return;
     const t = c.currentTime;
-    [0, 4, 7, 12, 16].forEach((s, i) => this.tone(660 * Math.pow(2, s / 12), t + i * 0.055, 0.22, { type: 'triangle', vol: 0.16 }));
+    [7, 9, 11, 14, 16].forEach((s, i) => {
+      this.cal('baglama5', t + i * 0.055, 0.4, perde(s, this.makam) / 587.33, 0.3);
+      this.tone(perde(s, this.makam) * 2, t + i * 0.055, 0.2, { type: 'sine', vol: 0.07 });
+    });
   }
 
   /** Uçuş gücü: yükselen hışırtı + yükselen nota. */
@@ -190,7 +356,9 @@ export class Sfx {
     if (!c) return;
     const t = c.currentTime;
     this.noise(t, 0.2, 300, 0.4, 'lowpass');
-    this.tone(180, t, 0.18, { type: 'square', vol: 0.08, slide: 0.6 });
+    this.cal('gum', t, 0.5, 1.3);
+    // Devrilen kasa takırtısı
+    for (const [d, h] of [[0.03, 0.8], [0.11, 1.05], [0.17, 0.7]]) this.cal('tek', t + d, 0.45, h);
   }
 
   /** Aracın sac tavanına basış */
@@ -203,31 +371,10 @@ export class Sfx {
     this.noise(t, 0.1, 900, 0.16, 'bandpass', 300);
   }
 
-  private suG: GainNode | null = null;
-  /** Fıskiye şırıltısı; k: 0 uzak, 1 yanında */
-  su(k: number): void {
-    if (!this.suG) {
-      const c = k > 0 ? this.ready() : null;
-      if (!c) return;
-      const s = c.createBufferSource();
-      s.buffer = this.noiseBuf;
-      s.loop = true;
-      const f = c.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.value = 2100;
-      f.Q.value = 0.4;
-      this.suG = c.createGain();
-      this.suG.gain.value = 0;
-      s.connect(f).connect(this.suG).connect(this.master!);
-      s.start();
-    }
-    this.suG.gain.setTargetAtTime(0.2 * k * k, this.ctx!.currentTime, 0.12);
-  }
-
   private trG: GainNode | null = null;
   private trT = 0;
   /** Tribün uğultusu ve davul; k: 0 dışarıda, 1 sahanın içinde */
-  tribun(k: number): void {
+  private tribun(k: number): void {
     if (!this.trG) {
       const c = k > 0 ? this.ready() : null;
       if (!c) return;
@@ -252,10 +399,10 @@ export class Sfx {
     }
     const t = this.ctx!.currentTime;
     this.trG.gain.setTargetAtTime(k * (0.2 + 0.07 * Math.sin(t * 0.8) + 0.04 * Math.sin(t * 2.1)), t, 0.35);
-    // Güm, güm, güm-güm-güm: tribün davulu
-    if (k > 0.3 && this.ready() && t > this.trT) {
+    // Güm, güm, güm-güm-güm: tribün davulu (müzik açıkken onu müzik çalar)
+    if (k > 0.3 && this.muziksiz && this.ready() && t > this.trT) {
       const b = t + 0.05;
-      for (const d of [0, 0.5, 1, 1.25, 1.5]) this.tone(92, b + d, 0.16, { type: 'sine', vol: 0.17 * k, slide: 0.55 });
+      for (const d of [0, 0.5, 1, 1.25, 1.5]) this.davul(b + d, true, 0.4 * k);
       this.trT = t + 2;
     }
   }
@@ -273,10 +420,12 @@ export class Sfx {
     if (!c) return;
     const t = c.currentTime;
     this.noise(t, 0.6, 700, 0.6, 'lowpass', 120);
-    this.tone(150, t, 0.5, { type: 'sawtooth', vol: 0.14, slide: 0.35 });
-    // Hüzünlü iniş: zurna gibi iki nota
-    this.tone(HICAZ[4], t + 0.45, 0.28, { type: 'sawtooth', vol: 0.05, vibrato: 0.012, attack: 0.03 });
-    this.tone(HICAZ[2], t + 0.72, 0.5, { type: 'sawtooth', vol: 0.05, vibrato: 0.012, attack: 0.03 });
+    this.muzik?.kis(2);
+    this.cal('gum', t, 1);
+    for (const [d, h] of [[0.05, 0.7], [0.14, 0.95], [0.2, 0.6], [0.31, 0.8]]) this.cal('tek', t + d, 0.5, h);
+    // Hüzünlü iniş: zurna iki nota
+    this.zurna(t + 0.45, HICAZ[4], 0.26, 0.24);
+    this.zurna(t + 0.72, HICAZ[2], 0.55, 0.24);
   }
 
   /**
@@ -296,17 +445,19 @@ export class Sfx {
       [4, true],
     ];
     if (level >= 2) ritim.push([5, false], [6, true]);
-    for (const [i, k] of ritim) this.davul(t + i * b, k, level === 1 ? 0.7 : 1);
+    for (const [i, k] of ritim) this.davul(t + i * b, k, level === 1 ? 0.6 : 0.9);
     if (level === 1) return;
-    // Zurna: genizden gelen keskin ses (testere dişi + titreşim), hicaz dizisinde koşan nağme
+    // Nağme müziğin perdesine çarpmasın
+    this.muzik?.kis(level === 3 ? 1.6 : 1.1);
     const nag = level === 3 ? [0, 1, 2, 3, 4, 3, 2, 4, 7] : [2, 3, 4, 3, 4];
-    nag.forEach((n, i) => this.tone(HICAZ[n], t + 0.1 + i * 0.11, i === nag.length - 1 ? 0.5 : 0.13, { type: 'sawtooth', vol: 0.06, vibrato: 0.01, attack: 0.012 }));
+    nag.forEach((n, i) => this.zurna(t + 0.1 + i * 0.11, HICAZ[n], i === nag.length - 1 ? 0.5 : 0.1));
   }
 
-  /** Davul-zurna coşkusu: sn boyunca halay ritmi ve hicaz nağmesi */
+  /** Davul-zurna coşkusu: sn boyunca halay. Müzik açıkken onu müzik çalar, efekt yalnız haber verir */
   halay(sn: number): void {
     const c = this.ready();
     if (!c) return;
+    if (!this.muziksiz) return this.bonus();
     const t = c.currentTime;
     const b = 0.145;
     // güm . tek güm tek . güm tek
@@ -314,19 +465,19 @@ export class Sfx {
     const N = [4, 4, 5, 4, 3, 2, 3, 4, 2, 3, 2, 1, 0, 1, 2, 0];
     for (let k = 0; k * 8 * b < sn; k++) {
       for (const [i, d] of R) this.davul(t + (k * 8 + i) * b, d, 0.8);
-      for (let i = 0; i < 4; i++) this.tone(HICAZ[N[(k * 4 + i) % 16]], t + (k * 8 + i * 2) * b, b * 1.9, { type: 'sawtooth', vol: 0.055, vibrato: 0.012, attack: 0.015 });
+      for (let i = 0; i < 4; i++) this.zurna(t + (k * 8 + i * 2) * b, HICAZ[N[(k * 4 + i) % 16]], b * 1.8, 0.28);
     }
   }
 
-  /** Uçan kilim: rüzgâr uğultusu ve kavala benzeyen ağır nağme */
+  /** Uçan kilim: havalanış; müzik kapalıysa kaval da efektle gelir */
   ucus(sn: number): void {
     const c = this.ready();
     if (!c) return;
     const t = c.currentTime;
     this.noise(t, 0.9, 500, 0.3, 'bandpass', 2600);
-    this.noise(t + 0.5, sn, 900, 0.14, 'bandpass', 700);
+    if (!this.muziksiz) return;
     const N = [2, 3, 4, 7, 6, 4, 5, 4, 3, 4, 2, 3, 1, 2, 0, 2];
-    for (let i = 0; i * 0.42 < sn - 0.6; i++) this.tone(HICAZ[N[i % 16]] * 2, t + 0.35 + i * 0.42, 0.5, { type: 'sine', vol: 0.1, vibrato: 0.012, attack: 0.07 });
+    for (let i = 0; i * 0.42 < sn - 0.6; i++) this.cal('kaval1', t + 0.35 + i * 0.42, 0.3, (HICAZ[N[i % 16]] * 2) / 587.33, 0.42);
   }
 
   // ------------------------------------------------------------------ Seslendirilmiş tepkiler

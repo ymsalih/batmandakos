@@ -10,7 +10,8 @@
     "doku": "node assets_src/gulistan/doku.mjs",
     "denge": "node yetistir/test/denge.ts",
     "dizilis": "node yetistir/test/dizilis.ts",
-    "esnaf": "node yetistir/test/esnaf.ts"
+    "esnaf": "node yetistir/test/esnaf.ts",
+    "ses": "node yetistir/test/ses.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

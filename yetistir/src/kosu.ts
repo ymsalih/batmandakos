@@ -95,6 +95,11 @@ export class Hareket {
     this.k = k;
   }
 
+  /** Koşuyorsa adımın evresi: 0'da sol, 0,5'te sağ ayak yere değer; koşmuyorsa -1 (ayak sesi ve müzik buna uyar) */
+  get evre(): number {
+    return this.hal === 'kos' ? this.f : -1;
+  }
+
   /** Bir şeye çarptı: yarım saniye dengesini toplar */
   sendele(): void {
     this.sende = 1;

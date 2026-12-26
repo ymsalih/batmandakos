@@ -2706,6 +2706,11 @@ export class View {
     this.kovalayan = { k, h: new Hareket(k), t: 0, kacti: 0, iz: [], terlik: this.terlik };
   }
 
+  /** Koşanın adım evresi (bkz. kosu.ts) */
+  get evre(): number {
+    return this.hareket?.evre ?? -1;
+  }
+
   /** Koşanın kemikleri (kosu.ts), yönü ve altındaki kilim */
   private kosPoz(sim: Sim, dt: number): void {
     const { root } = this.kosan!;
