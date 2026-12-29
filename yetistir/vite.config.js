@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { defineConfig } from 'vite';
 
 const K = import.meta.dirname;
+/** Yayındaki adres: linkin önizlemesi tam adres ister. Alan adı alınınca yalnız burası değişir */
+const SITE = 'https://batmandakos.salihatic.workers.dev';
 /** Doku çizen dosyalar: biri değişince public/m/t eskir */
 export const DOKU_KODU = ['afis', 'ata', 'bulvar', 'dortyol', 'esya', 'gezi', 'geziesya', 'kulliye', 'site', 'stat', 'yerlesya', 'yol'];
 export const dokuOzeti = () => {
@@ -48,7 +50,7 @@ export default defineConfig(() => {
   return {
     define: { __HAZIR__: JSON.stringify(guncel ? liste.adlar : []), __SURUM__: JSON.stringify(surum) },
     // İlk manzaranın adresi sayfanın kendisindedir, betik inmeden gelmeye başlar
-    plugins: [{ name: 'surum', transformIndexHtml: (s) => s.replaceAll('%SURUM%', surum) }, yerelApi],
+    plugins: [{ name: 'surum', transformIndexHtml: (s) => s.replaceAll('%SURUM%', surum).replaceAll('%SITE%', SITE) }, yerelApi],
     build: { rolldownOptions: { input: [join(K, 'index.html'), join(K, 'panel/index.html')] } },
   };
 });

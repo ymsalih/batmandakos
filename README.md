@@ -112,3 +112,10 @@ Vercel'deki eski sitede panel ve reklam yoktur; Cloudflare'deki çalışınca ka
 - Ölçü her parçada 16 adım değildir: Gülistan ve menü 20 (3+2+2+3), Kıra Dağı 12 (`muzik.ts` `olcu`). Yeni ezgi yazılınca ölçü tutmazsa oyun açılırken hata verir.
 - `npm run ses` perdeleri, seviyeleri ve dönen seslerin dikişini denetler; sonuna klasör yazılırsa dinlenecek dosyaları oraya koyar.
 - Seslendirilecek cümleler: `KAYIT-LISTESI.md`.
+
+## Simge, link önizlemesi ve telif
+
+- Sekme ve ana ekran simgesi ile link paylaşılınca çıkan resim (`public/paylas.jpg`) `npm run simge` ile üretilir: simge `assets_src/gulistan/simge.mjs` içinde çizilir, link resmi açılıştaki logoyu kullanır. Logo ya da açılış resmi değişince yeniden çalıştırılır.
+- Önizleme sitenin tam adresini ister. Alan adı değişince `vite.config` içindeki `SITE` değişir.
+
+© 2027 Atic Yazılım. Bütün hakları saklıdır. Kod, görseller, müzik ve oyunun adı izinsiz kopyalanamaz, dağıtılamaz, ticari olarak kullanılamaz. Kullanılan açık kaynak kütüphaneler (three.js ve ötekiler) kendi lisanslarına bağlıdır.

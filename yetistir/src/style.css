@@ -143,6 +143,7 @@ h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
 #duraklar .simdi { transform: scale(1.4); box-shadow: 0 0 0 2px #14202a, 0 0 0 3.500px #fff; }
 #gunun { display: flex; align-items: baseline; gap: 9px; min-width: 0; padding: 11px 14px; border-radius: 10px; background: rgba(251, 244, 228, .94); color: var(--koyu); text-decoration: none; font-size: 14.500px; white-space: nowrap; }
 #gunun small { font-size: 11px; font-weight: 700; letter-spacing: .07em; color: #97400f; } #gunun b { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; } #gunun span { margin-left: auto; overflow: hidden; text-overflow: ellipsis; } #gunun span:empty { display: none; }
+#telif { font-size: 12px; line-height: 1; text-align: center; color: #b9c4ca; }
 @media (orientation: portrait) {
   #acilis picture img { object-position: 50% 50%; }
   #boydan { height: 46%; top: 16%; bottom: auto; left: 50%; translate: -50% 0; }

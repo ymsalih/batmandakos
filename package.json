@@ -2,6 +2,8 @@
   "name": "batmanda-kos",
   "private": true,
   "version": "0.1.0",
+  "author": "Atic Yazılım",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "vite yetistir --host --port 5173 --strictPort",
@@ -9,6 +11,7 @@
     "kabartma": "node assets_src/gulistan/kabartma.mjs",
     "doku": "node assets_src/gulistan/doku.mjs",
     "alan": "node assets_src/gulistan/alan.mjs",
+    "simge": "node assets_src/gulistan/simge.mjs",
     "denge": "node yetistir/test/denge.ts",
     "dizilis": "node yetistir/test/dizilis.ts",
     "esnaf": "node yetistir/test/esnaf.ts",
