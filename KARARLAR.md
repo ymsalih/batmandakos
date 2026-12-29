@@ -1,6 +1,6 @@
 # Kararlar
 
-Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten önce okunur.** Yeni iş buradaki bir maddeyi bozacaksa önce sorulur; sorulmadan hiçbir şey kaldırılmaz, birleştirilmez, geri getirilmez. Yeni karar verilince buraya bir satır eklenir, değişen satır silinir. Son güncelleme: 27.12.2026.
+Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten önce okunur.** Yeni iş buradaki bir maddeyi bozacaksa önce sorulur; sorulmadan hiçbir şey kaldırılmaz, birleştirilmez, geri getirilmez. Yeni karar verilince buraya bir satır eklenir, değişen satır silinir. Son güncelleme: 29.12.2026.
 
 ## Engeller
 
@@ -68,5 +68,5 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 
 - Bir yer yapılırken öbürleri bozulmaz. Sorunun nedeni kanıtlanmadan düzeltmeye girilmez.
 - Her düzenleme oyuncu gözüyle (UI/UX) denenir: gerçek dokunuşla baştan sona oynanır, telefon (dik ve yan) ile bilgisayar ekranına bakılır, zorluk ölçülür.
-- GitHub'a sahibi isteyince gönderilir. Vercel'e yayını sahibi yapar.
+- GitHub'a sahibi isteyince gönderilir. Yayın Cloudflare'dedir (Vercel'in ücretsiz planı ticari kullanıma kapalı); hesabı, şifreyi ve yayını sahibi yönetir.
 - Kullanılmayan dosya bırakılmaz.

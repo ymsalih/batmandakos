@@ -62,7 +62,7 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 - Araç modelleri `bulvar.glb` içindedir ve ilk açılışta yüklenir. Telefondakiler `public/m` altında küçültülmüş hâlleridir (`mobil.mjs`).
 - Telefon ilk açılışta gücünü ölçer, çözünürlük ve gölge ayarını seçip hatırlar (`view.ts` içindeki `KALITE`). Koşarken kare hızı 45'in altında kalırsa bir basamak iner; hızlanma olmazsa geri çıkar.
 - `localhost:5173/?hazir` adresi telefon biçiminde açılan geliştirme sayfasında hazır resimleri kullanır (deneme için).
-- `vercel.json` model ve resimleri telefonda saklatır; ikinci açılışta yeniden inmezler. Dosya değişince adresindeki sürüm de değişir.
+- `yetistir/public/_headers` (Vercel'de `vercel.json`) model ve resimleri telefonda saklatır; ikinci açılışta yeniden inmezler. Dosya değişince adresindeki sürüm de değişir.
 
 ## Esnaf reklamları ve sayaç
 
@@ -71,11 +71,22 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 - Birden çok reklam varsa eşit döner, aynı kategoriden ikisi mümkünse art arda gelmez. Sokakta aynı anda en çok 4 reklam asılıdır, her açılışta karışık seçilir. Satılmamış yerde "Buraya reklam vermek için WhatsApp'tan iletişime geçin" yazar; düğmesi panelde yazılan numaraya gider.
 - Esnafa göstermek için adresin sonuna `?esnaf=ornek` yazılır, uydurma bir reklam görünür. Örnek reklam sayılmaz.
 - Yakalanan, reklamdan sonra kaldığı yerden sürer; bir koşuda yalnız 1 kez, ilk 150 metreden sonra (`src/esnaf.ts`). Önündeki kısa yol boşalır, ilk 2,5 saniye çarpan yakalanmaz (`sim.ts` `devamEt`).
-- Sayaç: `api/esnaf.js` gösterimleri günlük sayar, panelde gün gün görünür ve esnafa gönderilecek yazı olarak kopyalanır. Oyuncuya ait bilgi saklanmaz. Sayılan şey gösterimdir, kişi değildir; sokak panosu bir koşuda reklam başına bir kez sayılır.
-- Yayında çalışması için Vercel projesinde bir kez: Storage bölümünden Upstash Redis eklenip projeye bağlanır (adresi ve anahtarı kendiliğinden gelir), Environment Variables bölümüne `PANEL_SIFRE` adıyla en az 10 harflik panel şifresi yazılır, sonra yeniden yayınlanır. Depo bağlı değilken oyun etkilenmez, yalnız panel açılmaz.
+- Sayaç: `sunucu/esnaf.js` gösterimleri günlük sayar, panelde gün gün görünür ve esnafa gönderilecek yazı olarak kopyalanır. Oyuncuya ait bilgi saklanmaz. Sayılan şey gösterimdir, kişi değildir; sokak panosu bir koşuda reklam başına bir kez sayılır.
+- Reklamlar, görseller ve sayılar Cloudflare'de, `Depo` nesnesinin (`sunucu/index.js`) içindeki SQLite'ta durur; ayrıca depo kurulmaz. Panel şifresi yalnız Cloudflare'dedir (`PANEL_SIFRE`), kodda yazmaz. Şifre konmamışken oyun etkilenmez, yalnız panel açılmaz.
 - Bilgisayarda (`npm run dev`) `http://localhost:5173/panel/` deneme panelidir, şifresi `batman-deneme`. Verisi `.yerel/` klasöründe durur, yayındaki reklamlara dokunmaz. Reklamı oyunda görmek için adrese `?esnaf=<reklam adı>` (paneldeki "Oyunda gör"), uydurma örnek için `?esnaf=ornek`, reklamsız açmak için `?esnaf=yok`.
 - Dosya, adres ve kutu (id) adlarında "reklam", "sponsor", "sayac" kullanılmaz: reklam engelleyiciler bu adları keser, sayfa bozulur ya da reklam ekranı görünmez olur.
-- `npm run esnaf` paneli, listeyi ve sayacı sahte bir depoyla dener.
+- `npm run esnaf` paneli, listeyi ve sayacı bellekteki bir depoyla dener. Cloudflare'deki hâlini bilgisayarda görmek için `npm run build`, ardından `npx wrangler dev --var PANEL_SIFRE:batman-deneme`.
+
+## Yayın (Cloudflare)
+
+Ayarı `wrangler.jsonc` içindedir. Bir kez yapılır, sonra GitHub'daki `main` dalına her gönderişte site kendiliğinden yenilenir:
+
+1. Cloudflare'de **Workers & Pages → Create application → GitHub**, depo olarak `batmandakos` seçilir.
+2. Ad `batmandakos` (`wrangler.jsonc`'deki adla aynı olmalı), Build command `npm run build`, Deploy command `npx wrangler deploy`, dal `main`. **Save and Deploy**.
+3. Yayından sonra **Settings → Variables and Secrets → Add**: tür Secret, ad `PANEL_SIFRE`, değer en az 10 harflik panel şifresi. **Deploy**.
+4. Sitenin adresinin sonuna `/panel` yazıp girilir, WhatsApp numarası eklenir.
+
+Vercel'deki eski sitede panel ve reklam yoktur; Cloudflare'deki çalışınca kapatılır ve `vercel.json` silinir.
 
 ## Ses
 

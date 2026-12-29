@@ -1,4 +1,4 @@
-/** Oyunun, panelin ve sunucunun (api/) ortak bildiği şeyler. Reklamların kendisi panelden girilir, depoda durur */
+/** Oyunun, panelin ve sunucunun (sunucu/) ortak bildiği şeyler. Reklamların kendisi panelden girilir, depoda durur */
 export const KATEGORILER = {
   yeme: 'Yeme içme',
   market: 'Market ve gıda',

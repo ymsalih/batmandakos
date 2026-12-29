@@ -1,44 +1,32 @@
-/** Paneli, sayacı ve listeyi (api/) sahte bir depoyla dener: npm run esnaf */
+/** Paneli, sayacı ve listeyi (sunucu/) bellekteki bir depoyla dener: npm run esnaf */
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 
 // @ts-ignore: sunucu dosyaları düz JavaScript
-const { bugun, yurut } = await import('../../api/_depo.js');
-const db: Record<string, unknown> = {};
-const s = createServer(async (q, c) => {
-  let g = '';
-  for await (const p of q) g += p;
-  assert.equal(q.headers.authorization, 'Bearer deneme');
-  assert.equal(q.url, '/pipeline');
-  c.end(JSON.stringify((JSON.parse(g) as unknown[]).map((k) => ({ result: yurut(db, k) }))));
-});
-await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
-const { port } = s.address() as { port: number };
-// @ts-ignore
-const [sayac, panel, liste, gorsel] = await Promise.all(['esnaf', 'panel', 'liste', 'gorsel'].map((a) => import(`../../api/${a}.js`)));
+const [{ bugun }, { yonlendir }, { yerelDepo }] = await Promise.all(['depo', 'yol', 'yerel'].map((a) => import(`../../sunucu/${a}.js`)));
+const o0 = { depo: yerelDepo(':memory:'), sifre: '' };
+const git = (r: Request): Promise<Response> => yonlendir(r, o0);
 
 const SITE = 'https://oyun.test';
 let cerez = '';
 let ip = 0;
 const istek = (yol: string, v: unknown, bas: Record<string, string> = {}): Request =>
-  new Request(SITE + yol, { method: 'POST', body: typeof v === 'string' ? v : JSON.stringify(v), headers: { origin: SITE, host: 'oyun.test', 'x-forwarded-for': `10.0.0.${ip++}`, cookie: cerez, ...bas } });
-const say = (id: string, olay: string, bas = {}): Promise<Response> => sayac.POST(istek('/api/esnaf', { id, olay }, bas));
+  new Request(SITE + yol, { method: 'POST', body: typeof v === 'string' ? v : JSON.stringify(v), headers: { origin: SITE, 'cf-connecting-ip': `10.0.0.${ip++}`, cookie: cerez, ...bas } });
+const say = (id: string, olay: string, bas = {}): Promise<Response> => git(istek('/api/esnaf', { id, olay }, bas));
 const p = async (v: unknown, bas = {}) => {
-  const r: Response = await panel.POST(istek('/api/panel', v, bas));
+  const r: Response = await git(istek('/api/panel', v, bas));
   return { d: r.status, c: r.headers.get('set-cookie') ?? '', v: await r.json() };
 };
-const oyunda = async () => (await liste.GET()).json();
+const oyunda = async () => (await git(new Request(`${SITE}/api/liste`))).json();
 
-// Kurulum eksikken
-assert.equal((await say('bos', 'izlendi')).status, 503);
-assert.equal((await p({ is: 'giris', sifre: '' })).d, 503);
+// Şifre konmamışken oyun çalışır, panel açılmaz
 assert.deepEqual(await oyunda(), { whatsapp: '', esnaflar: [] });
-process.env.KV_REST_API_URL = `http://127.0.0.1:${port}`;
-process.env.KV_REST_API_TOKEN = 'deneme';
-assert.equal((await p({ is: 'giris', sifre: '' })).d, 503, 'şifre konmamışken boş şifreyle girilemez');
-process.env.PANEL_SIFRE = 'kisa';
+assert.equal((await say('bos', 'izlendi')).status, 204);
+assert.equal((await p({ is: 'giris', sifre: '' })).d, 503, 'boş şifreyle girilemez');
+o0.sifre = 'kisa';
 assert.equal((await p({ is: 'giris', sifre: 'kisa' })).d, 503, 'kısa şifre kabul edilmez');
-process.env.PANEL_SIFRE = 'sahte-sifre-1';
+o0.sifre = 'sahte-sifre-1';
+assert.equal((await git(new Request(`${SITE}/api/yok`))).status, 404);
+assert.equal((await git(new Request(`${SITE}/api/panel`))).status, 405);
 
 // Giriş
 assert.equal((await p({ is: 'liste' })).d, 401);
@@ -66,10 +54,10 @@ let o = await oyunda();
 assert.equal(o.esnaflar.length, 1);
 assert.equal(o.esnaflar[0].eklendi, undefined, 'oyuna yalnız gereken alanlar gider');
 const k = o.esnaflar[0].gorsel;
-const r: Response = await gorsel.GET(new Request(`${SITE}/api/gorsel?k=${k}`));
+const r: Response = await git(new Request(`${SITE}/api/gorsel?k=${k}`));
 assert.equal(r.headers.get('content-type'), 'image/webp');
 assert.deepEqual(Buffer.from(await r.arrayBuffer()), webp);
-assert.equal((await gorsel.GET(new Request(`${SITE}/api/gorsel?k=../x`))).status, 404);
+assert.equal((await git(new Request(`${SITE}/api/gorsel?k=../x`))).status, 404);
 
 // Düzenleme görseli korur; tarih ve kapatma yayından kaldırır
 assert.equal((await p({ is: 'kaydet', esnaf: { ...o.esnaflar[0], aciklama: 'Yeni söz' } })).d, 200);
@@ -92,23 +80,22 @@ for (let i = 0; i < 3; i++) assert.equal((await say(id, 'izlendi')).status, 204)
 assert.equal((await say('bos', 'giris')).status, 204);
 assert.equal((await say('yok-boyle-esnaf', 'izlendi')).status, 400);
 assert.equal((await say(id, 'uydurma')).status, 400);
-assert.equal((await sayac.POST(istek('/api/esnaf', '{bozuk'))).status, 400);
-assert.equal((await sayac.POST(istek('/api/esnaf', 'null'))).status, 400);
+assert.equal((await git(istek('/api/esnaf', '{bozuk'))).status, 400);
+assert.equal((await git(istek('/api/esnaf', 'null'))).status, 400);
 assert.equal((await say(id, 'izlendi', { origin: 'https://baska.test' })).status, 403);
 const l: number[] = [];
-for (let i = 0; i < 45; i++) l.push((await say('bos', 'acildi', { 'x-forwarded-for': '10.9.9.9' })).status);
+for (let i = 0; i < 45; i++) l.push((await say('bos', 'acildi', { 'cf-connecting-ip': '10.9.9.9' })).status);
 assert.equal(l.filter((x) => x === 204).length, 40);
 assert.equal((await p({ is: 'liste' })).v.sayilar[id][bugun()].izlendi, 3);
 
 // Silme: görseli de gider, sayıları kalır
 assert.equal((await p({ is: 'sil', id })).d, 200);
 assert.equal((await oyunda()).esnaflar.length, 0);
-assert.equal((await gorsel.GET(new Request(`${SITE}/api/gorsel?k=${k}`))).status, 404);
+assert.equal((await git(new Request(`${SITE}/api/gorsel?k=${k}`))).status, 404);
 assert.equal((await p({ is: 'liste' })).v.sayilar[id][bugun()].izlendi, 3);
 
 // Şifre denemesi sınırı
 let son = 0;
 for (let i = 0; i < 12; i++) son = (await p({ is: 'giris', sifre: `x${i}` })).d;
 assert.equal(son, 429);
-s.close();
 console.log('panel, sayaç ve liste doğru');

@@ -1,4 +1,4 @@
-/** Esnaf paneli (/panel): reklamları ekler, düzenler, sayılarını gösterir. Sunucu tarafı api/panel.js */
+/** Esnaf paneli (/panel): reklamları ekler, düzenler, sayılarını gösterir. Sunucu tarafı sunucu/panel.js */
 import { KATEGORILER, OLAYLAR, PAKETLER, RENKLER, YERLER } from './esnaflar.js';
 import type { Esnaf, Olay, Yer } from './esnaflar.js';
 

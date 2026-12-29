@@ -1,0 +1,15 @@
+// Cloudflare yayını: oyunun dosyaları doğrudan, /api/… istekleri sunucu/index.js üzerinden gider
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "batmandakos",
+  "main": "sunucu/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": { "directory": "yetistir/dist", "binding": "DOSYA", "run_worker_first": ["/api/*"] },
+  // Reklamların ve sayıların durduğu depo; ilk yayında kendiliğinden kurulur
+  "durable_objects": { "bindings": [{ "name": "DEPO", "class_name": "Depo" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Depo"] }],
+  // PANEL_SIFRE Cloudflare'de yazılır, yeni yayın onu silmesin
+  "keep_vars": true
+}

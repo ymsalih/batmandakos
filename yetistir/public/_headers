@@ -1,0 +1,15 @@
+# Cloudflare'in dosyalara eklediği başlıklar. Adında sürüm olan dosya telefonda saklanır, yeniden inmez
+/*.glb
+  Cache-Control: public, max-age=31536000, immutable
+/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/*.hdr
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/draco/*
+  Cache-Control: public, max-age=2592000
+/panel/*
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex
+  Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'

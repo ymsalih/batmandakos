@@ -1,6 +1,6 @@
 /**
  * Dosya, kutu ve adres adlarında "reklam", "sponsor", "sayac" geçmez: reklam engelleyiciler bu adları keser, oyun hiç açılmaz.
- * Esnaf reklamlarının inmesi, seçilmesi ve sayılması. Reklamlar panelden (/panel) girilir, api/liste.js oyuna verir.
+ * Esnaf reklamlarının inmesi, seçilmesi ve sayılması. Reklamlar panelden (/panel) girilir, sunucu/liste.js oyuna verir.
  */
 import { PAKETLER } from './esnaflar.js';
 import type { Esnaf, Olay, Yer } from './esnaflar.js';
