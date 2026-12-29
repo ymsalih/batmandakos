@@ -1,5 +1,5 @@
 // Telefonun hazır resimleri: `npm run doku`. Oyunu görünmez bir tarayıcıda açar; tabela, reklam, zemin tuvallerini,
-// göğü, koşanların yüzünü yetistir/public/m altına yazar. Dokulardan ya da koşanlardan sonra çalıştırılır. Açılış ekranının resmi: acilis.sh
+// göğü, koşanların yüzünü ve boydan resmini yetistir/public/m altına yazar. Dokulardan ya da koşanlardan sonra çalıştırılır. Açılış ekranının resmi: acilis.sh
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dokuOzeti } from '../../yetistir/vite.config.js';
@@ -50,8 +50,7 @@ const gok = await ev(`(() => {
 yaz(join(M, 'gok.webp'), gok.url);
 console.log('gök ışığı (view.ts gokIsik):', gok.ust.map((v) => v.toFixed(3)).join(' '), '|', gok.alt.map((v) => v.toFixed(3)).join(' '), `${gok.W}×${gok.H}`);
 const kosanlar = await ev(`(await import('/src/kosanlar.ts')).KOSANLAR.map((k) => k.id)`);
-const yuzler = await ev('game.view.yuzler()');
-kosanlar.forEach((k, i) => yaz(join(T, `yuz_${k}.webp`), yuzler[i]));
+for (const [ad, boydan] of [['yuz', false], ['boy', true]]) (await ev(`game.view.portreler(${boydan})`)).forEach((r, i) => yaz(join(T, `${ad}_${kosanlar[i]}.webp`), r));
 
 writeFileSync(join(T, 'liste.json'), JSON.stringify({ ozet: dokuOzeti(), adlar }, null, 1));
 const boy = [...adlar.map((a) => join(T, `${a}.webp`)), join(M, 'gok.webp')].reduce((t, f) => t + statSync(f).size, 0);

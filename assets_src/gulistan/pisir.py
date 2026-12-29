@@ -178,7 +178,7 @@ def yukle(ad):
             b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0004); b.to_mesh(o.data); b.free()
             if o.data.attributes.get('custom_normal'): o.data.attributes.remove(o.data.attributes['custom_normal'])
             o.data.shade_smooth()
-        if ad[:2] in ('g_', 'x_') or ad in ('v_dolmus', 'v_otobus', 'v_kamyonet', 'v_traktor', 'v_kamyon', 'v_rampa'):  # yuvarlak yüzeyler yumuşak, köşeler keskin
+        if ad[:2] == 'g_' or ad in ('v_dolmus', 'v_otobus', 'v_rampa'):  # yuvarlak yüzeyler yumuşak, köşeler keskin
             import bmesh
             b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0004); b.to_mesh(o.data); b.free()
             if o.data.attributes.get('custom_normal'): o.data.attributes.remove(o.data.attributes['custom_normal'])

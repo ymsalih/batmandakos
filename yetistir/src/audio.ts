@@ -15,8 +15,9 @@ const MUZIK = 0.62;
 
 type Yer = Sokak['id'];
 /** Sokağın müziği ve arkadan duyulanlar */
-const PARCA: Record<Yer, Parca> = { elma: 'sehir', carsi: 'sehir', gulistan: 'sehir', ata: 'bulvar', ozal: 'bulvar', istiklal: 'kir', batiraman: 'kir', stadyum: 'stat', site: 'kir', kira: 'kir', malabadi: 'tarih', hasankeyf: 'tarih' };
-type Donen = 'su' | 'ruzgar' | 'trafik' | 'kus' | 'dag' | 'kalabalik';
+const PARCA: Record<Yer, Parca> = { elma: 'carsi', carsi: 'carsi', gulistan: 'gulistan', ata: 'bulvar', ozal: 'bulvar', istiklal: 'kir', batiraman: 'kir', stadyum: 'stat', site: 'kir', kira: 'dag', malabadi: 'tarih', hasankeyf: 'tarih' };
+const DONENLER = ['su', 'ruzgar', 'trafik', 'kus', 'dag', 'kalabalik', 'pompa', 'tekne'] as const;
+type Donen = (typeof DONENLER)[number];
 const ORTAM: Record<Yer, Partial<Record<Donen, number>>> = {
   elma: { kalabalik: 0.15 },
   carsi: { kalabalik: 0.24 },
@@ -24,12 +25,23 @@ const ORTAM: Record<Yer, Partial<Record<Donen, number>>> = {
   ata: { trafik: 0.17, kalabalik: 0.06 },
   ozal: { trafik: 0.17 },
   istiklal: { kus: 0.13, kalabalik: 0.07 },
-  batiraman: { trafik: 0.12, ruzgar: 0.12 },
+  batiraman: { pompa: 0.42, ruzgar: 0.12 },
   stadyum: { kalabalik: 0.1 },
   site: { kus: 0.15, ruzgar: 0.05 },
   kira: { dag: 0.2, ruzgar: 0.16 },
   malabadi: { su: 0.16, ruzgar: 0.12, kus: 0.05 },
-  hasankeyf: { ruzgar: 0.2, su: 0.12 },
+  hasankeyf: { ruzgar: 0.14, su: 0.1, tekne: 0.42 },
+};
+/** Arada bir duyulan, o yeri ele veren sesler: her birinin iki hali vardır (tini.ts) */
+const ARADA: Partial<Record<Yer, [string, number][]>> = {
+  elma: [['satir', 0.5]],
+  carsi: [['tabla', 0.42], ['tabla', 0.42], ['satir', 0.25]],
+  gulistan: [['bardak', 0.42]],
+  ata: [['konvoy', 0.36]],
+  ozal: [['konvoy', 0.4], ['zilgit', 0.28]],
+  kira: [['keklik', 0.42]],
+  malabadi: [['keklik', 0.42], ['bardak', 0.4]],
+  hasankeyf: [['keklik', 0.48]],
 };
 
 /** Her karede oyunun hali */
@@ -191,8 +203,8 @@ export class Sfx {
     s.stop(t0 + dur + 0.02);
   }
 
-  /** Üretilmiş bir sesi çalar; son: o kadar sn sonra söner */
-  private cal(ad: string, t: number, g: number, hiz = 1, son = 0): void {
+  /** Üretilmiş bir sesi çalar; son: o kadar sn sonra söner; yan: soldan (-1) sağa (1) */
+  private cal(ad: string, t: number, g: number, hiz = 1, son = 0, yan = 0): void {
     const b = this.tini.get(ad);
     if (!b) return;
     const c = this.ctx!;
@@ -201,7 +213,12 @@ export class Sfx {
     s.playbackRate.value = hiz;
     const k = c.createGain();
     k.gain.setValueAtTime(g, t);
-    s.connect(k).connect(this.master!);
+    s.connect(k);
+    if (yan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = yan;
+      k.connect(p).connect(this.master!);
+    } else k.connect(this.master!);
     s.start(t);
     if (!son) return;
     k.gain.setTargetAtTime(0, t + son, 0.03);
@@ -219,6 +236,9 @@ export class Sfx {
   // ------------------------------------------------------------------ Akış: müzik, sokak, ayak
 
   private sonAyak = -1;
+  private aradaT = 0;
+  private zilgitT = 0;
+  private yan = 0.55;
   private havada = 0;
   private donen = new Map<Donen, { g: GainNode; s: AudioBufferSourceNode; hedef: number }>();
   /** Yeni koşu: müzik baştan girer */
@@ -235,6 +255,15 @@ export class Sfx {
     if (this.muted) return;
     this.ortam(a);
     if (a.hal !== 'kos') return;
+    // Sokağın kendi sesi: 4–9 saniyede bir, bir sağdan bir soldan
+    const l = ARADA[a.yer];
+    if (l && !a.ucus && c.currentTime > this.aradaT) {
+      if (this.aradaT) {
+        const [ad, g] = l[Math.floor(Math.random() * l.length)];
+        this.cal(`${ad}${Math.random() < 0.5 ? 0 : 1}`, c.currentTime, g * (this.muziksiz ? 1.2 : 1), 0.95 + Math.random() * 0.1, 0, (this.yan = -this.yan));
+      }
+      this.aradaT = c.currentTime + (this.aradaT ? 4 + Math.random() * 5 : 2);
+    }
     // Ayak: sol 0'da, sağ 0,5'te basar; uzun süre havada kalan ilk basışta daha tok iner
     const ayak = a.evre < 0 ? -1 : a.evre < 0.5 ? 0 : 1;
     if (ayak < 0) this.havada++;
@@ -252,7 +281,7 @@ export class Sfx {
   private ortam(a: Akis): void {
     const c = this.ctx!;
     const o = a.hal === 'kos' ? ORTAM[a.yer] : {};
-    for (const ad of ['su', 'ruzgar', 'trafik', 'kus', 'dag', 'kalabalik'] as const) {
+    for (const ad of DONENLER) {
       let h = o[ad] ?? 0;
       if (a.hal === 'kos') {
         if (ad === 'su') h = Math.max(h, 0.32 * a.su * a.su);
@@ -450,13 +479,24 @@ export class Sfx {
     // Nağme müziğin perdesine çarpmasın
     this.muzik?.kis(level === 3 ? 1.6 : 1.1);
     const nag = level === 3 ? [0, 1, 2, 3, 4, 3, 2, 4, 7] : [2, 3, 4, 3, 4];
+    this.zilgit(0.5);
     nag.forEach((n, i) => this.zurna(t + 0.1 + i * 0.11, HICAZ[n], i === nag.length - 1 ? 0.5 : 0.1));
+  }
+
+  /** Sevinince kadınlar zılgıt çeker */
+  zilgit(gec = 0): void {
+    const c = this.ready();
+    // Az olunca güzeldir: 14 saniyede birden sık çekilmez
+    if (!c || c.currentTime < this.zilgitT) return;
+    this.zilgitT = c.currentTime + 14;
+    this.cal(`zilgit${Math.random() < 0.5 ? 0 : 1}`, c.currentTime + gec, 0.34, 0.96 + Math.random() * 0.08);
   }
 
   /** Davul-zurna coşkusu: sn boyunca halay. Müzik açıkken onu müzik çalar, efekt yalnız haber verir */
   halay(sn: number): void {
     const c = this.ready();
     if (!c) return;
+    this.zilgit(0.35);
     if (!this.muziksiz) return this.bonus();
     const t = c.currentTime;
     const b = 0.145;

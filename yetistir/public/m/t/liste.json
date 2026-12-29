@@ -1,5 +1,5 @@
 {
- "ozet": "bd33f0c1a7c8",
+ "ozet": "272ad0510665",
  "adlar": [
   "parke_map",
   "parke_kaba",
@@ -17,6 +17,7 @@
   "sokak_kuru",
   "sokak_islak",
   "etiket",
+  "yerli",
   "yol_aksam",
   "gecit",
   "yol_gunduz",

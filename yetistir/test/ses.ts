@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { agirlik, olcuSayisi, vurusHz, vuruslar, type Parca } from '../src/muzik.ts';
+import { agirlik, olcuBoyu, olcuSayisi, vurusHz, vuruslar, type Parca } from '../src/muzik.ts';
 import { HZ, PERDE, tinilar } from '../src/tini.ts';
 
 const kl = process.argv[2];
@@ -23,7 +23,7 @@ for (const { ad, hz, v } of tinilar()) {
     const dikis = Math.abs(v[0] - v[v.length - 1]);
     if (dikis > adim) throw Error(`${ad}: dikiş duyulur (${dikis.toFixed(3)} > ${adim.toFixed(3)})`);
   }
-  if (kl && hz !== HZ) wav(ad, v, hz);
+  if (kl && (hz !== HZ || /^(zilgit|bardak|tabla|konvoy|keklik|satir|mey|esaz|er)/.test(ad))) wav(ad, v, hz);
 }
 console.log(`${T.size} ses, ${(bayt / 1e6).toFixed(1)} MB bellek, ${Math.round(performance.now() - t0)} ms`);
 
@@ -54,18 +54,19 @@ function wav(ad: string, v: Float32Array, hz: number): void {
   v.forEach((x, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x)) * 32767), 44 + i * 2));
   writeFileSync(join(kl, `${ad}.wav`), b);
 }
-for (const [p, hiz] of [['menu', 10], ['sehir', 14], ['bulvar', 19], ['kir', 20], ['stat', 21], ['tarih', 23], ['halay', 18]] as [Parca, number][]) {
+for (const [p, hiz] of [['menu', 10], ['carsi', 14], ['gulistan', 17], ['bulvar', 19], ['kir', 20], ['dag', 22], ['stat', 21], ['tarih', 23], ['halay', 18]] as [Parca, number][]) {
   const on = (agirlik(p) / vurusHz(hiz)) / 4;
-  const N = Math.max(8, olcuSayisi(p));
-  const cik = new Float32Array(Math.ceil((N * 16 * on + 1.5) * HZ));
+  const N = p === 'carsi' ? 16 : Math.max(8, olcuSayisi(p));
+  const O = olcuBoyu(p);
+  const cik = new Float32Array(Math.ceil((N * O * on + 1.5) * HZ));
   let sayi = 0;
   for (let n = 0; n < N; n++)
-    for (let a = 0; a < 16; a++)
+    for (let a = 0; a < O; a++)
       for (const v of vuruslar(p, n, a, (hiz - 14) / 9)) {
         const s = T.get(v.ad);
         if (!s) throw Error(`${p}: ${v.ad} yok`);
         sayi++;
-        const i0 = Math.max(0, Math.round(((n * 16 + a) * on + v.gec) * HZ));
+        const i0 = Math.max(0, Math.round(((n * O + a) * on + v.gec) * HZ));
         const son = v.boy ? Math.min(v.boy * on, s.length / HZ / v.hiz - 0.05) * HZ : Infinity;
         for (let i = 0; i * v.hiz < s.length - 1 && i0 + i < cik.length && i < son + 0.22 * HZ; i++) {
           const x = i * v.hiz;
@@ -75,6 +76,6 @@ for (const [p, hiz] of [['menu', 10], ['sehir', 14], ['bulvar', 19], ['kir', 20]
       }
   const m = cik.reduce((t, x) => Math.max(t, Math.abs(x)), 0);
   const r = Math.sqrt(cik.reduce((t, x) => t + x * x, 0) / cik.length);
-  console.log(`${p}: ${Math.round(vurusHz(hiz) * 60)} vuruş/dk, ${(N * 16 * on).toFixed(0)} sn, saniyede ${(sayi / (N * 16 * on)).toFixed(0)} ses, tepe ${m.toFixed(2)}, ortalama ${(20 * Math.log10(r)).toFixed(1)} dB`);
+  console.log(`${p}: ${Math.round(vurusHz(hiz) * 60)} vuruş/dk, ${(N * O * on).toFixed(0)} sn, saniyede ${(sayi / (N * O * on)).toFixed(0)} ses, tepe ${m.toFixed(2)}, ortalama ${(20 * Math.log10(r)).toFixed(1)} dB`);
   if (kl) wav(`muzik_${p}`, cik.map((x) => x * (0.9 / Math.max(0.9, m))), HZ);
 }

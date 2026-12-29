@@ -4,7 +4,7 @@
  * KARISIK([sokak, …]) her engelin yanına o yerde toplanan malı dizer ve ikisinin renk ortaklığını (%) yazar; 25 üstü karışır.
  */
 import './tarayici.ts';
-import { GEZI_KUR, LANE_W, SOKAKLAR, araclar } from '../src/sim.ts';
+import { KURLAR, LANE_W, SOKAKLAR } from '../src/sim.ts';
 import type { Kind, Mal } from '../src/sim.ts';
 const w = window as any;
 const YER: Record<string, [number, Kind[]]> = {
@@ -46,7 +46,7 @@ w.ENGEL = (id: string, kinds: Kind[], uzak = 17): [string, number, ImageData][] 
     if (kind) {
       const o = g.ob(kind, ayak + uzak, 0);
       o.s += o.halfL;
-      o.x = kind === 'halay' ? LANE_W / 2 : 0;
+          o.x = 0;
     }
     g.sendeT = 0;
     v.player.visible = false;
@@ -71,14 +71,8 @@ w.ENGEL = (id: string, kinds: Kind[], uzak = 17): [string, number, ImageData][] 
     return [`${id} ${kind}`, n ? +(t / n).toFixed(0) : 0, d];
   });
 };
-export const ENGELLER: Record<string, Kind[]> = {
-  elma: ['tabure', 'meyve', 'cuval', 'triportor', 'bidon', 'sucuk', 'merdiven', 'araba', 'hamal', 'cekcek', 'kedi'],
-  carsi: ['tabure', 'meyve', 'cuval', 'triportor', 'karpuz', 'ortu', 'hali', 'tezgah', 'araba', 'hamal', 'motor'],
-  gulistan: ['tabure', 'meyve', 'plasbar', 'koni', 'branda', 'boybar', 'konteyner', 'moloz', 'triportor', 'hali', 'cam', 'tezgah', 'araba', 'baloncu', 'motor'],
-  ata: ['plasbar', 'koni', 'boybar', 'kamyonet', 'kamyon', 'rampa', 'alcakpano', 'askipano', 'takpano', 'oto', 'dolmus', 'otobus', 'kurye'],
-  ...Object.fromEntries(Object.entries(GEZI_KUR).map(([k, q]) => [k, [...new Set([...q!.alcak, ...q!.asili, ...q!.engel, ...(q!.hayvan ? [q!.hayvan] : []), ...araclar(k as 'kira', 100)])]])),
-};
-const MAL: Record<string, Mal[]> = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['gul'], ata: ['altin'], ozal: ['altin'], batiraman: ['atki'], stadyum: ['top'] };
+export const ENGELLER: Record<string, Kind[]> = Object.fromEntries(Object.entries(KURLAR).map(([k, q]) => [k, [...new Set([...q.atla, ...q.egil, ...q.kac, ...q.arac.map(([a]) => a), q.yeni.ad])]]));
+const MAL: Record<string, Mal[]> = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['cay'], ata: ['altin'], ozal: ['altin'], batiraman: ['para72'], stadyum: ['top'] };
 /** Rengin payı: Lab kutuları (parlaklık 25, renk 16 basamak) */
 const dagilim = (a: ImageData, bos: ImageData): Map<string, number> => {
   const m = new Map<string, number>();
@@ -104,13 +98,13 @@ w.KARISIK = (idler: string[], sutun = 6, uzak = 15) => {
     const k = Math.min(en, boy * 0.62);
     const kes = [(en - k) / 2, boy * 0.24, k, k * (T.boy / T.en)] as const;
     const ayak = g.s;
-    return (MAL[id] ?? [GEZI_KUR[id as 'kira']!.mal]).flatMap((mal) => {
+    return (MAL[id] ?? [KURLAR[id as 'kira'].mal]).flatMap((mal) => {
       const cek = (kind?: Kind, dizi = false) => {
         [g.obs, g.guller, g.s, g.sendeT] = [[], [], ayak, 0];
         if (kind) {
           const o = g.ob(kind, ayak + uzak, 0);
           o.s += o.halfL;
-          o.x = kind === 'halay' ? LANE_W / 2 : 0;
+          o.x = 0;
         }
         if (dizi) g.guller = [0, 2.4, 4.8, 7.2].map((q) => ({ s: ayak + uzak - 5 + q, x: -LANE_W, y: 0.7, got: false, mal }));
         v.engeller(g, 0);

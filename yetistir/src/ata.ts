@@ -305,30 +305,8 @@ export const duvarResmi = (aniso: number): THREE.CanvasTexture =>
     }
   }, aniso);
 
-// ------------------------------------------------------------------ Küçük eşyalar
-const bir = <T>(f: () => T): (() => T) => {
-  let v: T | undefined;
-  return () => (v ??= f());
-};
 /** Kaldırım kenarındaki siyah döküm baba */
 export const babaGeo = (): G => {
   const p = [[0.17, 0], [0.17, 0.06], [0.11, 0.15], [0.085, 0.24], [0.08, 0.55], [0.12, 0.6], [0.12, 0.65], [0.07, 0.71], [0.09, 0.82], [0.075, 0.9], [0.001, 0.95]].map(([x, y]) => new THREE.Vector2(x, y));
   return boya(new THREE.LatheGeometry(p, 9), 0x24272a);
 };
-/** Kuryenin arkasındaki kutu; yüzü oyunun kendi uydurma markası */
-export const kuryeKutu = bir((): THREE.Mesh => {
-  const map = doku('', 128, 128, (c) => {
-    c.fillStyle = '#c8451c';
-    c.fillRect(0, 0, 128, 128);
-    c.fillStyle = '#fff3dc';
-    c.font = "900 40px 'Segoe UI', Arial, sans-serif";
-    c.fillText('SICAK', 64, 44, 112);
-    c.fillText('PİDE', 64, 88, 112);
-    c.strokeStyle = 'rgba(0,0,0,.35)';
-    c.lineWidth = 5;
-    c.strokeRect(3, 3, 122, 122);
-  });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.48, 0.48), new THREE.MeshLambertMaterial({ map }));
-  m.castShadow = true;
-  return m;
-});

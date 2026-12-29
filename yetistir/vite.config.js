@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 
 const K = import.meta.dirname;
 /** Doku çizen dosyalar: biri değişince public/m/t eskir */
-export const DOKU_KODU = ['afis', 'ata', 'bulvar', 'dortyol', 'esya', 'gezi', 'geziesya', 'kulliye', 'site', 'stat', 'yol'];
+export const DOKU_KODU = ['afis', 'ata', 'bulvar', 'dortyol', 'esya', 'gezi', 'geziesya', 'kulliye', 'site', 'stat', 'yerlesya', 'yol'];
 export const dokuOzeti = () => {
   const h = createHash('sha1');
   for (const a of DOKU_KODU) h.update(readFileSync(join(K, `src/${a}.ts`), 'utf8').replace(/\r\n/g, '\n'));

@@ -17,6 +17,8 @@ export const PERDE: Record<string, number[]> = {
   baglama: [146.83, 196, 261.63, 329.63, 440, 587.33],
   zurna: [293.66, 392, 523.25],
   kaval: [440, 587.33, 783.99],
+  mey: [261.63, 329.63, 440],
+  esaz: [293.66, 392, 523.25],
 };
 
 type Rast = () => number;
@@ -131,6 +133,21 @@ function kaval(f: number, R: Rast): Float32Array<ArrayBuffer> {
   for (let i = 0; i < nefes.length; i++) nefes[i] *= 0.5 + 1.6 * Math.exp(-i / HZ / 0.06);
   return bitir(kat(v, nefes, 0.55), 0.7, 0.1);
 }
+/** Mey: kalın kamıştan, boğuk ve insan sesine yakın; ağır titrer */
+function mey(f: number, R: Rast): Float32Array<ArrayBuffer> {
+  const tepe = (hz: number, o: number, w: number) => Math.exp(-(((hz - o) / w) ** 2));
+  const v = ufle(f, 3.8, 0.06, [5, 0.011, 0.3], (n, hz) => (n % 2 ? 1 : 0.45) / n ** 1.15 + 0.5 * tepe(hz, 620, 230) + 0.22 * tepe(hz, 1500, 420), 11);
+  return bitir(kat(v, suz(gurultu(3.8, R), HZ, 'b', 1300, 1.5), 0.12), 0.7, 0.12);
+}
+/** Düğünün elektro bağlaması: manyetikten hoparlöre, hafif çatlak ve uzun */
+function esaz(f: number, R: Rast): Float32Array<ArrayBuffer> {
+  const sn = 1.9;
+  const v = tel(f * 1.0016, sn, R, 0.8, 3.4);
+  kat(v, tel(f * 0.9984, sn, R, 0.78, 3.1), 0.9, Math.round(0.003 * HZ));
+  bitir(v, 1, 0.02);
+  for (let i = 0; i < v.length; i++) v[i] = Math.tanh(v[i] * 3.6) * 0.8;
+  return bitir(kat(suz(suz(v.slice(), HZ, 'a', 4200), HZ, 'u', 160), suz(v, HZ, 'b', 1500, 1.1), 0.6), 0.75, 0.25);
+}
 /** Gerili deri: perde vuruşta tiz başlar, hemen oturur */
 function deri(f0: number, f1: number, inis: number, sonme: number, sn: number): Float32Array {
   const v = yer(sn);
@@ -152,12 +169,128 @@ const ziller = (R: Rast, sn: number, sonme: number) => {
   }
   return kat(v, vur(sn, R, sonme * 0.7, 'u', 6500), 0.6);
 };
+/** Erbanenin kasnağındaki halkalar: vuruştan sonra şıngırdayarak durulur */
+const halkalar = (R: Rast, sn: number, sonme: number) => {
+  const v = yer(sn);
+  for (let k = 0; k < 16; k++) {
+    const t0 = R() ** 1.7 * sonme * 2.2;
+    const f = 3100 + R() * 4200;
+    for (let i = Math.round(t0 * HZ); i < v.length; i++) v[i] += (Math.sin((P2 * f * i) / HZ) + 0.6 * Math.sin((P2 * f * 1.47 * i) / HZ)) * Math.exp(-(i / HZ - t0) / 0.022) * (1 - (0.6 * k) / 16) * 0.3;
+  }
+  return v;
+};
 const alkis = (R: Rast) => {
   const v = yer(0.3);
   // Birkaç kişi aynı anda vurmaz: her biri birkaç milisaniye kayar
   for (let k = 0; k < 7; k++) kat(v, vur(0.16, R, 0.014 + R() * 0.02, 'b', 950 + R() * 900, 1.1), 0.5 + R() * 0.5, Math.round(R() * 0.022 * HZ));
   return bitir(v, 0.7);
 };
+
+// ------------------------------------------------------------------ Batman'ın sesleri: arada bir duyulanlar
+
+/** Zılgıt: birkaç kadın, dil damağa vurdukça ses ikiye bölünür; tepeye çıkıp sonunda düşer */
+function zilgit(R: Rast): Float32Array<ArrayBuffer> {
+  const v = yer(1.9);
+  for (let k = 0; k < 4; k++) {
+    const [f0, hiz, bas, sn] = [820 + R() * 260, 10.5 + R() * 2.5, k * 0.07 + R() * 0.1, 1.35 + R() * 0.3];
+    let [e, dil] = [R(), R()];
+    const b = yer(sn);
+    for (let i = 0; i < b.length; i++) {
+      const u = i / b.length;
+      dil += hiz / HZ;
+      const vurus = 0.5 + 0.5 * Math.sin(P2 * dil);
+      e += (f0 * (0.86 + 0.14 * Math.min(1, u * 7) - 0.16 * Math.max(0, u - 0.86) * 7) * (1 + 0.075 * vurus)) / HZ;
+      b[i] = (Math.sin(P2 * e) + (0.55 - 0.2 * vurus) * Math.sin(P2 * 2 * e) + 0.4 * vurus * Math.sin(P2 * 3 * e) + 0.12 * Math.sin(P2 * 4 * e)) * (0.22 + 0.78 * vurus ** 1.5) * Math.min(1, u * 14) * Math.min(1, (1 - u) * 9);
+    }
+    // Biri önde çeker, ötekiler arkadan katılır; yoksa titreme birbirine karışıp silinir
+    kat(v, b, k ? 0.28 + R() * 0.14 : 1.2, Math.round(bas * HZ));
+  }
+  return bitir(v, 0.8);
+}
+/** Kasabın satırı: kütükte dört beş vuruş, arkasından bıçak bilemesi */
+function satir(R: Rast, bile: boolean): Float32Array<ArrayBuffer> {
+  const v = yer(2.3);
+  const n = bile ? 3 : 6;
+  for (let i = 0; i < n; i++) {
+    const g = 0.7 + R() * 0.4;
+    const t = Math.round((0.02 + i * 0.21 + R() * 0.025) * HZ);
+    kat(v, deri(640, 410, 0.008, 0.035, 0.3), 0.7 * g, t);
+    kat(v, vur(0.12, R, 0.012, 'b', 1700, 1), 1.6 * g, t);
+    kat(v, celik(R, 2900, 0.05, 0.25), 0.12 * g, t);
+  }
+  if (bile) for (let i = 0; i < 4; i++) {
+    const b = celik(R, i % 2 ? 3500 : 3000, 0.09, 0.3);
+    const s = suz(gurultu(0.3, R), HZ, 'b', 4300, 1.6);
+    for (let k = 0; k < b.length; k++) b[k] = (b[k] * 0.35 + s[k] * 0.9) * Math.sin(Math.PI * Math.min(1, k / b.length)) ** 0.6;
+    kat(v, b, 0.8, Math.round((0.85 + i * 0.32) * HZ));
+  }
+  return bitir(v, 0.75);
+}
+/** Vurulan çelik ya da cam: birbirinin katı olmayan tınılar */
+function celik(R: Rast, f: number, sonme: number, sn: number): Float32Array {
+  const v = yer(sn);
+  for (const [m, g, k] of [[1, 1, 1], [2.32, 0.5, 0.6], [2.76, 0.4, 0.55], [4.1, 0.2, 0.35]]) {
+    const w = (P2 * f * m * (1 + (R() - 0.5) * 0.01)) / HZ;
+    if (w < 3) for (let i = 0; i < v.length; i++) v[i] += g * Math.sin(w * i) * Math.exp(-i / HZ / (sonme * k));
+  }
+  return v;
+}
+/** İnce belli bardakta kaşık: karıştırır, kenara iki kez vurur, tabağa bırakır */
+function bardak(R: Rast): Float32Array<ArrayBuffer> {
+  const v = yer(2.2);
+  const f = 2350 + R() * 500;
+  const n = 7 + Math.floor(R() * 3);
+  for (let i = 0; i < n; i++) kat(v, celik(R, f * (i % 2 ? 1.04 : 1), 0.05, 0.25), 0.45 + R() * 0.3, Math.round((i * 0.118 + R() * 0.02) * HZ));
+  for (const t of [0.1, 0.27]) kat(v, celik(R, f * 0.97, 0.16, 0.7), 1, Math.round((n * 0.118 + t) * HZ));
+  kat(v, celik(R, 1500, 0.05, 0.3), 0.7, Math.round((n * 0.118 + 0.58) * HZ));
+  return bitir(v, 0.7);
+}
+/** Çarşı: tablanın tekeri taşta takırdar, kefeli terazi şangırdar */
+function tabla(R: Rast): Float32Array<ArrayBuffer> {
+  const v = yer(2.4);
+  for (let t = 0; t < 1.3; t += 0.085 + R() * 0.05) {
+    kat(v, deri(420, 300, 0.01, 0.025, 0.15), 0.3 + R() * 0.4, Math.round(t * HZ));
+    kat(v, vur(0.08, R, 0.012, 'b', 900 + R() * 700, 1.2), 0.5 + R() * 0.7, Math.round(t * HZ));
+  }
+  for (const [t, f] of [[1.45, 1250], [1.6, 1420], [1.86, 1250]]) kat(v, celik(R, f, 0.11, 0.5), 0.55, Math.round(t * HZ));
+  return bitir(v, 0.7);
+}
+/** Düğün konvoyu: gelin arabasının peşinde "dıt dıt, dı-dı-dıt" diye korna çalanlar, biraz uzaktan */
+function konvoy(R: Rast): Float32Array<ArrayBuffer> {
+  const v = yer(3.1);
+  const bas = (t: number, sn: number, f: number, g: number) => {
+    const b = yer(sn);
+    for (const [m, k] of [[1, 1], [1.26, 0.9]]) for (let n = 1; n < 8; n++) for (let i = 0; i < b.length; i++) b[i] += (k / n) * Math.sin((P2 * f * m * n * i) / HZ);
+    for (let i = 0; i < b.length; i++) b[i] *= Math.min(1, i / 160, (b.length - i) / 260);
+    kat(v, b, g, Math.round(t * HZ));
+  };
+  const D: [number, number][] = [[0, 0.17], [0.32, 0.17], [0.64, 0.09], [0.8, 0.09], [0.96, 0.24]];
+  const f = 370 + R() * 50;
+  for (const [t, sn] of D) bas(t, sn, f, 1);
+  for (const [t, sn] of D) bas(1.32 + t, sn, f * 1.19, 0.6);
+  suz(suz(v, HZ, 'a', 2300), HZ, 'u', 300);
+  // Binaların arasında yankılanır
+  return bitir(kat(v, v.slice(), 0.28, Math.round(0.19 * HZ)), 0.7, 0.1);
+}
+/** Kınalı keklik: "gıg gıg gıg gıgırak" diye hızlanan ötüş */
+function keklik(R: Rast): Float32Array<ArrayBuffer> {
+  const v = yer(2.6);
+  const f0 = 560 + R() * 80;
+  const ot = (t: number, sn: number, k: number, g: number) => {
+    const b = yer(sn);
+    let e = 0;
+    for (let i = 0; i < b.length; i++) {
+      const u = i / b.length;
+      e = (e + (f0 * k * (0.86 + 0.3 * Math.sin(Math.PI * u))) / HZ) % 1;
+      b[i] = (e * 2 - 1 + (R() - 0.5) * 0.5) * Math.sin(Math.PI * u) ** 0.6;
+    }
+    kat(v, kat(suz(b.slice(), HZ, 'b', 1650, 2.4), suz(b, HZ, 'b', 2900, 3), 0.6), g, Math.round(t * HZ));
+  };
+  let t = 0;
+  for (let i = 0; i < 5; i++, t += 0.27 - i * 0.022) ot(t, 0.085, 1, 0.5 + i * 0.09);
+  for (let i = 0; i < 3; i++, t += 0.36) ot(t, 0.07, 1.05, 0.85), ot(t + 0.1, 0.17, 1.22, 1);
+  return bitir(v, 0.7);
+}
 
 // ------------------------------------------------------------------ Ayak
 
@@ -182,6 +315,13 @@ function doner(R: Rast, isle: (v: Float32Array) => Float32Array, sn = DONUS): Fl
   const v = h.slice(0, h.length - ek);
   for (let i = 0; i < ek; i++) v[i] = v[i] * Math.sqrt(i / ek) + h[v.length + i] * Math.sqrt(1 - i / ek);
   return v;
+}
+/** Dönen sesi süzer: süzgeç önce bir tur ısınır, başa dönerken tıklamaz */
+function suzDon(v: Float32Array, tip: 'a' | 'u' | 'b', f: number, q = 0.7): Float32Array {
+  const c = new Float32Array(v.length * 2);
+  c.set(v);
+  c.set(v, v.length);
+  return suz(c, HZ_ORTAM, tip, f, q).slice(v.length);
 }
 /** Yavaş iniş çıkış: dönüşün başı ile sonu tutar */
 function dalga(v: Float32Array, R: Rast, az: number, cok: number, sik = 4): Float32Array {
@@ -222,8 +362,8 @@ function kalabalik(R: Rast): Float32Array<ArrayBuffer> {
       t += 0.5 + R() * 2.2;
     }
   }
-  kat(v, suz(doner(R, (g) => suz(g, HZ_ORTAM, 'b', 480, 0.6)), HZ_ORTAM, 'a', 1800), 0.5);
-  return bitir(suz(suz(v, HZ_ORTAM, 'a', 3200), HZ_ORTAM, 'u', 230), 0.8, 0) as Float32Array<ArrayBuffer>;
+  kat(v, doner(R, (g) => suz(suz(g, HZ_ORTAM, 'b', 480, 0.6), HZ_ORTAM, 'a', 1800)), 0.5);
+  return bitir(suzDon(suzDon(v, 'a', 3200), 'u', 230), 0.8, 0) as Float32Array<ArrayBuffer>;
 }
 /** Cadde: uzak uğultu, arada geçen arabalar */
 function trafik(R: Rast): Float32Array<ArrayBuffer> {
@@ -297,6 +437,40 @@ function dag(R: Rast): Float32Array<ArrayBuffer> {
   return bitir(v, 0.7, 0) as Float32Array<ArrayBuffer>;
 }
 
+/** At başlı petrol pompası: üç inip kalkış; yatağı gıcırdar, motoru pat pat atar, dibe varınca tok vurur */
+function pompa(R: Rast): Float32Array<ArrayBuffer> {
+  const v = yer(DONUS, HZ_ORTAM);
+  const boy = DONUS / 3;
+  for (let k = 0; k < 6; k++) {
+    // Gıcırtı: tutunup kayan demir
+    const [sn, f0, f1] = k % 2 ? [1.0, 150, 95] : [1.15, 88, 165];
+    const b = yer(sn, HZ_ORTAM);
+    let e = 0;
+    for (let i = 0; i < b.length; i++) {
+      const u = i / b.length;
+      e += (f0 + (f1 - f0) * u + 9 * Math.sin(P2 * 6 * u)) / HZ_ORTAM;
+      if (e >= 1) (e -= 1), (b[i] = 0.7 + R() * 0.6);
+    }
+    const c = kat(suz(b.slice(), HZ_ORTAM, 'b', k % 2 ? 1050 : 1250, 9), suz(b, HZ_ORTAM, 'b', k % 2 ? 2100 : 2450, 11), 0.7);
+    for (let i = 0; i < c.length; i++) c[i] *= Math.sin((Math.PI * i) / c.length) * 5;
+    kat(v, c, 1, Math.round((k * (boy / 2) + 0.2) * HZ_ORTAM), true);
+    const t = yer(0.4, HZ_ORTAM);
+    for (let i = 0; i < t.length; i++) t[i] = (Math.sin((P2 * 190 * i) / HZ_ORTAM) + 0.7 * Math.sin((P2 * 455 * i) / HZ_ORTAM)) * Math.exp(-i / HZ_ORTAM / 0.06);
+    kat(v, t, 0.55, Math.round((k * (boy / 2) + 1.38) * HZ_ORTAM), true);
+  }
+  return bitir(patpat(v, R, 63, 0.3, 480), 0.8, 0) as Float32Array<ArrayBuffer>;
+}
+/** Motorun atışları: dönüşe tam sığan sayıda */
+function patpat(v: Float32Array, R: Rast, adet: number, g: number, f: number): Float32Array {
+  for (let k = 0; k < adet; k++) {
+    const b = suz(gurultu(0.09, R, HZ_ORTAM).map((x, i) => x * Math.exp(-i / HZ_ORTAM / 0.016)), HZ_ORTAM, 'b', f, 1.3);
+    kat(v, b, g * 3 * (k % 4 ? 0.75 : 1), Math.round((k / adet) * v.length + R() * 60), true);
+  }
+  return v;
+}
+/** Dicle'de gezi teknesi: uzaktan pat pat motor, gövdeye çarpan su */
+const tekne = (R: Rast) => bitir(patpat(dalga(doner(R, (g) => suz(g, HZ_ORTAM, 'b', 700, 0.6)), R, 0.02, 0.12, 5), R, 81, 0.7, 560), 0.8, 0) as Float32Array<ArrayBuffer>;
+
 // ------------------------------------------------------------------ Hepsi
 
 /** Sırayla üretir; önce müzik ve ayak, sonra sokak */
@@ -308,10 +482,17 @@ export function* tinilar(): Generator<Tini> {
   yield { ad: 'cubuk', hz: HZ, v: bitir(kat(kat(vur(0.16, R, 0.016, 'b', 2500, 0.8), deri(480, 330, 0.008, 0.022, 0.16), 0.35), vur(0.16, R, 0.03, 'b', 900, 1.2), 0.5), 0.6) };
   yield { ad: 'dum', hz: HZ, v: bitir(kat(kat(kat(deri(200, 122, 0.02, 0.12, 0.6), deri(560, 400, 0.012, 0.04, 0.3), 0.4), vur(0.15, R, 0.025, 'b', 750, 0.8), 1.6), ziller(R, 0.5, 0.05), 0.06), 0.85) };
   yield { ad: 'tek', hz: HZ, v: bitir(kat(kat(deri(560, 430, 0.01, 0.03, 0.4), vur(0.1, R, 0.012, 'b', 2600), 1), ziller(R, 0.4, 0.07), 0.25), 0.6) };
+  // Erbane: koca kasnak, ortası tok, kenarı şak; ikisinde de halkalar şıngırdar
+  yield { ad: 'erdum', hz: HZ, v: bitir(kat(kat(kat(deri(190, 108, 0.022, 0.16, 0.7), deri(500, 370, 0.012, 0.05, 0.3), 0.45), vur(0.15, R, 0.025, 'b', 700, 0.8), 1.5), halkalar(R, 0.6, 0.11), 0.3), 0.85) };
+  yield { ad: 'ertek', hz: HZ, v: bitir(kat(kat(deri(620, 470, 0.008, 0.035, 0.4), vur(0.1, R, 0.012, 'b', 2300), 1.1), halkalar(R, 0.4, 0.07), 0.45), 0.65) };
+  yield { ad: 'erhalka', hz: HZ, v: bitir(halkalar(R, 0.4, 0.08), 0.42) };
   yield { ad: 'zil', hz: HZ, v: bitir(ziller(R, 0.35, 0.06), 0.4) };
   yield { ad: 'alkis', hz: HZ, v: alkis(R) };
   for (const y of ['tas', 'cim'] as const) for (let i = 0; i < 4; i++) yield { ad: `${y}${i}`, hz: HZ, v: adim(y, R) };
   for (const [i, f] of PERDE.zurna.entries()) yield { ad: `zurna${i}`, hz: HZ, v: zurna(f, R) };
+  for (const [i, f] of PERDE.esaz.entries()) yield { ad: `esaz${i}`, hz: HZ, v: esaz(f, R) };
   for (const [i, f] of PERDE.kaval.entries()) yield { ad: `kaval${i}`, hz: HZ, v: kaval(f, R) };
-  for (const [ad, uret] of Object.entries({ su, ruzgar, trafik, kus, dag, kalabalik })) yield { ad, hz: HZ_ORTAM, v: uret(R) };
+  for (const [i, f] of PERDE.mey.entries()) yield { ad: `mey${i}`, hz: HZ, v: mey(f, R) };
+  for (let i = 0; i < 2; i++) for (const [ad, uret] of Object.entries({ zilgit, bardak, tabla, konvoy, keklik, satir: (r: Rast) => satir(r, i > 0) })) yield { ad: `${ad}${i}`, hz: HZ, v: uret(R) };
+  for (const [ad, uret] of Object.entries({ su, ruzgar, trafik, kus, dag, kalabalik, pompa, tekne })) yield { ad, hz: HZ_ORTAM, v: uret(R) };
 }

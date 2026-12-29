@@ -1,6 +1,7 @@
 import { Sfx } from './audio.ts';
-import { ARAC, AYAR, BAS, DONGU, GEZI, SOKAKLAR, STAT, Sim, cikilir, sokakta } from './sim.ts';
+import { YURUR, AYAR, BAS, DONGU, GEZI, SOKAKLAR, STAT, Sim, cikilir, rampaMi, sokakta } from './sim.ts';
 import type { Ev, Guc, Kind, Mal } from './sim.ts';
+import { SURUM } from './hazir.ts';
 import { KOSANLAR } from './kosanlar.ts';
 import { DEVAM_ENAZ, DEVAM_HAKKI, REKLAM_SN, bosMu, boslukSay, esnaflariAl, gorselYolu, reklamSec, resimleriIndir, say, sokaktakiler, waAdres, waNumara } from './esnaf.ts';
 import { KATEGORILER, RENKLER } from './esnaflar.js';
@@ -17,41 +18,35 @@ const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
  * Çarpılan şeyin sahibi ve sözü. Batman ağzı kuralları: sonda erkeğe "lo"; "ma" yalnız "sanki" anlamında; "-isan" eki yok.
  */
 const SOZ: Record<Kind, [string, string[]]> = {
-  tezgah: ['Pazarcı', ['Tezgâhı devirdin lo!', 'Domatesler gitti lo!']],
+  tabla: ['Tablacı', ['Tablaya çarptın lo!', 'Meyveler ezildi lo!']],
+  sebzekasa: ['Manav', ['Patlıcanlar yola saçıldı lo!', 'Kasaları yeni dizdim lo!']],
+  boyaci: ['Boyacı', ['Boyalar döküldü lo!', 'Sandığımı devirdin lo!']],
+  kitaplik: ['Öğretmen', ['Kitaplar yere saçıldı lo!']],
+  sahne: ['Müzisyen', ['Sahneye çarpma lo, üstüne çık!']],
+  pompa: ['Petrolcü', ['At başını durdurdun lo!']],
+  borular: ['Petrolcü', ['Borulara çarpma lo, üstüne çık!']],
+  gazoz: ['Bakkal', ['Gazozlar kırıldı lo!', 'Üstünden atlasaydın ya lo!']],
+  bayrakci: ['Bayrakçı', ['Bayrakları yere düşürdün lo!']],
+  minikale: ['Antrenör', ['Kaleyi devirdin lo!', 'Topu at dedim, kendini değil lo!']],
+  yedek: ['Antrenör', ['Yedeklere çarptın lo!']],
+  posta: ['Kapıcı', ['Mektuplar uçtu lo!']],
+  camasir: ['Komşu', ['Çamaşırları yeni astım!', 'Çarşafı yere düşürdün!']],
+  odun: ['Köylü', ['Odunları yeni kırdım lo!']],
+  cesme: ['Çoban', ['Çeşmeye çarptın lo, su içseydin!']],
+  aglik: ['Balıkçı', ['Ağı yeni gerdim lo!']],
+  kup: ['Çömlekçi', ['Küpler kırıldı lo!', 'Dedemden kalma küptü lo!']],
+  basamak: ['Taş ustası', ['Kayaya çarpma lo, üstüne çık!']],
+  tablaci: ['Tablacı', ['Tablayı devirdin lo!', 'Narlar gitti lo!']],
+  yesillikci: ['Tablacı', ['Lahanalar yola yuvarlandı lo!', 'Yeşillikler ezildi lo!']],
   cuval: ['Baharatçı', ['İsotum yere döküldü lo!']],
-  karpuz: ['Karpuzcu', ['Karpuzlarım gitti lo!', 'En tatlısını kırdın lo!']],
-  tabure: ['Nene', ['Taburemi devirdin lo!']],
   branda: ['Butikçi', ['Elbiseleri yeni asmıştım!']],
-  cam: ['Camcı', ['Cam var lo, cam!']],
-  hali: ['Halıcı', ['Halıyı düşürdün lo!']],
-  araba: ['Hamal', ['Yol ver lo, yük var!']],
-  baloncu: ['Baloncu', ['Balonlar uçtu lo!']],
-  halay: ['Halaybaşı', ['Halaya girecektin haber vereydin lo!', 'Halayı bozdun lo!']],
-  yaya: ['Nene', ['Yavaş lo, düşüyordum!']],
-  simitci: ['Simitçi', ['Simitler yere döküldü lo!']],
-  motor: ['Motorcu', ['Önüne bak lo!']],
-  cocuk: ['Nene', ['Çocuğa dikkat et lo!']],
-  bidon: ['Peynirci', ['Peynir bidonum gitti lo!', 'Otlu peynir yere döküldü lo!']],
-  kedi: ['Peynirci', ['Kedi peyniri kaptı, tut lo!']],
-  sucuk: ['Mumbarcı', ['Mumbarları yeni asmıştım lo!', 'Mumbarlar yere düştü lo!']],
-  merdiven: ['Usta', ['Merdiveni görmedin mi lo!']],
-  hamal: ['Hamal', ['Sırtımda yük var lo!', 'Belim gitti lo!']],
-  cekcek: ['Çırak', ['Yeri yeni yıkadım lo!']],
+  mumbar: ['Mumbarcı', ['Mumbarları yeni asmıştım lo!', 'Mumbarlar yere düştü lo!']],
   ortu: ['Tablacı', ['Brandayı başıma yıktın lo!', 'Brandayı yeni germiştim lo!']],
   pano: ['Reklamcı', ['Panoyu görmedin mi lo!', 'Panoyu yeni diktik lo!']],
   havuz: ['Amca', ['Havuza düştün lo!', 'Üstün başın ıslandı lo!']],
-  plasbar: ['Usta', ['Bariyeri devirdin lo!', 'Üstünden atlasaydın ya lo!']],
-  koni: ['Usta', ['Konileri dağıttın lo!', 'Yolu yeni kapattık lo!']],
-  meyve: ['Manav', ['Portakallar yola saçıldı lo!', 'Kasaları devirdin lo!']],
-  boybar: ['Usta', ['Eğilseydin ya lo!', 'Koca bariyeri görmedin mi lo!']],
   boru: ['Petrolcü', ['Boruya çarptın lo!', 'Petrol hattı bu lo, eğil!']],
-  konteyner: ['Temizlikçi', ['Çöpü yola döktün lo!', 'Konteyneri görmedin mi lo!']],
-  moloz: ['Usta', ['Molozu yeni doldurduk lo!']],
-  triportor: ['Triportörcü', ['Karpuzlar gitti lo!', 'Önüme atlama lo!']],
-  kamyonet: ['Karpuzcu', ['Karpuzları ezdin lo!', 'Kamyoneti çizdin lo!']],
-  traktor: ['Çiftçi', ['Saman yola döküldü lo!', 'Traktörün önüne çıkma lo!']],
-  kamyon: ['Kamyoncu', ['Yolu kapatma lo!', 'Koca kamyonu görmedin mi lo!']],
-  rampa: ['Çekici', ['Rampadan çıkacaktın lo!']],
+  rampa: ['Çekici', ['Rampadan uçacaktın lo!']],
+  kalas: ['Esnaf', ['Kalası yeni dayamıştım lo!', 'Çıkacaksan düzgün çık lo!']],
   heykel: ['Amca', ['Koca heykeli görmedin mi lo!']],
   oto: ['Şoför', ['Arabayı çizdin lo!', 'Yolun ortasında ne işin var lo!']],
   otobus: ['Otobüsçü', ['Durak ileride lo!', 'Otobüsün önüne atlama lo!']],
@@ -59,34 +54,90 @@ const SOZ: Record<Kind, [string, string[]]> = {
   askipano: ['Reklamcı', ['Panoyu başıma yıktın lo!', 'Eğilseydin ya lo!']],
   takpano: ['Reklamcı', ['Koca panoyu görmedin mi lo!', 'Eğilseydin ya lo!']],
   dolmus: ['Dolmuşçu', ['Bineceksen el et lo!', 'Dolmuşu çizdin lo!']],
-  kurye: ['Kurye', ['Pide soğuyor lo, çekil!', 'Siparişler döküldü lo!']],
-  yolcu: ['Yolcu', ['Dolmuşu kaçırdım lo!', 'Önüme çıkma lo!']],
-  piknik: ['Nene', ['Sofrayı dağıttın lo!', 'Çayımız döküldü lo!']],
   flama: ['Genç', ['Süsleri yeni astık lo!']],
   misirci: ['Mısırcı', ['Mısırlar yere döküldü lo!', 'Kazanı devirdin lo!']],
-  pamukcu: ['Pamuk şekerci', ['Şekerlerim gitti lo!']],
-  bisikletli: ['Bisikletli', ['Önüne bak lo!']],
   mangal: ['Mangalcı', ['Mangalı devirdin lo!', 'Ciğerler yere düştü lo!']],
-  koyun: ['Çoban', ['Sürüyü dağıttın lo!', 'Koyunlar kaçtı lo!']],
   balikci: ['Balıkçı', ['Alabalıklar gitti lo!', 'Tezgâhı devirdin lo!']],
-  kayik: ['Kayıkçı', ['Kayığı yeni boyadım lo!']],
   comlek: ['Çömlekçi', ['Çömleklerim kırıldı lo!']],
   kilim: ['Kilimci', ['Kilimlerimi yere serdin lo!', 'O kilimi elde dokudum lo!']],
   hediyelik: ['Hediyelikçi', ['Tabaklar kırıldı lo!', 'Tezgâhı devirdin lo!']],
-  keci: ['Çoban', ['Keçileri ürküttün lo!']],
   calicit: ['Bahçıvan', ['Çiti yeni budadım lo!']],
   gulkemer: ['Bahçıvan', ['Güllerimi kırdın lo!']],
-  cimbicme: ['Bahçıvan', ['Çim biçiyorum lo, görmüyor musun!']],
   caymasa: ['Çaycı', ['Çaylar döküldü lo!', 'Masayı devirdin lo!']],
   kofteci: ['Köfteci', ['Köfteler yere döküldü lo!', 'Ekmek arası yapıyordum lo!']],
   engelcik: ['Antrenör', ['Zıpla dedim, yıkma lo!', 'Dizlerini kaldır lo!']],
-  huni: ['Antrenör', ['Hunileri yeni dizdim lo!', 'Hunilerin içinden değil lo!']],
   filet: ['Antrenör', ['Fileyi yırttın lo!', 'Eğilseydin ya lo!']],
   baraj: ['Antrenör', ['Barajı dağıttın lo!', 'Frikik çalışıyorduk lo!']],
   topkafes: ['Malzemeci', ['Topları yeni topladım lo!', 'Toplar sahaya dağıldı lo!']],
-  futbolcu: ['Topçu', ['Isınıyorduk lo!', 'Sen de takıma gel lo!']],
-  calim: ['Topçu', ['Çalımımı bozdun lo!', 'Faul lo, faul!']],
-  toplar: ['Malzemeci', ['Toplar kaçtı lo, tut!']],
+  teneke: ['Peynirci', ['Peynir tenekelerini devirdin lo!', 'Üstünden atlasaydın ya lo!']],
+  legen: ['Sakatatçı', ['İşkembeleri yeni yıkadım lo!', 'Leğeni devirdin lo!']],
+  kelleci: ['Kelleci', ['Kelleler yere düştü lo!', 'Masayı devirdin lo!']],
+  iskembeci: ['İşkembeci', ['İşkembeleri yeni temizledim lo!', 'Leğeni devirdin lo!']],
+  bidon: ['Peynirci', ['Bidonları yeni dizdim lo!']],
+  karpuz: ['Manav', ['Karpuzlar yarıldı lo!']],
+  cicek: ['Çiçekçi', ['Çiçekleri ezdin lo!']],
+  cicekci: ['Çiçekçi', ['Kovaları devirdin lo!', 'Çiçekler yere serildi lo!']],
+  manken: ['Butikçi', ['Mankeni devirdin lo!', 'Elbiseler kirlendi lo!']],
+  saksi: ['Bahçıvan', ['Saksıyı kırdın lo!']],
+  durak: ['Dolmuşçu', ['Durağa girdin lo!', 'Bineceksen sırada bekle lo!']],
+  bufe: ['Büfeci', ['Gazeteler uçtu lo!', 'Büfeyi yıkacaktın lo!']],
+  isikpano: ['Elektrikçi', ['Işıkları söndürdün lo!']],
+  isikkemer: ['Elektrikçi', ['Ampulleri yeni taktım lo!', 'Eğilseydin ya lo!']],
+  ledpano: ['Reklamcı', ['Ekranı çatlattın lo!']],
+  kestane: ['Kestaneci', ['Kestaneler gitti lo!', 'Mangal sıcak, dikkat et lo!']],
+  bank: ['Amca', ['Bankta oturuyordum lo!']],
+  pamukcu: ['Şekerci', ['Pamuk şekerler yere yapıştı lo!']],
+  bisiklet: ['Bisikletçi', ['Bisikletleri devirdin lo!']],
+  baloncu: ['Baloncu', ['Balonlar uçtu lo!', 'Balonlarımı patlattın lo!']],
+  cardak: ['Amca', ['Çardağı başımıza yıktın lo!']],
+  boruhat: ['Petrolcü', ['Petrol hattı bu lo, üstünden atla!']],
+  varil: ['Petrolcü', ['Variller yuvarlandı lo!']],
+  karpuzcu: ['Karpuzcu', ['Karpuzları ezdin lo!', 'Daha yeni dizmiştim lo!']],
+  turnike: ['Görevli', ['Biletin nerede lo!', 'Turnikeden atladın lo!']],
+  pankart: ['Taraftar', ['Pankartı yırttın lo!', 'Eğilseydin ya lo!']],
+  gise: ['Gişeci', ['Sıraya gir lo!', 'Gişeye çarptın lo!']],
+  formaci: ['Formacı', ['Formalar yere düştü lo!']],
+  tahterevalli: ['Komşu', ['Tahterevalliyi kırdın lo!']],
+  kaydirak: ['Komşu', ['Kaydırağa ters çıkılmaz lo!']],
+  tasduvar: ['Çoban', ['Duvarı yeni örmüştüm lo!']],
+  dal: ['Çoban', ['Dala kafanı vurdun lo!']],
+  kovan: ['Arıcı', ['Arılar kızdı, kaç lo!', 'Kovanı devirdin lo!']],
+  cadir: ['Yaylacı', ['Çadırı başıma yıktın lo!']],
+  sandal: ['Balıkçı', ['Sandalı yeni boyadım lo!']],
+  agkapi: ['Balıkçı', ['Ağa takıldın lo!', 'Ağı yırttın lo!']],
+  cayci: ['Çaycı', ['Semaveri devirdin lo!', 'Çaylar döküldü lo!']],
+  tasblok: ['Taş ustası', ['Taşı daha yeni oydum lo!']],
+  dokuma: ['Kilimci', ['İpler karıştı lo!', 'Tezgâhı devirdin lo!']],
+  iskele: ['Taş ustası', ['İskeleye çarpma lo, üstüne çık!']],
+  balya: ['Çiftçi', ['Balyaları yeni dizdim lo!', 'Saman yola döküldü lo!']],
+  tulum: ['Peynirci', ['Tulumları yeni bağladım lo!']],
+  baharat: ['Baharatçı', ['İsotla kimyon birbirine karıştı lo!']],
+  ayakkabi: ['Ayakkabıcı', ['Çiftleri karıştırdın lo!']],
+  ilankule: ['Reklamcı', ['Afişleri yeni yapıştırdım lo!']],
+  isikagac: ['Elektrikçi', ['Ağacın ışıkları söndü lo!']],
+  satranc: ['Amca', ['Tam mat ediyordum lo!', 'Taşlar yere saçıldı lo!']],
+  makara: ['Petrolcü', ['Kablo çözüldü lo!']],
+  kupa: ['Taraftar', ['Kupaya dikkat lo!']],
+  taktik: ['Antrenör', ['Taktiği bozdun lo!']],
+  kumhavuz: ['Komşu', ['Çocuğun kalesini yıktın lo!']],
+  yayik: ['Yaylacı', ['Ayran yere döküldü lo!']],
+  kelek: ['Balıkçı', ['Kelekler patladı lo!']],
+  bakirci: ['Bakırcı', ['Tepsileri yeni dövdüm lo!', 'İbrikler ezildi lo!']],
+};
+/** Açılıştaki koşanın boydan resmi: önce seçili olan iner, ötekiler sayfa boşa çıkınca */
+const boyAdres = (id: string): string => `${import.meta.env.BASE_URL}m/t/boy_${id}.webp${SURUM}`;
+function boydan(id: string): void {
+  const m = $('boydan') as HTMLImageElement;
+  if (m.src.endsWith(boyAdres(id))) return;
+  m.src = boyAdres(id);
+  m.getAnimations().forEach((a) => a.cancel());
+  m.animate([{ opacity: 0, transform: 'translateX(5%)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+}
+/** Menü ve göstergeler ekranla büyür: dizüstünde 1, dev ekranda 4 kata kadar */
+const olcekle = (): void => {
+  const [w, h] = [innerWidth, innerHeight];
+  const o = w > h ? Math.min(w / 1366, h / 768) : Math.min(w / 460, h / 900);
+  document.documentElement.style.setProperty('--o', Math.max(1, Math.min(4, o)).toFixed(3));
 };
 /** Kilime binince aşağıdan bağırılanlar */
 const UCUS = ['Ma uçuyorsun lo!', 'Kilim nereye gidiyor lo!', 'Yavaş git, düşme lo!', 'Kurban olayım, bizi de al lo!'];
@@ -96,6 +147,8 @@ const KOVALA = ['Dur lo, kaçma!', 'Gel lo buraya!', 'Yakalarsam görürsün lo!
 const ATLATTI = ['Soluğum kesildi lo!', 'Bir daha buradan geçme lo!', 'Çok hızlısın lo, kurban olayım!', 'Git lo git, yetişemedim!'];
 /** Aracın üstüne çıkınca şoförün dediği */
 const CIKTI = ['İn arabamın üstünden lo!', 'Tepede ne işin var lo!', 'Kurban olayım, in aşağı lo!', 'Bileti yukarıdan mı kestin lo!'];
+/** Yığının, sahnenin üstüne çıkınca */
+const TIRMANDI = ['Tepede ne işin var lo!', 'Kurban olayım, in aşağı lo!', 'Düşeceksin lo, yavaş!'];
 const GUC: Record<Guc, [string, string]> = {
   sepet: ['Toplama sepeti', 'Yakındakileri kendine çeker'],
   davul: ['Davul zurna', 'Kimse durduramaz, her şey iki kat!'],
@@ -107,24 +160,24 @@ const DEMET: Record<Mal, string> = {
   peynir: 'KİLO PEYNİR',
   iskembe: 'KİLO İŞKEMBE',
   portakal: 'KİLO PORTAKAL',
-  gul: 'DEMET GÜL',
+  cay: 'TEPSİ ÇAY',
   altin: 'BEŞİBİRYERDE',
   misir: 'KOÇAN MISIR',
-  atki: 'TANE ATKI',
+  para72: 'TANE 72’LİK',
   top: 'TANE TOP',
   dondurma: 'KÜLAH DONDURMA',
   gelincik: 'DEMET GELİNCİK',
   balik: 'KASA BALIK',
   incir: 'KİLO İNCİR',
 };
-/** Saçılanlar toplanan yıldızın rengindedir, engel renkleriyle karışmaz */
-const YILDIZ_RENK = [0x35d6cf, 0xfff0c4, 0x12b3b0];
+/** Toplayınca saçılanların rengi: engel renkleriyle karışmaz */
+const SACI_RENK = [0x35d6cf, 0xfff0c4, 0x12b3b0];
 const MALLAR = Object.keys(DEMET) as Mal[];
 
 const LS = { best: 'bk2_rekor', uzak: 'bk2_uzak', ipucu: 'bk2_ipucu', kosan: 'bk2_kosan' };
 
-/** Adresteki ?sokak= (yerlere bakmak için); yoksa Elma Sokağı */
-const ADRES_SOKAK = Math.max(0, SOKAKLAR.findIndex((s) => s.id === new URLSearchParams(location.search).get('sokak')));
+/** Adresteki ?sokak= ve ?tur= (yerlere bakmak için); yoksa Elma Sokağı, ilk tur */
+const ADRES_SOKAK = Math.max(0, SOKAKLAR.findIndex((s) => s.id === new URLSearchParams(location.search).get('sokak'))) + SOKAKLAR.length * Math.max(0, Number(new URLSearchParams(location.search).get('tur') ?? 1) - 1 || 0);
 
 /** 3-2-1 sayarken her sayının süresi (sn) */
 const SAYIM = 0.7;
@@ -151,6 +204,7 @@ class Game {
   private bekleyen: { kim: string; soz: string; t: number } | null = null;
 
   constructor() {
+    olcekle();
     this.yuzleriBagla();
     this.rekorYaz();
     $('degistir').onclick = () => this.menu();
@@ -162,7 +216,8 @@ class Game {
       else this.baslaYaz(this.yuklenen);
     };
     $('devam').onclick = () => this.pause(false);
-    $('dur').onclick = () => this.pause(true);
+    // Koşarken kaydırmanın hemen ardından gelen dokunuşta tarayıcı bazen tıklama üretmez: parmak değince durulur
+    $('dur').onclick = $('dur').onpointerdown = () => this.pause(true);
     const sesler = document.querySelectorAll<HTMLElement>('.muzikD, .sesD');
     const ses = () => {
       for (const b of sesler) b.ariaChecked = String(!(b.matches('.muzikD') ? this.sfx.muziksiz : this.sfx.muted));
@@ -190,6 +245,7 @@ class Game {
   }
 
   private sigdir(): void {
+    olcekle();
     this.view?.resize(innerWidth, innerHeight);
     // Boyut değişince tuval silinir; sonraki kareyi beklemeden çiz
     if (this.view?.hazir) this.render();
@@ -305,6 +361,8 @@ class Game {
   private yuzleriBagla(): void {
     [...$('kosanlar').children].forEach((d, i) => ((d as HTMLElement).onclick = () => this.sec(i)));
     this.sec(KOSANLAR.indexOf(this.kosan));
+    // Ötekilerin resmi, sayfanın işi bitince: seçince beklenmesin
+    addEventListener('load', () => setTimeout(() => KOSANLAR.forEach((k) => (new Image().src = boyAdres(k.id))), 2500));
   }
 
   private rekorYaz(): void {
@@ -320,6 +378,7 @@ class Game {
     this.kosan = k;
     localStorage.setItem(LS.kosan, k.id);
     this.view?.kosanSec(k.id);
+    boydan(k.id);
     $('kAd').textContent = k.ad;
     $('kNe').textContent = k.ne;
     [...$('kosanlar').children].forEach((d, n) => (d.ariaChecked = String(KOSANLAR[n] === k)));
@@ -357,7 +416,7 @@ class Game {
     this.balonT = 0;
     this.bekleyen = null;
     $('balon').classList.remove('gor');
-    this.ucan(SOKAKLAR[sokak].ad);
+    this.ucan(SOKAKLAR[sokak % SOKAKLAR.length].ad);
   }
 
   pause(on: boolean): void {
@@ -447,9 +506,8 @@ class Game {
     s.textContent = t;
     s.className = tip;
     const k = $('ucan');
-    // Yazılar üst üste binmesin
-    while (k.children.length > 1) k.firstElementChild!.remove();
-    k.append(s);
+    // Hep tek yazı durur: üst üste binmez, yolu kapatmaz
+    k.replaceChildren(s);
     setTimeout(() => s.remove(), 1100);
   }
 
@@ -464,8 +522,9 @@ class Game {
         return sfx.coin(e.seri);
       case 'demet':
         sfx.kutlama(e.n % 5 === 0 ? 2 : 1);
-        view.sac(YILDIZ_RENK, 14, sim.x, sim.y + 1.2, sim.s);
-        this.ucan(`${e.n > 1 ? e.n : 'BİR'} ${DEMET[e.mal]}!`, 'gul');
+        view.sac(SACI_RENK, 14, sim.x, sim.y + 1.2, sim.s);
+        // 72 parası ve top tane tane sayılır, ötekilerin onu bir kilo, bir tepsi eder
+        this.ucan(`${DEMET[e.mal].startsWith('TANE') ? e.n * 10 : e.n > 1 ? e.n : 'BİR'} ${DEMET[e.mal]}!`, 'gul');
         if (e.n % 3 === 0) this.balon(sokakta(sim.s).sokak.id === 'stadyum' ? 'Taraftar' : 'Esnaf', pick(OVGU));
         return;
       case 'guc':
@@ -476,10 +535,7 @@ class Game {
           this.balon(sokakta(sim.s).sokak.id === 'stadyum' ? 'Taraftar' : 'Esnaf', pick(UCUS), 1.8);
         }
         else sfx.bonus();
-        $('gucAd').textContent = GUC[e.guc][0];
-        $('gucNe').textContent = GUC[e.guc][1];
-        $('gucYazi').classList.add('gor');
-        this.gucT = 1.8;
+        this.duyur(...GUC[e.guc]);
         return;
       case 'kirdi':
         sfx.stumble();
@@ -488,7 +544,7 @@ class Game {
       case 'carp': {
         view.carpma(sim, e.kind, true);
         sfx.stumble();
-        if (ARAC.includes(e.kind)) sfx.korna();
+        if (YURUR.includes(e.kind)) sfx.korna();
         const [kim, l] = SOZ[e.kind];
         this.balon(kim, pick(l), 1.5);
         if (sim.over) return;
@@ -498,45 +554,49 @@ class Game {
         const n = this.ipuclari.sendele ?? 0;
         if (n < 3) {
           localStorage.setItem(LS.ipucu, JSON.stringify(Object.assign(this.ipuclari, { sendele: n + 1 })));
-          $('gucAd').textContent = `${kim} peşinde!`;
-          $('gucNe').textContent = 'Toparlanana kadar çarpma, yakalar';
-          $('gucYazi').classList.add('gor');
-          this.gucT = 2;
+          this.duyur(`${kim} peşinde!`, 'Toparlanana kadar çarpma, yakalar', 2);
         }
         return;
       }
       case 'cikti':
         sfx.tavan();
         view.sac([0xd8d4c8, 0xffe2a0], 6, sim.x, sim.y + 0.1, sim.s, 0.5);
-        // Şoför her seferinde değil, arada bir bağırır
+        // Sahibi her seferinde değil, arada bir bağırır
         if (sim.time - this.ciktiT > 9) {
           this.ciktiT = sim.time;
-          this.balon(SOZ[e.kind][0], pick(CIKTI), 1.4);
+          this.balon(SOZ[e.kind][0], pick(YURUR.includes(e.kind) ? CIKTI : TIRMANDI), 1.4);
         }
         return;
+      case 'firla':
+        sfx.bonus();
+        view.sac([0xffffff, 0xffe2a0], 10, sim.x, sim.y + 0.1, sim.s, 0.7);
+        return this.ucan(e.ust === 'otobus' ? 'OTOBÜSÜ AŞTIN!' : e.ust ? 'DOLMUŞU AŞTIN!' : 'UÇTUN!', 'mavi');
       case 'indi': return sfx.slide();
-      case 'korna':
-        // Art arda gelenler kulağı yormasın
-        if (sim.time - this.kornaT > 2.2) {
-          this.kornaT = sim.time;
-          sfx.korna();
-        }
-        return;
       case 'atlatti':
         sfx.bonus();
         this.ucan('ATLATTIN!', 'mavi');
         this.balon(SOZ[sim.sonKind][0], pick(ATLATTI), 1.4);
         return;
+      case 'tur':
+        this.duyur(`${e.tur}. TUR`, `+50 incir, ${e.tur === 2 ? 'yeni engeller, hızlı koşular' : 'daha sık engel, daha hızlı koşu'}`, 2.6);
+        return;
+      case 'hizlan':
+        if (sim.ucuyor) return;
+        sfx.bonus();
+        this.ucan('HIZLAN!', 'mavi');
+        return;
       case 'sokak':
-        this.ucan(e.sokak.ad);
+        // Ödül yazısı çıktıysa sokağın adı yalnız üstteki kartta yazar
+        if (this.odulT !== sim.time) this.ucan(e.sokak.ad);
         if (e.sokak.id === 'gulistan') sfx.kutlama(2);
         if (e.sokak.id === 'stadyum') this.balon('Taraftar', 'Haydi Batman, haydi!', 2.2);
         return;
       case 'son':
+        this.odulT = sim.time;
         sfx.kutlama(3);
         view.sac([0xffc53d, 0xd8202c, 0xffffff, 0x35b34a], 60, sim.x, 1.6, sim.s + 2, 1.4);
         if (e.sokak.id === 'gulistan') {
-          this.ucan('HEYKELE VARDIN! +50 GÜL', 'gul');
+          this.ucan('HEYKELE VARDIN! +50 ÇAY', 'gul');
           return this.balon('Amca', 'Helal olsun lo! Şimdi bulvara koş!', 2.4);
         }
         if (e.sokak.id === 'ata') {
@@ -546,14 +606,15 @@ class Game {
         const [ne, kim, soz] = {
           ozal: ['BULVAR BİTTİ! +50 ALTIN', 'Amca', 'Gün doğuyor lo, çay kenarına koş!'],
           istiklal: ['PARKI GEÇTİN! +50 MISIR', 'Mısırcı', 'Maşallah lo! Bugün antrenman var, stadyuma koş!'],
-          batiraman: ['STADYUMA VARDIN! +50 ATKI', 'Atkıcı', 'Hoş geldin lo! Kapı öbür tarafta, etrafını dolan!'],
+          batiraman: ['STADYUMA VARDIN! +50 72’LİK', 'Bayrakçı', 'Hoş geldin lo! Kapı öbür tarafta, etrafını dolan!'],
           stadyum: ['SAHAYI GEÇTİN! +50 TOP', 'Antrenör', 'Helal olsun lo! Şimdi Site’ye koş, orası serindir!'],
           site: ['SİTE’Yİ GEÇTİN! +50 DONDURMA', 'Bahçıvan', 'Maşallah lo! Şimdi Kıra Dağı’na çık!'],
           kira: ['DAĞI AŞTIN! +50 GELİNCİK', 'Çoban', 'Helal olsun lo! Malabadi aşağıda!'],
           malabadi: ['MALABADİ’Yİ GEÇTİN! +50 BALIK', 'Balıkçı', 'Koca köprüyü geçtin lo! Hasankeyf’e koş!'],
-          hasankeyf: ['HASANKEYF’E VARDIN! +50 İNCİR', 'Amca', 'Kurban olayım! Çarşıya dön, bir daha koşalım!'],
+          hasankeyf: ['', 'Amca', 'Kurban olayım! Çarşıya dön, bir daha koşalım!'],
         }[e.sokak.id as string]!;
-        this.ucan(ne, 'gul');
+        // Hasankeyf'ten sonra ödülü yeni turun duyurusu yazar
+        if (e.sokak.id !== 'hasankeyf') this.ucan(ne, 'gul');
         return this.balon(kim, soz, 2.4);
       case 'bitti':
         sfx.crash();
@@ -562,7 +623,15 @@ class Game {
     }
   }
   private gucT = 0;
-  private kornaT = -9;
+  /** Son sokak ödülünün verildiği an */
+  private odulT = -1;
+  /** Ortadaki iki satırlık yazı */
+  private duyur(ad: string, ne: string, t = 1.8): void {
+    $('gucAd').textContent = ad;
+    $('gucNe').textContent = ne;
+    $('gucYazi').classList.add('gor');
+    this.gucT = t;
+  }
 
   private hudEski: Record<string, unknown> = {};
   /** Ekrandaki yazı yalnız değişince yazılır; telefonda her karede sayfa yeniden hesaplanmasın */
@@ -581,12 +650,12 @@ class Game {
       if (this.degisti(`${id}%`, v)) $(id).style.setProperty('--k', String(v));
     };
     const m = Math.max(0, Math.round((sokak.hedef - q) / 10) * 10);
-    yaz('cadde', sokak.ad);
+    yaz('cadde', g.tur > 1 ? `${g.tur}. tur · ${sokak.ad}` : sokak.ad);
     yaz('metre', m ? `${sokak.hedefYazi} ${m} m` : `${sokak.hedefAd}!`);
     const yol = Math.round(Math.min(1, q / sokak.hedef) * 200) / 200;
     if (this.degisti('yol', yol)) $('yol').style.transform = `scaleX(${yol})`;
     // Sokak değişince sayaç o sokağın malına döner
-    const burada = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['gul'], ata: ['altin'], ozal: ['altin'], istiklal: ['misir'], batiraman: ['atki'], stadyum: q < STAT.on ? ['atki', 'top'] : ['top', 'atki'], site: ['dondurma'], kira: ['gelincik'], malabadi: ['balik'], hasankeyf: ['incir'] }[sokak.id] as Mal[];
+    const burada = { elma: ['peynir', 'iskembe'], carsi: ['portakal'], gulistan: ['cay'], ata: ['altin'], ozal: ['altin'], istiklal: ['misir'], batiraman: ['para72'], stadyum: q < STAT.on ? ['para72', 'top'] : ['top', 'para72'], site: ['dondurma'], kira: ['gelincik'], malabadi: ['balik'], hasankeyf: ['incir'] }[sokak.id] as Mal[];
     if (!burada.includes(this.sonMal)) this.sonMal = burada[0];
     yaz('gul', String(g.sayi[this.sonMal]));
     if (this.degisti('mal', this.sonMal)) for (const k of MALLAR) $(`ic_${k}`).classList.toggle('gizli', k !== this.sonMal);
@@ -609,8 +678,8 @@ class Game {
     const g = this.sim;
     let id = '';
     let t = '';
-    const o = g.obs.find((q) => !q.hit && q.s - g.s > 0 && (q.s - g.s) / (g.speed - q.vs) < 1.2 && Math.abs(q.x - g.x) < q.halfW + 0.4);
-    if (o && g.y < 0.8) [id, t] = o.kind === 'rampa' ? [`rampa${o.id}`, 'Rampaya koş, yukarı çık'] : cikilir(o) ? [`bin${o.id}`, 'Yukarı kaydır, aracın üstüne çık'] : o.top < 1 ? [`zipla${o.id}`, 'Yukarı kaydır, zıpla'] : o.bottom > 0.9 ? [`egil${o.id}`, 'Aşağı kaydır, eğil'] : [`kac${o.id}`, 'Yana kaydır, kaç'];
+    const o = g.obs.find((q) => !q.hit && q.s - g.s > 0 && (q.s - g.s) / g.speed < 1.2 && Math.abs(q.x - g.x) < q.halfW + 0.4);
+    if (o && g.y < 0.8) [id, t] = rampaMi(o) ? [`rampa${o.id}`, o.uc ? 'Rampaya koş, uç' : 'Rampaya koş, yukarı çık'] : cikilir(o) ? [`bin${o.id}`, 'Yukarı kaydır, üstüne çık'] : o.top < 1 ? [`zipla${o.id}`, 'Yukarı kaydır, zıpla'] : o.bottom > 0.9 ? [`egil${o.id}`, 'Aşağı kaydır, eğil'] : [`kac${o.id}`, 'Yana kaydır, kaç'];
     if (id !== this.ipucuId) {
       this.ipucuId = id;
       const tur = id.replace(/\d+$/, '');

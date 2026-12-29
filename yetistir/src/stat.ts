@@ -744,13 +744,6 @@ export function yaziYuz(uv: UV, w: number, h: number, x: number, y: number, q: n
   for (let i = 0; i < a.count; i++) a.setXY(i, uv[0] + a.getX(i) * (uv[2] - uv[0]), uv[1] + a.getY(i) * (uv[3] - uv[1]));
   return g.rotateY(ry).translate(x, y, -q);
 }
-/** Uzaktan görülen park etmiş otomobil: önü -z */
-function otoGeo(renk: number): G {
-  const yan = new THREE.Shape([[-2.05, 0.3], [2.05, 0.3], [2.1, 0.75], [1.2, 0.9], [0.55, 1.38], [-1.1, 1.4], [-1.75, 0.95], [-2.1, 0.88]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const cam = new THREE.Shape([[1.1, 0.9], [0.52, 1.32], [-1.05, 1.34], [-1.6, 0.95]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const e = (s: THREE.Shape, w: number, h: number) => boya(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.PI / 2), h);
-  return mergeGeometries([e(yan, 1.68, renk), e(cam, 1.72, 0x20272c), ...[-1, 1].flatMap((x) => [-1.3, 1.3].map((z) => boya(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 9).rotateZ(Math.PI / 2).translate(x * 0.76, 0.31, z), 0x17181a))), boya(new THREE.BoxGeometry(1.4, 0.36, 0.02).rotateX(0.62).translate(0, 1.13, -0.9), 0x20272c), boya(new THREE.BoxGeometry(1.5, 0.12, 0.02).translate(0, 0.72, 2.1), 0x8a1a16)].map((g) => (g.index ? g.toNonIndexed() : g)))!;
-}
 /** Baraj mankeni: sarı, delikli gövde, yaylı ayak */
 export const mankenGeo = (h = 0xd8b52a): G[] => {
   const s = new THREE.Shape();
@@ -800,7 +793,6 @@ export function statSuruler(M: GeziMat): [string, { geo: G; mat: THREE.Material;
     ['st_el0', [{ geo: sopa, mat: M.duz }, { geo: bez(YAZI.cizgili, 1.7, 1.15, 1.9), mat: st.bez }], 60], ['st_el1', [{ geo: sopa, mat: M.duz }, { geo: bez(YAZI.bez, 1.6, 1.15, 1.9), mat: st.bez }], 60],
     ['st_yar0', [{ geo: sopa, mat: M.duz }, { geo: bez(YAR.bayrak, 1.9, 1.3, 1.9), mat: st.yarasaB }], 24], ['st_yar1', [{ geo: sopa, mat: M.duz }, { geo: bez(YAR.bayrak2, 1.9, 1.3, 1.9), mat: st.yarasaB }], 24],
   ];
-  [0xd8d9d8, 0x54595e, 0x1f2326, 0x7c1f24].forEach((h, i) => l.push([`st_oto${i}`, [{ geo: otoGeo(h), mat: M.duz }], 90]));
   [0xd9742a, 0xe6e4dc].forEach((h, i) => l.push([`st_canak${i}`, [{ geo: canakGeo(h), mat: M.duz }], 90]));
   return l;
 }
@@ -839,17 +831,13 @@ export function statParca(id: 'batiraman' | 'stadyum', sira: number, k: Koy, ekl
     for (let i = 0; i < u.count; i++) u.setXY(i, (p.getX(i) - a) / (b - a), -p.getZ(i) / boy);
     ekle(g, M.yol[id]).receiveShadow = true;
   };
-  /** Park etmiş arabalar: sıralar yola paralel; yakındakiler ayrıntılı */
-  const otopark = (x0: number, n: number, q0: number, q1: number, yakindan = true) => {
+  /** Stadyumun önündeki ağaçlı meydan (araba yoktur): x0'dan sağa n sıra ağaç, aralarında lamba */
+  const meydan = (x0: number, n: number, q0: number, q1: number) => {
     for (let i = 0; i < n; i++)
-      for (let q = q0; q < q1; q += 2.8) {
-        const r = Z();
-        if (r < 0.14 || !icinde(q)) continue;
-        const x = x0 + Math.floor(i / 2) * 16.5 + (i % 2) * 5.4;
-        const ry = (i % 2 ? 1 : -1) * (Math.PI / 2) + (Z() - 0.5) * 0.06;
-        const j = Math.floor(Z() * 4);
-        if (yakindan && i < 1) k(`a_park${j % 3}`, x, 0, q, ry, 3, 1, [-99, 42]);
-        k(`st_oto${j}`, x, -0.02, q, ry, 3, 1 + Z() * 0.06, [yakindan && i < 1 ? 42 : -99, i < 2 ? 330 : 240]);
+      for (let q = q0 + (i % 2) * 6, j = 0; q < q1; q += 12, j++) {
+        if (!icinde(q)) continue;
+        if ((i + j) % 5 === 4) k('st_lamba', x0 + i * 10, -0.02, q, 0, 8, 1, [-99, 240]);
+        else k('agac', x0 + i * 10 + Z() * 2, -0.02, q, Z() * 6, 4, 0.42 + Z() * 0.16, [-99, i < 2 ? 260 : 200]);
       }
   };
 
@@ -961,9 +949,9 @@ export function statParca(id: 'batiraman' | 'stadyum', sira: number, k: Koy, ekl
       for (const r of [22, 24, 26]) halka(r, r + 0.14, 0.035, R.beyaz);
       for (const y of [-1, 1]) for (const [x0, x1, c] of [[20, 28, R.pist], [0, 20, R.cimK]] as const) Y.dort([[cx + y * x0, 0.015, -(cq - L)], [cx + y * x1, 0.015, -(cq - L)], [cx + y * x1, 0.015, -(cq + L)], [cx + y * x0, 0.015, -(cq + L)]], ust, c);
     }
-    // Stadyumun otoparkı ve bayraklı yolu
-    yatay(Y, 9.5, 82, 216, 300, -0.02, C(0x77777a));
-    otopark(13.5, 8, 220, 300);
+    // Stadyumun ağaçlı meydanı ve bayraklı yolu
+    yatay(Y, 9.5, 82, 216, 300, -0.02, C(0x9a968d));
+    meydan(15, 5, 220, 300);
     for (let q = 214, i = 0; q < 300; q += 14, i++) for (const y of [-1, 1]) k(`st_direk${(i + (y > 0 ? 1 : 0)) % 2}`, y > 0 ? 8.4 : -6.2, 0, q, 0, 5, 1, HEP);
   } else {
     const [a, b] = [-7, 7];
@@ -972,19 +960,19 @@ export function statParca(id: 'batiraman' | 'stadyum', sira: number, k: Koy, ekl
     if (sira === 0) {
       ekle(kurdele(CATAL + YAY.R * YAY.a, 560, -4.5, 4.9, 0.016, 300, (q) => [0, q / 20]), M.yol.batiraman);
       ekle(kurdele(CATAL + YAY.R * YAY.a, 560, ORTA_K - 4.7, ORTA_K + 4.7, 0, 300, (q) => [0, q / 20]), M.yol.batiraman);
-      yatay(Y, 7, 82, 0, DUVAR.q0, -0.02, C(0x77777a));
-      otopark(13.5, 8, 0, 25);
+      yatay(Y, 7, 82, 0, DUVAR.q0, -0.02, C(0x9a968d));
+      meydan(15, 5, 0, 25);
       // Dolanılan stadyumun yola bakan ucu
       cephe('on', DUVAR.q0, DUVAR.x, S.sag + 45);
       yazi.push(yaziYuz(YAZI.ad, 26, 2.13, DUVAR.x + 24, 12.1, DUVAR.q0 - 0.1), yaziYuz(YAZI.pankart, 11, 2.75, DUVAR.x + 17, 4.55, DUVAR.q0 - 0.1), yaziYuz(YAZI.duvar2, 11, 1.7, DUVAR.x + 36, 4.6, DUVAR.q0 - 0.1));
     }
     if (Q < STAT.on) {
-      // Duvarın dibi: solda ağaçlı kaldırım ve otopark, sağda beton yol
+      // Duvarın dibi: solda ağaçlı kaldırım ve meydan, sağda beton yol
       yatay(Y, 7, DUVAR.x, DUVAR.q0, STAT.on, -0.02, C(0x9d9a93));
       yatay(Y, -13, -7, 4, STAT.on, -0.02, C(0x9a968d));
-      yatay(Y, -60, -13, 30, STAT.on - 30, -0.03, C(0x77777a));
+      yatay(Y, -60, -13, 30, STAT.on - 30, -0.03, C(0x9a968d));
       yatay(Y, -60, -13, STAT.on - 30, STAT.on, -0.02, C(0x9a968d));
-      otopark(-50, 6, 36, STAT.on - 34, false);
+      meydan(-54, 4, 36, STAT.on - 34);
       cephe('yan', DUVAR.x, DUVAR.q0, STAT.on + 1);
       for (let q = 14, i = 0; q < STAT.on - 4; q += 13, i++) {
         if (i % 2) k('agac', -9.6, -0.02, q, Z() * 6, 4, 0.5 + Z() * 0.12, [-99, 260]);
@@ -1036,10 +1024,9 @@ export function statParca(id: 'batiraman' | 'stadyum', sira: number, k: Koy, ekl
       for (const q of [STAT.ic0 + 22, PIST - 30]) for (const [o, w] of q < 450 ? [[0, 0.1]] : [[0, 0.12], [1.2, 0.05], [2.4, 0.05]]) yatay(CZ, P8.sol, P8.sag, q + o - w, q + o + w, 0.025, R.cizgi);
       for (let q = STAT.ic0 + 1; q < PIST; q += 2) if (icinde(q)) duz.push(kutu(P8.sol - 0.12, 0, q, P8.sol, 0.05, q + 1.6, 0xe6e4dc));
       if (icinde(PIST)) duz.push(kutu(P8.sol, 0, PIST - 0.05, P8.duvar, 0.02, PIST + 0.05, 0xe6e4dc));
-      // Pistin içi: uzun atlama kumu, yüksek atlama minderi, gülle dairesi
+      // Pistin içi: uzun atlama kumu, gülle dairesi
       yatay(Y, -11.4, -8.6, 420, 429, 0.02, C(0xcdb98c));
       yatay(PI, -10.6, -9.4, 385, 420, 0.015, R.pist);
-      if (icinde(470)) duz.push(kutu(-15.4, 0, 466, -10.4, 0.7, 470, 0x2c4a7c), kutu(-15.4, 0.7, 466, -10.4, 0.78, 470, 0xd8d6cc), ...[-15.6, -10.2].map((x) => silindir(x, 0, 465.7, 0.03, 0.03, 2, 0xe9e7df, 6)), kutu(-15.6, 1.72, 465.68, -10.2, 1.76, 465.72, 0xd8b52a));
       yatay(PI, -18, -8, 452, 465, 0.015, R.pist);
       yatay(CIM, S.sol + 2.4, S.sag - 2.4, S.q1 + 3, STAT.ic1 - 2.4, 0, R.hali);
       for (const [x0, x1] of [[S.sol + 2.4, S.orta - S.en - 1.5], [S.orta + S.en + 1.5, S.sag - 2.4]]) yatay(CIM, x0, x1, S.q0 - 3, S.q1 + 3, 0, R.hali);

@@ -1,0 +1,72 @@
+# Kararlar
+
+Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten önce okunur.** Yeni iş buradaki bir maddeyi bozacaksa önce sorulur; sorulmadan hiçbir şey kaldırılmaz, birleştirilmez, geri getirilmez. Yeni karar verilince buraya bir satır eklenir, değişen satır silinir. Son güncelleme: 27.12.2026.
+
+## Engeller
+
+- **Her engel kendi bölgesine özeldir.** Aynı engel iki bölgede kullanılmaz; her yere konan ortak bariyer, konteyner ya da moloz yoktur. `npm run dizilis` bunu denetler.
+
+| Yer | Üstünden atla | Altından kay | Yanından kaç | Üstünde koşulan |
+|---|---|---|---|---|
+| Elma Sokağı | peynir tenekesi, işkembe leğeni | askıda bumbar ve işkembe | peynir bidonları, kelle paça masası, işkembe masası (hepsi küçük ve alçak) | yok |
+| Alo Tevşo Çarşısı | çuval, karpuz, sebze kasası | branda örtü | tablacı, yeşillikçi, meyve tablası (dört tekerlekli, mavi örtülü) | yok |
+| Gülistan | çiçeklik, boyacı sandığı | mağaza brandası | mısırcı, pamuk şekerci, çiçekçi, manken, havuz, ayaklı pano | yok |
+| Atatürk Bulvarı | alçak pano, saksı | askı pano | durak, büfe | dolmuş, otobüs |
+| Turgut Özal | ışıklı pano | ışıklı kemer | dev ekran, kestaneci | dolmuş, otobüs |
+| İstiklal Parkı | bank | flama | bisiklet durağı, baloncu, çardak, kitaplık | park sahnesi |
+| Batıraman Yolu | boru hattı | turuncu boru | varil, karpuzcu, petrol pompası | istiflenmiş borular |
+| Stadyum çevresi | turnike, gazoz kasası | Yarasalar pankartı | köfteci, gişe, formacı, bayrakçı | yok |
+| Saha | antrenman engeli, küçük kale | file | baraj, top kafesi, yedek kulübesi | yok |
+| Site | çalı çiti, tahterevalli | gül kemeri, çamaşır ipi | çay masası, kaydırak, posta kutuları | yok |
+| Kıra Dağı | mangal, taş duvar, odun | dal | kovan, çadır, dağ çeşmesi | saman balyası |
+| Malabadi | sandal | balık ağı | balıkçı, çaycı, ağ askısı | köprünün altında iskele |
+| Hasankeyf | çömlek, taş blok | kilim | hediyelik, dokuma tezgâhı, küp | mağaralı kaya basamak |
+
+- İkinci turdan başlayarak her yere bir yeni engel daha katılır, ilk turda çıkmaz: Elma tulum peyniri (atla), Çarşı baharat tezgâhı (kaç), Gülistan ayakkabı rafı (kaç), Atatürk ilan kulesi (kaç), Turgut Özal ışıklı ağaç (kaç), İstiklal satranç masası (atla), Batıraman kablo makarası (kaç), stadyum çevresi kupa (kaç), saha taktik tahtası (kaç), Site kum havuzu (atla), Kıra yayık (kaç), Malabadi kelek (atla), Hasankeyf bakırcı (kaç).
+- **Toplanan, engelin önünü kapatmaz:** küçüktür (yaklaşık yarım metre), alçakta durur, atlanacak ya da eğilinecek engelin önüne dizilmez. Koşarken ekranın ortasında aynı anda tek yazı çıkar.
+- Ne yapılacağı bakınca anlaşılır: kırmızı-beyaz şerit atla, sarı-siyah kapı eğil, büyük şey kaç. Toplananı kırmızı olan yerde şerit mavi-beyazdır.
+- Engel canlı renklidir ve zeminden ayrılır; altına ışık konmaz. Üstünden geçilmiş görünen hiçbir şey yakmaz.
+- Ne olduğu anlaşılmayan şey yola konmaz (sahadaki mavi minder kalktı).
+- Toplanan mal engel olmaz. Toplananın çevresine yıldız konmaz.
+- Yolda çocuk gibi küçük engel ve tek başına duran insan yoktur. Bulvarlara duba, bariyer, midyeci, bahçıvan geri konmaz. Nazar boncuğu yoktur.
+
+## Araçlar
+
+- **Motorlu araç yalnız Atatürk ve Turgut Özal bulvarlarındadır** (aradaki fıskiyeli dörtyol dahil). Başka hiçbir yerde, yol kenarında ve otoparkta bile araç yoktur. `npm run dizilis` yolu denetler.
+- Çarşı'da ve Gülistan'da yalnız ayakta satış yapan, dört tekerlekli arabalı seyyar satıcılar vardır; Gülistan'da bunlar mısırcı ve pamuk şekercidir. **Tablanın üstünde koşulmaz**, yanından geçilir.
+- **Elma Sokağı'nda seyyar satıcı da yoktur.** Her dükkânın önünde temizlenmiş işkembe, kelle ya da peynir bidonu durur; elmacı, kaynayan kazan, meyve olmaz. Engeller oradaki gerçek tezgâh boyundadır, büyütülmez.
+- Bulvarda araç sıktır, hepsi koşanla aynı yöne yürür, üstüne çıkılır. Karşıdan gelen, bir ileri bir geri giden yoktur.
+- **Bulvarda rampa hiçbir araca bağlı değildir**, tek başına gider ve koşanı havaya fırlatır. O an önünden otobüs ya da dolmuş geçiyorsa üstünden aşılır, geçmiyorsa uçulup koşmaya devam edilir.
+- **Dolmuş ile otobüs birbirine benzemez.** Dolmuş küçük ve beyazdır, tepesinde beyaz MOBİL PETROLKENT ya da yeşil İPRAGAZ levhası vardır; otobüs uzun, siyah ve sarıdır. Dolmuşun hattı okunur. İPRAGAZ'ı oyunun sahibi istedi: durak adı gibi düz yazıdır, şirketin logosu ve renkleri kullanılmaz.
+
+## Yol
+
+- Koşu hep Elma Sokağı'ndan başlar; sokak seçimi ve kaldığı yerden başlama yoktur. Köşe dönüşü ve elde çay taşıma yoktur.
+- Sıra: Elma → Alo Tevşo Çarşısı → Gülistan → Atatürk Bulvarı → fıskiyeli dörtyol → Turgut Özal (akşam) → İstiklal Parkı → Batıraman Yolu → Şehir Stadyumu (önce çevresi, sonra içi) → Site → Kıra Dağı → Malabadi → Hasankeyf.
+- El heykeli Gülistan'ın iki başında da durur. Gülistan'da güvercin olmaz. Zeynel Bey Türbesi yalnız Hasankeyf'tedir.
+- Toplananlar: peynir ve işkembe, portakal, çay (Gülistan'da, ince belli bardakta), altın (iki bulvarda), mısır, kırmızı-beyaz 72 parası (atkının yerine; iki yüzünde de 72 yazar, kulüp adı ve arması yoktur), futbol topu, dondurma, gelincik, balık, incir.
+- **Her tur öncekinden farklıdır:** ikinci turdan başlayarak yeni engeller, turun kendi dizilişleri (üç şeritte birden zıpla-eğil, zikzak, koridor) ve sokaktan sokağa yeri değişen hızlı koşular gelir. Yeni turun ilk 50 metresi boştur.
+- Oyun ilk andan hızlı başlar, sağlı sollu engel vardır. Uçan kilim yalnız üstü açık yerlerde çıkar.
+
+## Görünüş ve koşanlar
+
+- İnsanlar, giysiler ve sokak gerçekçi ve soluk renklidir. Kutu gibi, şematik görüntü olmaz.
+- Beş koşan: genç erkek, genç kız, topçu, şalvarlı dayı, teyze.
+- Açılış ekranı yalnız resimdir, canlı model yoktur; seçilen koşanın boydan resmi durur. Bütün ekranlar telefonda da büyük ekranda da orantılı büyür.
+- Koşu sırasında yükleme yapılmaz, her şey menüde hazırlanır.
+- Yakılınca reklam izleyip devam hakkı koşu başına bir kezdir.
+
+## Ad, söz ve izin
+
+- Gerçek marka, işletme, AVM adı ve logosu yazılmaz. Kulüp adı ve arması ile belediye yazısı için yazılı izin gerekir.
+- Batman ağzı ölçülü kullanılır: erkeğe "lo", kadına "le"; "ma" azdır; "kurban olayım" denir.
+- **Ses de Batman'a özgü olur:** her yerin kendi ritmi, çalgısı ve sokak sesi vardır; her şehirde duyulabilecek düz müzik konmaz. Çarşıda davulla bağlama ve zurna, Gülistan'da erbane ve çay kaşığı, bulvarda düğün konvoyu ve elektro bağlama, Batıraman'da petrol pompası, Kıra'da bılur ve keklik, Malabadi ile Hasankeyf'te mey; sevinçte zılgıt. İnsan sözü bilgisayara söyletilmez, kayıtla gelir.
+- **Açılış şarkısı granî govend havasındadır:** sözü tamamen Kürtçedir (Kurmancî), oyunun yerlerini sırayla anlatır; ağır ve vakur halay, Kürt kemençesi (rebab, kemaçe) öndedir. Karadeniz kemençesi ve horon gibi hızlı, zıplayan hava olmaz.
+- Fotoğraflara yalnız bakılır, oyuna konmaz. Bilinen türkü ya da kayıt kullanılmaz. Freesound'dan alınan zurna, davul, bağlama ve zılgıt denendi, beğenilmedi, geri konmaz.
+
+## Çalışma düzeni
+
+- Bir yer yapılırken öbürleri bozulmaz. Sorunun nedeni kanıtlanmadan düzeltmeye girilmez.
+- Her düzenleme oyuncu gözüyle (UI/UX) denenir: gerçek dokunuşla baştan sona oynanır, telefon (dik ve yan) ile bilgisayar ekranına bakılır, zorluk ölçülür.
+- GitHub'a sahibi isteyince gönderilir. Vercel'e yayını sahibi yapar.
+- Kullanılmayan dosya bırakılmaz.

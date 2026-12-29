@@ -46,6 +46,36 @@ Oyunda yazıyla çıkan sözlerin en çok görünenleri. Beğenmediğini değiş
 |---|---|---|---|
 | 20 | Stadyuma girince | Haydi Batman, haydi! | hep birlikte bağırarak, üç kez |
 
+## 4. Satıcılar (oyunu en çok bunlar Batman yapar)
+
+Cümleleri ben yazdım. Çarşıda gerçekte nasıl bağırılıyorsa öyle söyle, yazdığıma uyma. Satıcı koşana değil herkese bağırır.
+
+| No | Nerede | Cümle | Nasıl |
+|---|---|---|---|
+| 21 | Elma Sokağı | Taze peynir, gel gel gel! | uzatarak bağırır |
+| 22 | Elma Sokağı | İşkembe, mumbar, tertemiz! | uzatarak bağırır |
+| 23 | Alo Tevşo Çarşısı | Karpuz bunlar, kesmece! | uzatarak bağırır |
+| 24 | Alo Tevşo Çarşısı | Gel abla gel, taze bunlar! | keyifli |
+| 25 | Gülistan | Sıcak mısır! | uzatarak bağırır |
+| 26 | Bulvar | Çarşı, çarşı, boş yer var! | dolmuş şoförü, hızlı |
+
+## 5. Zılgıt
+
+Bir ya da birkaç kadın, iki üç kez. Oyundaki zılgıt şimdilik bilgisayar yapımı, gerçeği gelince onun yerine geçer.
+
+## 6. Davul, zurna, erbane (müziği asıl bu değiştirir)
+
+Batman'da düğünlere çıkan bir ekipten, sessiz bir yerde, telefonla. Şu an oyundaki zurna ve davul bilgisayar yapımı.
+
+| Ne | Nasıl | Süre |
+|---|---|---|
+| Davul zurna birlikte | kendi doğaçladıkları halay, 3-4 ayrı parça; bilinen türkü olmasın | her biri 1 dakika |
+| Yalnız zurna | uzun uzun tek sesler, sonra kısa gezinti | 1 dakika |
+| Yalnız davul | tek tek tokmak, tek tek çubuk, sonra ikisi birlikte | 1 dakika |
+| Erbane | tek tek vuruş, sonra ritim | 1 dakika |
+
+Çalan ve söyleyen herkesten imzalı izin: "Bu kayıt ticari oyunda ve reklamlarında süresiz kullanılabilir."
+
 ## Çarşının sesi (olursa çok iyi olur)
 
 Kalabalık bir saatte çarşının ortasında telefonu elinde tutup bir dakika kayıt al, konuşmadan dur. Belli bir kişinin sohbeti

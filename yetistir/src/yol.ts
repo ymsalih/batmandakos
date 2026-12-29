@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { YOL, doku } from './bulvar.ts';
+import { KIRMIZI, BEYAZ, SARI, SIYAH, cizgili } from './esya.ts';
 
 type G = THREE.BufferGeometry;
 type UV = [number, number, number, number];
@@ -49,12 +50,12 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
       c.fillStyle = renk;
       c.fillRect(x, y, w, h);
     };
-    // Tepe levhaları: beyazı Mobil - Petrolkent, yeşili Çarşı dolmuşu
+    // Tepe levhaları: beyazı Mobil - Petrolkent, yeşili İpragaz dolmuşu (durak adı, düz yazı)
     zemin(0, 0, 512, 192, '#f3f2ec');
-    yaz('MOBİL', 256, 62, 470, 104, '#1b1c20', SANS, 900);
-    yaz('PETROLKENT', 256, 148, 480, 74, '#1b1c20', SANS, 800);
+    yaz('MOBİL', 256, 40, 470, 60, '#1b1c20', SANS, 900);
+    yaz('PETROLKENT', 256, 126, 492, 122, '#1b1c20', SANS, 900);
     zemin(512, 0, 512, 192, '#17713a');
-    yaz('ÇARŞI', 768, 100, 460, 150, '#ffffff', SANS, 900);
+    yaz('İPRAGAZ', 768, 102, 480, 128, '#ffffff', SANS, 900);
     // Otobüsün ışıklı yazısı
     zemin(0, 192, 1024, 128, '#0c0906');
     yaz('B3 PETROLKENT', 384, 260, 720, 92, '#ff8a1c', "'Consolas', 'Courier New', monospace", 700);
@@ -82,12 +83,12 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
     c.beginPath();
     c.arc(812, 380, 17, 0.35, 4.3);
     c.stroke();
-    yaz('ÇARŞI', 192, 482, 370, 118, '#2a1c16', "Georgia, 'Times New Roman', serif", 700);
+    yaz('İPRAGAZ', 192, 482, 370, 96, '#2a1c16', "Georgia, 'Times New Roman', serif", 700);
     zemin(384, 416, 384, 80, '#f2f2ee');
     zemin(384, 416, 44, 80, '#1f4fae');
     yaz('72 BK 072', 600, 459, 310, 70, '#17181a');
     // Ön camın içindeki yeşil ışıklı yer adları
-    for (const [x, l] of [[0, ['MOBİL', 'PETROLKENT']], [384, ['ÇARŞI', 'GÜLİSTAN']]] as const) {
+    for (const [x, l] of [[0, ['MOBİL', 'PETROLKENT']], [384, ['İPRAGAZ', 'ÇARŞI']]] as const) {
       zemin(x, 544, 384, 192, '#07140d');
       l.forEach((t, i) => yaz(t, x + 192, 596 + i * 90, 350, 70, '#8dffb0'));
     }
@@ -102,7 +103,9 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
   }, aniso);
 
 export type Yazili = { geo: G; mat: 'isikli' | 'duz' | 'boya' };
-/** Aracın üstüne takılan yazılar. Dolmuşta tur 0 beyaz levha (Mobil - Petrolkent), 1 yeşil levha (Çarşı) */
+/** Dolmuşun gövdesi modelden küçüktür: 5,7 m boy, 1,85 m en, 2,45 m tavan. Otobüsün üçte biri kadardır */
+export const DOLMUS_OLC = [0.93, 0.9, 0.86] as const;
+/** Aracın üstüne takılan yazılar. Dolmuşta tur 0 beyaz levha (Mobil - Petrolkent), 1 yeşil levha (İpragaz) */
 export function aracYazi(arac: 'dolmus' | 'otobus', tur = 0): Yazili[] {
   if (arac === 'otobus')
     return [
@@ -111,11 +114,14 @@ export function aracYazi(arac: 'dolmus' | 'otobus', tur = 0): Yazili[] {
         ...[-1, 1].map((s) => yuz(3.2, 0.36, 0, 0, 0, T.belediye).rotateY((s * Math.PI) / 2).translate(s * 1.05, 2.72, -4.2))])!, mat: 'duz' },
     ];
   const yazi = tur ? T.carsi : T.mobil;
-  const z = -1.92;
+  const z = -1.6;
   return [
     // Tepe levhası: üste doğru daralan kutu, iki yüzü yazılı
-    { geo: mergeGeometries([kutu(0.98, 0.05, 0.36, 0, 2.735, z, 0x55585c), kutu(0.94, 0.3, 0.26, 0, 2.9, z, tur ? 0x17713a : 0xe9e8e2)])!, mat: 'boya' },
-    { geo: mergeGeometries([yuz(0.9, 0.27, 0, 2.9, z + 0.135, yazi), yuz(0.9, 0.27, 0, 2.9, z - 0.135, yazi, true), yuz(0.5, 0.25, 0.48, 1.53, -2.67, tur ? T.camYesil : T.camBeyaz, true).applyMatrix4(new THREE.Matrix4())])!, mat: 'isikli' },
+    { geo: mergeGeometries([kutu(1.34, 0.05, 0.36, 0, 2.735, z, 0x55585c), kutu(1.3, 0.44, 0.24, 0, 2.97, z, tur ? 0x17713a : 0xe9e8e2)])!, mat: 'boya' },
+    { geo: mergeGeometries([yuz(1.24, 0.4, 0, 2.97, z + 0.125, yazi), yuz(1.24, 0.4, 0, 2.97, z - 0.125, yazi, true),
+      // Arka camın içinde yeşil ışıklı yer adları
+      yuz(0.62, 0.31, -0.385, 1.92, 3.345, tur ? T.camYesil : T.camBeyaz),
+      yuz(0.5, 0.25, 0.48, 1.53, -2.67, tur ? T.camYesil : T.camBeyaz, true).applyMatrix4(new THREE.Matrix4())])!, mat: 'isikli' },
     { geo: mergeGeometries([yuz(0.5, 0.1, 0, 0.59, -3.375, T.plaka, true), yuz(0.5, 0.11, -0.36, 0.965, 3.35, T.plaka), ...(tur ? [yuz(0.62, 0.2, 0, 0, 0, T.kaput).rotateX(-1.16).rotateY(Math.PI).translate(0, 1.225, -2.99)] : [])])!, mat: 'duz' },
   ];
 }
@@ -175,16 +181,17 @@ export function yolPano(tur: YolPano, i: number): { iskelet: G; yuz: G } {
   const uv = R[tur][i % R[tur].length];
   const iki = (w: number, h: number, y: number, d: number) => mergeGeometries([yuz(w, h, 0, y, d, uv), yuz(w, h, 0, y, -d, uv, true)])!;
   if (tur === 'alcakpano') {
-    const l = [kutu(1.96, 0.74, 0.09, 0, 0.46, 0, 0x34383b), kutu(1.98, 0.05, 0.12, 0, 0.835, 0, 0xc9a02a)];
+    const l = [kutu(1.96, 0.74, 0.09, 0, 0.46, 0, 0x34383b), cizgili(2.0, 0.15, 0.13, 0, 0.88, 0, 11, KIRMIZI, BEYAZ)];
     for (const x of [-0.72, 0.72]) l.push(kutu(0.09, 0.06, 0.6, x, 0.03, 0, METAL), kutu(0.07, 0.5, 0.07, x, 0.3, -0.09, METAL));
     return { iskelet: mergeGeometries(l)!, yuz: iki(1.88, 0.66, 0.465, 0.048) };
   }
   const genis = tur === 'takpano';
   const [w, y0, y1] = [genis ? 6.3 : 1.94, 1.2, genis ? 2.52 : 2.4];
-  const l = [kutu(w + 0.08, y1 - y0 + 0.06, 0.08, 0, (y0 + y1) / 2, 0, 0x34383b), kutu(w + 0.1, 0.055, 0.11, 0, y0 - 0.02, 0, 0xc9a02a)];
+  const l = [kutu(w + 0.08, y1 - y0 + 0.06, 0.08, 0, (y0 + y1) / 2, 0, 0x34383b), cizgili(w + 0.14, 0.15, 0.14, 0, y0 - 0.0, 0, genis ? 37 : 13, SIYAH, SARI)];
   for (const s of [-1, 1]) {
     const x = s * (w / 2 + (genis ? 0.12 : 0.06));
-    l.push(kutu(genis ? 0.16 : 0.08, y1 + 0.14, genis ? 0.16 : 0.08, x, (y1 + 0.14) / 2, 0, METAL), kutu(genis ? 0.42 : 0.14, 0.08, 0.66, x, 0.04, 0, 0x44484b));
+    for (let i = 0; i < 7; i++) l.push(kutu(0.17, (y1 + 0.14) / 7, 0.17, x, ((i + 0.5) * (y1 + 0.14)) / 7, 0, i % 2 ? SIYAH : SARI));
+    l.push(kutu(genis ? 0.42 : 0.3, 0.08, 0.66, x, 0.04, 0, 0x44484b));
   }
   // Üstte panoyu aydınlatan küçük projektörler
   const n = genis ? 5 : 2;

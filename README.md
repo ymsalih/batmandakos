@@ -14,6 +14,8 @@ Batman'ın sokaklarında geçen, tarayıcıda oynanan koşu oyunu: Elma Sokağı
 | Eğil | ↓ / S | Aşağı kaydır |
 | Duraklat | Esc / P | Sağ üstteki düğme |
 
+Geçerli bütün kararlar [KARARLAR.md](KARARLAR.md) dosyasındadır; her işten önce okunur.
+
 ## Klasörler
 
 | Yer | Ne |
@@ -34,13 +36,18 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 
 ## Engel dizilişi
 
-- Engeller `yetistir/src/sim.ts` içindeki `KALIP` ve `BULVAR_KALIP` listelerinden, 2–5 sıralık kalıplarla gelir; kalıbın ardından nefes payı vardır. Harflerin anlamı listenin üstünde yazar. Yeni kalıp bir satırdır; `npm run dizilis` geçilebildiğini denetler.
-- Kalıptaki `A` araç, `G` karşıdan gelen araç, `R` rampalı çekicidir (üstüne koşarak çıkılır, oradan öndeki aracın üstüne atlanır). Bulvarlarda aynı işi `gelen`, `makas` ve `rampa` görür.
-- Sıra araları süreyle ölçülür (`AYAR.vurus`): ölçümde başta ortanca 1,6 sn, 3 km'den sonra 1 sn.
+- Bütün yol `sim.ts` içindeki `BOLUM` listesinden, üç şeritli bölümlerle gelir: `z` atla (altında kırmızı-beyaz şerit), `e` eğil (sarı-siyah iki ayaklı kapı), `D` kaç, `=` üstünde koşulan (bulvarda araç kuyruğu), `R` kalas. Yeni bölüm bir satırdır; `npm run dizilis` her girişten geçilebildiğini denetler.
+- Her yerin toplananı, engelleri ve araçları `KURLAR` tablosundadır. **Bir engel yalnız bir yerde kullanılır**, `npm run dizilis` ortak engeli hata sayar. Yerel engellerin modeli `yerlesya.ts`, ortak çizim araçları `bicim.ts` içindedir. Gülistan'da havuz ve panoların arasına `KISA` listesindeki kısa bölümler sığar.
+- Motorlu araç yalnız iki bulvardadır (`MOTORLU`); `npm run dizilis` başka yerde aracı hata sayar. Üstünde koşulacak şeyi olmayan yerler (`arac` boş) `DUZ` listesinden dizilir; listenin ilk basamağı seyrektir, ilk 620 metrede (Elma ve Çarşı) o kullanılır. Elma'da dükkân önündeki kelle, işkembe ve bidonlar `DUKKAN_ONU` içindedir.
+- Bulvarlarda araçlar koşanla aynı yöne yürür (`yurut`). Yerleri zamana değil koşanın yerine bağlıdır: koşan aracı hep tasarlanan noktada yakalar, bölüm her hızda geçilebilir kalır. Üstündeki mal da araçla gider. `npm run dizilis` giden aracın hiçbir şeyin içinden geçmediğine ve bulvarlarda görüldüğüne bakar.
+- Üstünden geçilmiş görünen hiçbir şey yakmaz: ayak engelin boyunun onda altısına yetişince aşılmış sayılır (`asildi`).
+- Toplananı kırmızı olan yerlerde (Gülistan, Batıraman, Kıra Dağı) atlanan engeller mavi-beyazdır; çay, 72 parası ve gelincikle karışmaz.
 - Engel, rengi ve biçimiyle seçilir, altına ışık konmaz: kırmızı-beyaz üstünden atlanır, sarı-siyah ya da turuncu boru altından kayılır, tek renkli büyük şeyin yanından geçilir. Yeni engelin zeminden ayrılması tarayıcıda ölçülür: `?debug&esnaf=yok` ile açıp `import('/test/engel.ts')`, sonra `SAYFA(['kira'], 7)`; 20'nin altı zayıftır.
-- Modelleri `assets_src/gulistan/model.mjs` içindedir (`X` engeller, `V` araçlar); `pisir.py` ile pişer, `paketle.sh` ile paketlenir.
-- Karşıdan gelen, yuvarlanan ve yürüyenler koşanla hesaplanan yerde buluşur (`bulus`). Yana yürüyenler koşan varmadan en az 1,25 sn önce yerinde durur (`cikan`).
-- Toplananlar hep geçilecek şeridi gösterir. Hepsi turkuaz, sekiz köşeli çini yıldızının önünde durur (`esya.ts` `yildizGeo`); **turkuaz ve bu yıldız hiçbir engelde kullanılmaz, toplanan mal da engel olmaz** (atkı ipi, atkı tezgâhı bu yüzden kalktı). Yeni mal ya da engel eklenince `KARISIK(['kira'])` ile ikisinin renk ortaklığı ölçülür; 25'in üstü karışır.
+- Araçların modeli `assets_src/gulistan/model.mjs` içindedir (`V`); `pisir.py` ile pişer, `paketle.sh` ile paketlenir. Engellerin çoğu kodla çizilir (`yerlesya.ts`, `geziesya.ts`).
+- Bulvarın rampası `BULVAR` bölümlerindeki `U`'dur; uçuşun yüksekliği `ucY`'dedir ve zamana değil yola bağlıdır. `npm run dizilis` uçarken otobüse değilmediğini de denetler. Öbür yerlerde yığına çıkaran kalas `R`'dir.
+- Toplananın boyu `view.ts` `MAL_BOY`'dadır (yazılmayan 0,5 m); yerden yüksekliği ve atlanan engelin üstündeki yay `sim.ts` `MAL_Y` ve `yay`'dadır. Atlanan ya da eğilinen engelin önüne mal dizilmez.
+- İkinci tur ve sonrası: yeni engeller `KURLAR`'daki `yeni`, turun kendi bölümleri `TUR_DUZ` ve `TUR_BOLUM`, hızlı koşuların yeri `hizliKosu`'dadır. `npm run dizilis -- 5 2` ikinci turu denetler; `?tur=2` (isterse `&sokak=site` ile) oyunu o turdan başlatır. Yol yeniden kurulmaz, ilk turun parçaları ileri kaydırılır (`view.ts` `hazirAl`).
+- Toplananlar hep geçilecek yolu gösterir, arkalarında işaret yoktur; toplanan mal engel olmaz. Yeni mal ya da engel eklenince `KARISIK(['kira'])` ile ikisinin renk ortaklığı ölçülür; 25'in üstü karışır.
 
 ## Telefon ve hız
 
@@ -49,10 +56,10 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 - Toplananların uzaktaki kopyaları sade modeldir.
 - Açılışta yalnız Elma Sokağı ile Çarşı hazırlanır ve menü açılır; Gülistan, bulvarlar ve şehir dışı oyuncu menüdeyken arkada küçük adımlarla kurulur (`view.ts` `kalanYerler`; her `yield` bir adımın sonudur). Koşarken yükleme yapılmaz: BAŞLA'ya erken basılırsa düğme "HAZIRLANIYOR %" gösterir, bitince oyun başlar (`main.ts` `kalaniBekle`). Bağlantı çok yavaşsa en çok 12 saniye beklenir, kalanı koşuda iner; koşan 965. metreye geldiğinde hâlâ inmediyse yazı çıkmadan olduğu yerde koşar. Yeni engel eklenirse `ILK_ENGEL`, `GULISTAN_ENGEL` ya da `BULVAR_ENGEL` listesine de yazılır. `?sokak=kira` gibi ileriden başlatınca her yer yüklenince açılır.
 - Telefonda dükkân, tezgâh, bina ve bulvar cepheleri model değil hazır resimdir (`public/m/kabartma_*`); hareketliler modeldir. Bu modellerden biri (`*.glb`) değişince `npm run kabartma` çalıştırılır. Bilgisayar modellerin kendisini çizer.
-- Telefon, tabela, yol ve gök resimlerini kendisi çizmez; hazır `public/m/t` resimlerini ve `gok.webp` göğünü yükler. `afis`, `ata`, `bulvar`, `dortyol`, `esya`, `gezi`, `geziesya`, `kulliye`, `site`, `stat` ya da `yol` dosyası, koşanlar ya da Elma Sokağı'nın görünüşü değişince `npm run doku` çalıştırılır. Unutulursa derleme uyarı verir; telefon resimleri kendisi çizer, oyun bozulmaz ama geç açılır.
-- Karşılama ekranı tek resimdir: gün batımında petrol kuyusu ve kırmızı-beyaz takım. Orada model çizilmez; bütün süre oyunun hazırlığına kalır. Resmi `assets_src/gulistan/acilis.sh` Blender'da çizer (`public/m/t/acilis_dik.webp`, `acilis_yan.webp`; taslak için `acilis.sh .4 40 klasör`). `three.js` ve sahne ayrı dosyadadır (`main.ts` `gorunum`), ekran onları beklemez.
+- Telefon, tabela, yol ve gök resimlerini kendisi çizmez; hazır `public/m/t` resimlerini ve `gok.webp` göğünü yükler. `afis`, `ata`, `bulvar`, `dortyol`, `esya`, `gezi`, `geziesya`, `kulliye`, `site`, `stat`, `yerlesya` ya da `yol` dosyası, koşanlar ya da Elma Sokağı'nın görünüşü değişince `npm run doku` çalıştırılır. Unutulursa derleme uyarı verir; telefon resimleri kendisi çizer, oyun bozulmaz ama geç açılır.
+- Karşılama ekranında iki resim vardır: gün batımında petrol kuyusu ve takım, önünde seçilen koşanın boydan resmi (`boy_*.webp`, `npm run doku` çeker). Menü ve göstergeler ekranla büyür (`main.ts` `olcekle`). Orada model çizilmez; bütün süre oyunun hazırlığına kalır. Resmi `assets_src/gulistan/acilis.sh` Blender'da çizer (`public/m/t/acilis_dik.webp`, `acilis_yan.webp`; taslak için `acilis.sh .4 40 klasör`). `three.js` ve sahne ayrı dosyadadır (`main.ts` `gorunum`), ekran onları beklemez.
 - Karşılama ekranı hemen gelir; oyun arkada yüklenirken koşan seçilir. BAŞLA'ya erken basılırsa hazır olunca kendiliğinden başlar.
-- Engel ve araç modelleri `engel.glb` ile `bulvar.glb` içindedir ve ilk açılışta yüklenir. Telefondakiler `public/m` altında küçültülmüş hâlleridir (`mobil.mjs`).
+- Araç modelleri `bulvar.glb` içindedir ve ilk açılışta yüklenir. Telefondakiler `public/m` altında küçültülmüş hâlleridir (`mobil.mjs`).
 - Telefon ilk açılışta gücünü ölçer, çözünürlük ve gölge ayarını seçip hatırlar (`view.ts` içindeki `KALITE`). Koşarken kare hızı 45'in altında kalırsa bir basamak iner; hızlanma olmazsa geri çıkar.
 - `localhost:5173/?hazir` adresi telefon biçiminde açılan geliştirme sayfasında hazır resimleri kullanır (deneme için).
 - `vercel.json` model ve resimleri telefonda saklatır; ikinci açılışta yeniden inmezler. Dosya değişince adresindeki sürüm de değişir.
@@ -74,6 +81,7 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 
 - Hiçbiri dosyadan gelmez. `src/tini.ts` çalgı, ayak ve sokak seslerini hesaplar; oyun açıldıktan sonra arkada bir işçide (`src/tini-isci.ts`) bir kez üretilir.
 - `src/muzik.ts`: ezgiler (`E`), bölge düzenleri (`DUZEN`) ve çalan. Ezgiler bu oyun için yazıldı, bilinen türkü ya da kayıt konmaz. Tempo koşanın adımına bağlıdır.
-- `src/audio.ts`: kısa efektler, sokak sesleri (`ORTAM`), hangi bölgede hangi müzik (`PARCA`). Müzik ile seslerin düğmesi ayrıdır (açılışta ve duraklatınca).
+- `src/audio.ts`: kısa efektler, kesintisiz sokak sesleri (`ORTAM`), arada bir duyulanlar (`ARADA`: satır, çay kaşığı, konvoy, keklik…), hangi bölgede hangi müzik (`PARCA`). Müzik ile seslerin düğmesi ayrıdır (açılışta ve duraklatınca).
+- Ölçü her parçada 16 adım değildir: Gülistan ve menü 20 (3+2+2+3), Kıra Dağı 12 (`muzik.ts` `olcu`). Yeni ezgi yazılınca ölçü tutmazsa oyun açılırken hata verir.
 - `npm run ses` perdeleri, seviyeleri ve dönen seslerin dikişini denetler; sonuna klasör yazılırsa dinlenecek dosyaları oraya koyar.
 - Seslendirilecek cümleler: `KAYIT-LISTESI.md`.

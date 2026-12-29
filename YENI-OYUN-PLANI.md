@@ -2,18 +2,21 @@
 
 23.12.2026. Kod yazılmadan önce yapılan araştırma, eleştiri ve adım adım plan.
 
+> Bu dosya araştırma kaydıdır. Geçerli kararlar KARARLAR.md içindedir; çelişirse o geçerlidir.
+
 ## Güncel karar (23.12.2026 akşam) — aşağıdaki eski maddelerin yerine geçer
 
 - Çay taşıma, sipariş ve köşe dönüşü **kalktı**. Karakter dümdüz caddede normal koşar.
 - Sıra: **Elma Sokağı → Alo Tevşo Çarşısı → Gülistan Caddesi → Atatürk Bulvarı → Turgut Özal Bulvarı → İstiklal Parkı (Batman Çayı) → Kıra Dağı → Malabadi → Hasankeyf**, sonra yeniden Elma Sokağı. Her sokak bir sonrakine açılır. (Kullanıcı 24.12.2026: Gülistan'dan sonra "Diyarbakır Caddesi" yerine bu iki bulvar.)
 - Başlama ekranında **koşan seçilir** (hepsi baştan açık): Genç Erkek, Genç Kız, Topçu (kırmızı-beyaz, 72), Şalvarlı Dayı, Teyze (24.12.2026, kullanıcı). Topçunun formasında kulüp adı ve arması yoktur; Petrolspor adı yazılı izinle eklenir. Her birinin küçük bir üstünlüğü var (`yetistir/src/kosanlar.ts`). Kadın koşana "le", erkeğe "lo" denir.
 - Gülistan uzun ve düzdür; el heykeli hem caddenin girişinde hem öbür başındadır.
-- Her sokağın kendi topladığı vardır: Elma Sokağı'nda **peynir ve işkembe**, Çarşı'da **portakal**, Gülistan'da **gül**, Atatürk'te ve Turgut Özal'da **altın (kurdeleli çeyrek)**, İstiklal'de **mısır**, Kıra Dağı'nda **gelincik**, Malabadi'de **balık**, Hasankeyf'te **incir**.
-- Başlangıç sokağı seçilmez, koşu hep Elma Sokağı'ndan başlar. Uzunluklar: Elma 300 m, Çarşı 300 m, Gülistan 600 m, Atatürk 600 m, Turgut Özal 600 m, İstiklal 400 m, Kıra Dağı 400 m, Malabadi 400 m, Hasankeyf 600 m (bir tur 4200 m).
+- Her sokağın kendi topladığı vardır: Elma Sokağı'nda **peynir ve işkembe**, Çarşı'da **portakal**, Gülistan'da **çay**, Atatürk'te ve Turgut Özal'da **altın (kurdeleli çeyrek)**, İstiklal'de **mısır**, Kıra Dağı'nda **gelincik**, Malabadi'de **balık**, Hasankeyf'te **incir**.
+- Başlangıç sokağı seçilmez, koşu hep Elma Sokağı'ndan başlar. Uzunluklar: Elma 300 m, Çarşı 300 m, Gülistan 600 m, Atatürk 600 m, Turgut Özal 600 m, İstiklal 400 m, Kıra Dağı 400 m, Malabadi 400 m, Hasankeyf 600 m.
+- Hasankeyf'ten sonra ikinci tur başlar ve birinciye benzemez: yeni engeller, yeni dizilişler, hızlı koşular (27.12.2026, kullanıcı; ayrıntı KARARLAR.md). Bir tur 5900 m'dir.
 - Renkler ve kıyafetler gerçek sokaktaki gibi soluktur (`assets_src/gulistan/renk.mjs`, `giysi.py`). Güvercin yoktur.
-- Engeller canlıdır: halay, yuvarlanan karpuzlar, halı ve cam taşıyanlar, baloncu, simitçi, top peşindeki çocuk, motor, pazarcı.
-- Can yok: ilk çarpmada koşan sendeler, çarpılan esnaf terlikle peşine düşer; toparlanmadan (başta 6, ileride 13 sn) yeniden çarpan yakalanır. Engeller elle yazılmış kalıplarla gelir (README: Engel dizilişi). Güçler: gül sepeti, davul zurna, **uçan kilim** (nazar boncuğu 26.12.2026'da kullanıcının isteğiyle kalktı).
-- **Tempo (26.12.2026, kullanıcı):** "tam bir subway surfers tadı". Araç çoğaldı, karşıdan gelenler ve rampalı çekici eklendi, her yerde araç var. Engeller altlarındaki ışıkla değil, kendi rengi ve biçimiyle belli olur. Reklamla devam koşu başına 1 kez.
+- Her yerin engeli kendine özeldir, motorlu araç yalnız iki bulvardadır; geçerli liste `KARARLAR.md` dosyasındadır.
+- Can yok: ilk çarpmada koşan sendeler, çarpılan esnaf terlikle peşine düşer; toparlanmadan (başta 6, ileride 13 sn) yeniden çarpan yakalanır. Engeller elle yazılmış kalıplarla gelir (README: Engel dizilişi). Güçler: toplama sepeti, davul zurna, **uçan kilim** (nazar boncuğu 26.12.2026'da kullanıcının isteğiyle kalktı).
+- **Tempo (26.12.2026, kullanıcı):** "tam bir subway surfers tadı". Araç yalnız iki bulvarda, orada sıktır (27.12.2026). Engeller altlarındaki ışıkla değil, kendi rengi ve biçimiyle belli olur. Reklamla devam koşu başına 1 kez.
 - **Uçan kilim (24.12.2026, kullanıcı):** 7 saniye bağdaş kurup uçulur, engeller altta kalır, havaya dizilen mallar toplanır. Yalnız üstü açık yerlerde çıkar; Elma Sokağı'nda ve Alo Tevşo Çarşısı'nda çıkmaz, Hasankeyf bitmeden yere iner. Yükseklik yere göredir (`sim.ts` `ucusY`): Gülistan'da asılı levhaların altı ve heykelin üstü, bulvarlarda araçlarla yol levhalarının arası. Konacağı yer önceden boşaltılır.
 - **Koşu hareketi** `yetistir/src/kosu.ts`: kalça, diz ve bilek açıları koşu eğrilerinden gelir, hıza göre hafif koşudan sürate geçer; basan ayak yere tam değer. Zıplama, iniş, kayma, tökezleme, soluklanma ve kilimde oturma da oradadır.
 - Reklam yeri olarak köşe cephesi ve teslimat dükkânı düştü; **koşu yolundaki ayaklı pano (4 afiş, aynı zamanda engel; Gülistan'ın ortasında 8 takım pano, su havuzu, pano, yani 16 pano; havuzun iki yanında, üstünden koşulan yere gömülü su yolları)**, bez afiş, sokak ekranı, bina panoları ve sonuç ekranı kaldı.
@@ -26,7 +29,7 @@
 - **İki bulvarın yolu ve trafiği (24.12.2026, kullanıcının 6 fotoğrafına göre):**
   - Yol iki yönlüdür. Koşulan tarafta iki ana şerit ve sağda, ayraçla ayrılmış **yan yol** vardır. Otomobil ve taksi ana şeritte, **dolmuş ve belediye otobüsü yan yolda** gider; karşı yönde de aynıdır.
   - Araçlar akar ve **üstlerine çıkılır**: arabaya zıplanır, oradan yan yoldaki dolmuşun ya da otobüsün tavanına geçilir. Altınların çoğu tavanlardadır. Araca arkadan yetişen koşan çarpmaz, üstüne sıçrar (kurallar `sim.ts`: `UST`, `bulvarDuzen`).
-  - Dolmuş beyazdır; tepe levhası beyazsa **MOBİL / PETROLKENT**, yeşilse **ÇARŞI** yazar (yeşil levhanın yazısı fotoğrafta okunmuyordu, kaputtaki ÇARŞI yazısından alındı). Belediye otobüsü sarı siyah ve körüklüdür. Marka ve belediye amblemi yoktur.
+  - Dolmuş beyazdır; tepe levhası beyazsa **MOBİL / PETROLKENT**, yeşilse **İPRAGAZ** yazar (27.12.2026, kullanıcı). Belediye otobüsü sarı siyah ve körüklüdür. Marka ve belediye amblemi yoktur.
   - Engeller **reklam panosudur**: alçak pano (üstünden atla), ayaklı pano ve bütün yolu kaplayan tak (altından kay). 12 ayrı reklam yüzü vardır, hepsi uydurma adlı (`yol.ts`: `reklamYol`). Bir de kurye ve yolcu çıkar.
   - Atatürk ile Turgut Özal'ın arasında **ışıklı fıskiyeli dörtyol** vardır (`dortyol.ts`); trafik adanın çevresinden dolanır, yaklaşınca su sesi duyulur.
   - Yayından önce otobüsteki "BATMAN BELEDİYESİ" yazısı için belediyeden izin alınmalı.
@@ -61,12 +64,12 @@ Kaynaklar: [Batman Rehber, Mayıs 2026](https://batmanrehbergazetesi.com/batmand
 
 Kod: `yetistir/src/gezi.ts` (arazi, su, kayalık, yerleşim), `geziesya.ts` (engeller, hayvanlar, toplananlar); kurallar `sim.ts` GEZI_KUR; modeller `model.mjs` `g_*` → `gezi.glb`. Bir yeri doğrudan görmek için adres sonuna `?sokak=istiklal`, `kira`, `malabadi` ya da `hasankeyf` eklenir (oyunda seçim ekranı yok).
 
-| Yer | Konum | Oyundaki simgeler | Engeller |
-|---|---|---|---|
-| İstiklal Parkı | 37.9159, 41.0936 | Solda Batman Çayı ve yeşil korkuluk, basamaklı oturma yerleri, kamelyalar, oyun alanı, çayın üstünden geçen karayolu köprüsü | bank, piknik, flama, mısırcı, pamuk şekerci, bisikletli |
-| Kıra Dağı | tepe 37.9035, 41.2592 | Çamlı yamaç, tesis, anfi, havuz, seyir çardakları, petrol pompası, aşağıda ova | mangal, kütük, dal, odun, eşek; koyun sürüsü |
-| Malabadi | 38.1536, 41.2036 | Köprü (tek büyük kemer, içinden koşulur), arkasında 1955 köprüsü, rıhtım, kazlar | balık kasası, ağ, balıkçı, kayık; kazlar |
-| Hasankeyf | türbe 37.7250, 41.4227 | Kale kayalığı ve mağaralar, baraj gölü, tur tekneleri, eski köprü ayakları, Zeynel Bey Türbesi, Artuklu Hamamı, zaviye, Er-Rızk Camii ve minaresi, kanyon, kale kapısı | çömlek, kilim, hediyelik tezgâhı, kaya, eşek; keçiler |
+| Yer | Konum | Oyundaki simgeler |
+|---|---|---|
+| İstiklal Parkı | 37.9159, 41.0936 | Solda Batman Çayı ve yeşil korkuluk, basamaklı oturma yerleri, kamelyalar, oyun alanı, çayın üstünden geçen karayolu köprüsü |
+| Kıra Dağı | tepe 37.9035, 41.2592 | Çamlı yamaç, tesis, anfi, havuz, seyir çardakları, petrol pompası, aşağıda ova |
+| Malabadi | 38.1536, 41.2036 | Köprü (tek büyük kemer, içinden koşulur), arkasında 1955 köprüsü, rıhtım, kazlar |
+| Hasankeyf | türbe 37.7250, 41.4227 | Kale kayalığı ve mağaralar, baraj gölü, tur tekneleri, eski köprü ayakları, Zeynel Bey Türbesi, Artuklu Hamamı, zaviye, Er-Rızk Camii ve minaresi, kanyon, kale kapısı |
 
 - Hasankeyf bugünkü hâlidir: anıtlar taşındıkları kültür parkındaki sırayla, göl kenarında. Sıkıştırılmıştır; gerçek mesafeler değildir.
 - Malabadi'nin ölçüleri kaynaktan (açıklık 38,6 m, yükseklik 19 m, boy yaklaşık 150 m). Türbe ve minarenin kesin ölçüsü bulunamadı, oranları fotoğraftan.
