@@ -3,11 +3,11 @@
  * Önce her bölümün geçilebildiğini (bölümler yol sonunda kısalabilir, her boyu ve her girişi denenir), sonra gerçek
  * koşularda her yerin hızını, giden araçların görünme payını ve hiçbir şeyin içinden geçmediğini, araç üstü payını ve üç ustalıkta 100 metredeki çarpmayı ölçer. Bir kural bozulursa hata koduyla çıkar.
  */
-import { BOLUM, BOLUM_B, BULVAR, DUZ, KISA, KURLAR, LANE_W, MOTORLU, SOKAKLAR, Sim, TAK, TUR_BOLUM, TUR_BOLUM_B, TUR_DUZ, UST, YURUR, bolumYol, bulus, kes, sokakta, ucY } from '../src/sim.ts';
+import { BOLUM, BOLUM_B, BULVAR, CARSI, DUZ, ILK, KISA, KURLAR, LANE_W, MOTORLU, SOKAKLAR, Sim, TAK, TUR_BOLUM, TUR_BOLUM_B, TUR_DUZ, UST, YURUR, bolumYol, bulus, kes, sokakta, ucY } from '../src/sim.ts';
 import { Oyuncu } from './bot.ts';
 
 let hata = 0;
-for (const k of [...BOLUM.flat(), ...BULVAR.flat(), ...DUZ.flat(), ...TUR_BOLUM.flat(), ...TUR_DUZ.flat(), ...KISA, TAK.join('|')]) {
+for (const k of [...BOLUM.flat(), ...BULVAR.flat(), ...DUZ.flat(), ...ILK, ...CARSI, ...TUR_BOLUM.flat(), ...TUR_DUZ.flat(), ...KISA, TAK.join('|')]) {
   const b = k.split('|');
   if (b.length !== 3 || new Set(b.map((q) => q.length)).size !== 1 || /[^.zeDR=Ubo]/.test(b.join(''))) console.log('BOZUK BÖLÜM:', k), hata++;
   for (let n = Math.min(3, b[0].length); n <= b[0].length; n++)

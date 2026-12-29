@@ -101,8 +101,8 @@ const HALF_L = 0.3;
 export const AYAR = {
   /** Koşulan metreye göre hız: her metrede biraz artar, hiç durmaz; artış başta hızlı, sonra yavaştır. Zorluğu asıl bölümler artırır */
   hiz: (D: number): number => 16 + (15 * D) / (D + 3600),
-  /** Çarpan sendeler, esnaf peşine düşer. Bu süre (sn) dolmadan yeniden çarpan yakalanır; ilerledikçe esnaf daha inatçıdır */
-  toparla: (D: number): number => 2.8 + 8.2 * Math.min(1, D / 5000),
+  /** Çarpan sendeler, esnaf peşine düşer. Bu süre (sn) dolmadan yeniden çarpan yakalanır; ilerledikçe esnaf daha inatçıdır. İlk iki sokakta engel boldur, yeni oynayan hemen yanmasın diye çabuk toparlanılır; ekrana dokunmayana bu kolaylık yoktur */
+  toparla: (D: number, oynuyor: boolean): number => Math.min(2.8 + 8.2 * Math.min(1, D / 5000), oynuyor ? 1.8 + 0.001 * Math.max(0, D - 300) + 0.006 * Math.max(0, D - 600) : 99),
   sepetSure: 9,
   davulSure: 7,
   ucusSure: 7,
@@ -360,13 +360,19 @@ export const BOLUM: string[][] = [
   // 4: duvar gibi kuyruklar: rampayı bul, üstten git ya da tek boş şeridi tut
   ['====e.====|D.z.D.z..z|.R===.===.', '=====.===.|.z.e.z.e..|D==.====..', 'R===.===.z|==.z.e.==.|..==.D..R=', 'z.D==.D==.|z.z.e.z.e.|zD.==.==D.', '===.D.====|..e.z.z.e.|D==.=====.', 'R==..e.===|z.D..e..z.|==.z.e.==D'],
 ];
-/** Üstünde koşulan bir şey olmayan yerlerin bölümleri: tezgâhların arasından sağlı sollu. Zorluk sırası BOLUM ile aynıdır; ilki seyrektir, Elma Sokağı ile Çarşı onunla dizilir (yeni oynayan orada öğrenir) */
+/** Üstünde koşulan bir şey olmayan yerlerin bölümleri: tezgâhların arasından sağlı sollu. Zorluk sırası BOLUM ile aynıdır; ilki ilk turda Elma Sokağı'nındır: engeli boldur ama bir şerit hep açıktır, yeni oynayan orada öğrenir */
 export const DUZ: string[][] = [
-  ['..D....D|D....z..|...D..D.', 'z...D...|..D...D.|D....e..', '..e...D.|D...D...|...z...D', '.D....z.|....D...|D..z...D', 'D...z...|..D...D.|.....D..'],
+  ['D..D....|..z..D.D|D..D..z.', 'z...D..D|..D...z.|D..D..D.', '..e..D.D|D..D..e.|..D...D.', '.D..z..D|D...D..z|..D...D.', 'D..D.z..|..e..D..|D..D..D.', '..D..D..|D..z..D.|.D..D..z'],
   ['D.D.z.D.|..z..D..|D..D..e.', '.D..D..z|D..z..D.|..D..D..', 'D..e..D.|..D..z..|D....D.D', 'z..D.D..|D..e...D|..D...z.', '..D...eD|z....D..|D...D..z'],
   ['D.D.D..z.|..z..e..D|D..D.D.z.', 'DD..z.DD.|..z.D..z.|D.DD..e.D', 'e..DD..z.|e.D...z.D|e....DD..', '.D..z.DD.|D..e..z..|..DD..D.D', 'D..DD.z..|.z.D..e.D|D.e..D.D.', 'z.D..D.e.|D..z.D..D|z.D.e..D.'],
   ['DD.D.z.DD.|..z..e..z.|D.DD.DD..D', 'D.e.DD.D.z|DD..z..e..|.z.D.DD.DD', 'z.DD..D.e.|e..z.D..z.|D.D.e..DD.', 'DD..zD..DD|.z.D..z..e|D.DD.e.DD.', 'D.DD..e.D.|.z..z.D..z|DD..e.DD..', 'z..DDD.z..|z.e..z..D.|z.DD..e.DD'],
   ['DDD.DD.zD.|.z.z.e..z.|D.DD.DDD.D', 'DD.e.DD.z.|.z.D.z..D.|DDD.e.DD.e', 'e.DD.D.DD.|e..z.z.e..|e.DDD.DD.z', 'D.DD.z.DD.|.z..z..e..|DD.DD.z.DD', 'DDD..e.DD.|..z.D..z.e|D.DD..DDD.'],
+];
+/** Koşunun ilk bölümü: seyrektir, tuşlar öğrenilir */
+export const ILK: string[] = ['..D....D|D....z..|...D..D.', '..e...D.|D...D...|...z...D', '.D....z.|....D...|D..z...D'];
+/** İlk turda Çarşı'nın bölümleri: Elma'dan biraz sıkı */
+export const CARSI: string[] = [
+  'D..D..D.|..z..D.D|D..D..z.', '..D..D.e|D.z..D..|D..D...D', 'D..e..D.|..D..z..|z..D..DD', '.D.z..D.|z..D.e..|D..D..D.', 'e..D...D|..D..zD.|D.z.D...', 'D.z..D..|..D....z|D...D.e.',
 ];
 /**
  * Sonraki turların kendi bölümleri; yukarıdakilerin arasına yarı yarıya girer, yol ilk turdakine benzemez. İlki ikinci tur
@@ -473,6 +479,8 @@ export class Sim {
   tempo = 0.35;
   speed = AYAR.hiz(0);
   inv = 0;
+  /** Oyuncunun son hamlesi (sn) */
+  private sonTus = -9;
   /** Sendeledikten sonra toparlanmaya kalan süre; dolmadan çarpan yakalanır */
   sendeT = 0;
   /** Bu sendelemenin bütün süresi */
@@ -551,6 +559,7 @@ export class Sim {
   }
 
   press(a: 'left' | 'right' | 'jump' | 'slide'): void {
+    this.sonTus = this.time;
     if (this.over || (this.ucuyor && (a === 'jump' || a === 'slide'))) return;
     if (a === 'left' || a === 'right') {
       const n = clamp(this.lane + (a === 'left' ? -1 : 1), -1, 1);
@@ -784,7 +793,7 @@ export class Sim {
           this.events.push({ t: 'bitti', kind: o.kind });
           return;
         }
-        this.sendeT = this.sendeTam = AYAR.toparla(this.metre + this.once) * (this.hal.toparla ?? 1);
+        this.sendeT = this.sendeTam = AYAR.toparla(this.metre + this.once, this.time - this.sonTus < 4) * (this.hal.toparla ?? 1);
       }
     }
   }
@@ -1114,7 +1123,7 @@ export class Sim {
     const { sokak, bas } = sokakta(s);
     const tak = sokak.id === 'ata' && TAK_YER.some((q) => s >= bas + q && this.takS < bas + q);
     if (tak) this.takS = s;
-    this.last = tak ? TAK.join('|') : sec((kisa ? KISA : rampali ? BULVAR[Math.max(0, sira - 1)] : yeni ? (duz ? TUR_DUZ : bulvarda ? TUR_BOLUM_B : TUR_BOLUM)[Math.min(tur, 3) - 2] : duz ? DUZ[D < 620 ? 0 : sira] : (bulvarda ? BOLUM_B : BOLUM)[sira]).filter((q) => q !== this.last));
+    this.last = tak ? TAK.join('|') : sec((kisa ? KISA : rampali ? BULVAR[Math.max(0, sira - 1)] : yeni ? (duz ? TUR_DUZ : bulvarda ? TUR_BOLUM_B : TUR_BOLUM)[Math.min(tur, 3) - 2] : duz ? (D < 20 ? ILK : D < 300 ? DUZ[0] : D < 620 ? CARSI : DUZ[sira]) : (bulvarda ? BOLUM_B : BOLUM)[sira]).filter((q) => q !== this.last));
     const b = kes(this.last, n);
     if (R() < 0.5) b.reverse();
     const yol = bolumYol(b, this.yol + 1, R() < 0.65 ? 0.75 : 0, R)!;
