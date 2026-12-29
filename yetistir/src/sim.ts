@@ -101,8 +101,13 @@ const HALF_L = 0.3;
 export const AYAR = {
   /** Koşulan metreye göre hız: her metrede biraz artar, hiç durmaz; artış başta hızlı, sonra yavaştır. Zorluğu asıl bölümler artırır */
   hiz: (D: number): number => 16 + (15 * D) / (D + 3600),
-  /** Çarpan sendeler, esnaf peşine düşer. Bu süre (sn) dolmadan yeniden çarpan yakalanır; ilerledikçe esnaf daha inatçıdır. İlk iki sokakta engel boldur, yeni oynayan hemen yanmasın diye çabuk toparlanılır; ekrana dokunmayana bu kolaylık yoktur */
-  toparla: (D: number, oynuyor: boolean): number => Math.min(2.8 + 8.2 * Math.min(1, D / 5000), oynuyor ? 1.8 + 0.001 * Math.max(0, D - 300) + 0.006 * Math.max(0, D - 600) : 99),
+  /**
+   * Çarpan sendeler, esnaf peşine düşer. Bu süre (sn) dolmadan yeniden çarpan yakalanır. İlerledikçe ve art arda çarptıkça
+   * (kez: bu kaçıncı) esnaf daha inatçıdır: ilk hata kolay atlatılır, hep çarpan yanar
+   */
+  toparla: (D: number, kez: number): number => Math.min(12, 1.8 + 9.2 * Math.min(1, D / 5000) + 0.7 * (kez - 1)),
+  /** Bu kadar metre temiz koşunca bir çarpma unutulur */
+  unut: 100,
   sepetSure: 9,
   davulSure: 7,
   ucusSure: 7,
@@ -479,8 +484,9 @@ export class Sim {
   tempo = 0.35;
   speed = AYAR.hiz(0);
   inv = 0;
-  /** Oyuncunun son hamlesi (sn) */
-  private sonTus = -9;
+  /** Unutulmamış çarpmalar ve sonuncusunun yeri */
+  private kez = 0;
+  private carpS = 0;
   /** Sendeledikten sonra toparlanmaya kalan süre; dolmadan çarpan yakalanır */
   sendeT = 0;
   /** Bu sendelemenin bütün süresi */
@@ -559,7 +565,6 @@ export class Sim {
   }
 
   press(a: 'left' | 'right' | 'jump' | 'slide'): void {
-    this.sonTus = this.time;
     if (this.over || (this.ucuyor && (a === 'jump' || a === 'slide'))) return;
     if (a === 'left' || a === 'right') {
       const n = clamp(this.lane + (a === 'left' ? -1 : 1), -1, 1);
@@ -793,7 +798,9 @@ export class Sim {
           this.events.push({ t: 'bitti', kind: o.kind });
           return;
         }
-        this.sendeT = this.sendeTam = AYAR.toparla(this.metre + this.once, this.time - this.sonTus < 4) * (this.hal.toparla ?? 1);
+        this.kez = Math.max(0, this.kez - Math.floor((this.s - this.carpS) / AYAR.unut)) + 1;
+        this.carpS = this.s;
+        this.sendeT = this.sendeTam = AYAR.toparla(this.metre + this.once, this.kez) * (this.hal.toparla ?? 1);
       }
     }
   }

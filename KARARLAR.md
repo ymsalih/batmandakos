@@ -48,7 +48,7 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 - Toplananlar: peynir ve işkembe, portakal, çay (Gülistan'da, ince belli bardakta), altın (iki bulvarda), mısır, kırmızı-beyaz 72 parası (atkının yerine; iki yüzünde de 72 yazar, kulüp adı ve arması yoktur), futbol topu, dondurma, gelincik, balık, incir.
 - **Her tur öncekinden farklıdır:** ikinci turdan başlayarak yeni engeller, turun kendi dizilişleri (üç şeritte birden zıpla-eğil, zikzak, koridor) ve sokaktan sokağa yeri değişen hızlı koşular gelir. Yeni turun ilk 50 metresi boştur.
 - **Hız dengelidir:** her metrede biraz artar, hiç durmaz; hep yavaş ya da hep hızlı değildir. Hızlı koşu ile soluklanma birbirini izler, hızlı koşu her turda biraz daha hızlıdır. İlk turda Elma ile Çarşı'da hızlı koşu yoktur.
-- **Elma ile Çarşı boş değildir:** ilk turda da 100 metrede 8 kadar engel vardır, hepsi oranın kendi engelidir ve bir şerit hep açıktır. İlk 80 metre seyrektir. Yeni oynayan hemen yanmaz: ilk iki sokakta çarpan çabuk toparlanır, ama ekrana dokunmayana bu kolaylık yoktur.
+- **Elma ile Çarşı boş değildir:** ilk turda da 100 metrede 8 kadar engel vardır, hepsi oranın kendi engelidir ve bir şerit hep açıktır. İlk 80 metre seyrektir. Yeni oynayan hemen yanmaz ama hep çarpan yanar: ilk çarpmada esnaf 2 saniye kadar kovalar, art arda her çarpmada daha uzun; kovalarken yeniden çarpan yakalanır. 100 metre temiz koşan bir çarpmayı unutturur.
 - Oyun ilk andan hızlı başlar, sağlı sollu engel vardır. Uçan kilim yalnız üstü açık yerlerde çıkar.
 
 ## Görünüş ve koşanlar
