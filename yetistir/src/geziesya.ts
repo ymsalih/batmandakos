@@ -6,7 +6,7 @@ import { canakGeo, fileMat, mankenGeo } from './stat.ts';
 import { cali, gulluk } from './site.ts';
 import { C, K, L, S, T, V, boya, kat, semsiye, teker, tente } from './bicim.ts';
 import type { F, G } from './bicim.ts';
-import { LEVHA, YERLI, TABLA_TUR, YERLI_ISIK, levhaMat, levhaYuz, tablaGeo } from './yerlesya.ts';
+import { LEVHA, YERLI, TABLA_TUR, YERLI_ISIK, gelinSus, levhaMat, levhaYuz, tablaGeo } from './yerlesya.ts';
 import type { Kind } from './sim.ts';
 
 const benek = (x: number, y: number, z: number, k = 40) => Math.sin(x * k + y * 7) * Math.sin(y * k * 1.3 + z * 5) * Math.sin(z * k + x * 3);
@@ -415,6 +415,9 @@ const tel = (w: number, h: number, x: number, y: number, z: number): G => {
 const saglikTopu = (r: number, n: number): G => boya(new THREE.IcosahedronGeometry(r, n), 0xe07a1c, (_, y) => (Math.abs(y) < r * 0.2 ? 0.05 : 1));
 
 const isikli = new THREE.MeshBasicMaterial({ vertexColors: true });
+/** Gelin arabasının süsü ve arkasındaki yazı; arabanın kendisi bulvar.glb'dendir */
+export const gelinSusu = (): THREE.Object3D =>
+  new THREE.Group().add(ag(geo('gelin', gelinSus)), new THREE.Mesh(geo('gelin_yazi', () => levhaYuz('gelin')), levhaMat()));
 /** Duran eşyalar */
 export function esyaGezi(k: Kind, mavi = false, id = 0): THREE.Object3D | null {
   if (k === 'tabla') {
@@ -454,7 +457,7 @@ export function esyaGezi(k: Kind, mavi = false, id = 0): THREE.Object3D | null {
     }
   }
   // Üstünden atlananlar aynı kırmızı-beyaz levhayı taşır
-  const buyut: Partial<Record<Kind, [number, number, number]>> = { calicit: [1, 1.05, 1], mangal: [1.42, 1.1, 1], comlek: [1.12, 1.24, 1.12], engelcik: [1.05, 1.18, 1], teneke: [1, 1.12, 1], legen: [1, 1.15, 1], karpuz: [1, 1, 1], sebzekasa: [1, 1.12, 1], boyaci: [1, 1.1, 1], gazoz: [1, 1.05, 1], minikale: [1.02, 1.05, 1], odun: [1.02, 1.05, 1], cicek: [1, 1.05, 1], saksi: [0.98, 1.05, 1], isikpano: [1, 1.1, 1], bank: [1, 1, 1], boruhat: [1, 1, 1], turnike: [1, 1.05, 1], tahterevalli: [1, 1.05, 1], tasduvar: [1.02, 1.12, 1], sandal: [1, 1.12, 1], tasblok: [1, 1.1, 1], tulum: [1, 1.06, 1], satranc: [1, 1.04, 1], kumhavuz: [1, 1.05, 1], kelek: [1, 1.05, 1] };
+  const buyut: Partial<Record<Kind, [number, number, number]>> = { calicit: [1, 1.05, 1], mangal: [1.42, 1.1, 1], comlek: [1.12, 1.24, 1.12], engelcik: [1.05, 1.18, 1], teneke: [1, 1.12, 1], legen: [1, 1.15, 1], karpuz: [1, 1, 1], sebzekasa: [1, 1.12, 1], boyaci: [1, 1.1, 1], gazoz: [1, 1.05, 1], minikale: [1.02, 1.05, 1], odun: [1.02, 1.05, 1], cicek: [1, 1.05, 1], isikpano: [1, 1.1, 1], bank: [1, 1, 1], boruhat: [1, 1, 1], turnike: [1, 1.05, 1], tahterevalli: [1, 1.05, 1], tasduvar: [1.02, 1.12, 1], sandal: [1, 1.12, 1], tasblok: [1, 1.1, 1], tulum: [1, 1.06, 1], satranc: [1, 1.04, 1], kumhavuz: [1, 1.05, 1], kelek: [1, 1.05, 1] };
   if (buyut[k]) {
     g.children[0].scale.set(...buyut[k]!);
     g.add(ag(mavi ? maviLevha() : atlaLevha()));

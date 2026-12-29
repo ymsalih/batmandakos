@@ -11,7 +11,7 @@ npx gltf-transform merge pismis/s_*.glb ara/_elma.glb --merge-scenes >/dev/null 
 npx gltf-transform merge pismis/z_*.glb ara/_carsi.glb --merge-scenes >/dev/null && node renk.mjs ara/_carsi.glb && npx gltf-transform draco ara/_carsi.glb $P/carsi.glb --method edgebreaker >/dev/null
 # Turgut Özal Bulvarı (akşam): binalar, araçlar, lambalar
 npx gltf-transform merge pismis/v_*.glb ara/_bulvar.glb --merge-scenes >/dev/null && node renk.mjs ara/_bulvar.glb && npx gltf-transform draco ara/_bulvar.glb $P/bulvar.glb --method edgebreaker >/dev/null
-# Atatürk Bulvarı (gündüz): apartmanlar, cami, refüj, simit arabası
+# Atatürk Bulvarı (gündüz): apartmanlar, cami, refüj
 npx gltf-transform merge pismis/a_*.glb ara/_ata.glb --merge-scenes >/dev/null && node renk.mjs ara/_ata.glb && npx gltf-transform draco ara/_ata.glb $P/ata.glb --method edgebreaker >/dev/null
 # Şehir dışı: Malabadi, Hasankeyf anıtları, kamelyalar
 npx gltf-transform merge pismis/g_*.glb ara/_gezi.glb --merge-scenes >/dev/null && node renk.mjs ara/_gezi.glb && npx gltf-transform draco ara/_gezi.glb $P/gezi.glb --method edgebreaker >/dev/null

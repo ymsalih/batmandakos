@@ -211,19 +211,12 @@ export const bulvarTabela = (aniso: number): THREE.CanvasTexture =>
         c.restore();
       }),
     );
-    // Alt sıra: midyecinin yazısı
-    c.fillStyle = '#123a5c';
-    c.fillRect(1024, 800, 600, 112);
-    c.fillStyle = '#ffe9b0';
-    c.font = "900 84px 'Segoe UI', Arial, sans-serif";
-    c.fillText('MİDYE DOLMA', 1324, 860, 560);
   }, aniso);
 type UV = [number, number, number, number];
 export const bulvarUV = (b: string, k: number): UV => {
   const i = BLOKLAR.indexOf(b);
   return [k / 2, 1 - (i + 1) * 0.15625, k / 2 + 0.5, 1 - i * 0.15625];
 };
-export const MIDYE_UV: UV = [0.5, 0.109375, 0.79297, 0.21875];
 
 // ------------------------------------------------------------------ AVM'ler ve şehrin simgeleri
 /** AVM yoldan bu kadar geridedir; önünde kalan yer meydandır */

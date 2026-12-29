@@ -23,15 +23,19 @@
         <p id="ayarNot"></p>
       </form>
       <section>
+        <h2>Reklam alanları</h2>
+        <p id="ozet"></p>
+        <ul id="alanlar"></ul>
+      </section>
+      <section>
         <div class="ust"><h2>Reklamlar</h2><button class="ana" id="yeni">Yeni reklam</button></div>
         <div class="suz">
           <label>Kategori<select id="sKat"></select></label>
-          <label>Görünürlük<select id="sPak"></select></label>
+          <label>Reklam alanı<select id="sAlan"></select></label>
           <label>Durum<select id="sDur"></select></label>
         </div>
         <ul id="liste"></ul>
       </section>
-      <section><h2>Görünürlük ne demek?</h2><table id="paketler"></table></section>
     </main>
     <dialog id="esnafD">
       <form id="esnafF" method="dialog">
@@ -41,10 +45,12 @@
             <label>Dükkânın adı<input name="ad" maxlength="40" required /></label>
             <label>Açıklama<textarea name="aciklama" maxlength="90" rows="2" placeholder="Oyundan gelene ayran bizden!"></textarea></label>
             <label>Adresi, saatleri<input name="satir" maxlength="80" placeholder="Gülistan Caddesi, 12.00–23.00" /></label>
+            <label>Kategori<select name="kategori"></select></label>
             <div class="yan">
-              <label>Kategori<select name="kategori"></select></label>
-              <label>Görünürlük<select name="paket"></select></label>
+              <label>İlk gün<input name="bas" type="date" /></label>
+              <label>Son gün<input name="son" type="date" /></label>
             </div>
+            <fieldset><legend>Reklam alanları</legend><div id="secim"></div></fieldset>
             <p id="rakip"></p>
             <label>Görsel<input type="file" id="dosya" accept="image/*" /></label>
             <button type="button" id="gorselSil" hidden>Görseli kaldır</button>
@@ -52,10 +58,6 @@
             <div class="yan">
               <label>Telefon<input name="telefon" type="tel" maxlength="20" /></label>
               <label>Bağlantı (harita, Instagram)<input name="adres" type="url" maxlength="300" placeholder="https://" /></label>
-            </div>
-            <div class="yan">
-              <label>İlk gün<input name="bas" type="date" /></label>
-              <label>Son gün<input name="son" type="date" /></label>
             </div>
             <label class="kutu"><input name="acik" type="checkbox" /> Yayında olsun</label>
           </div>

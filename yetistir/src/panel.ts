@@ -1,6 +1,6 @@
 /** Esnaf paneli (/panel): reklamları ekler, düzenler, sayılarını gösterir. Sunucu tarafı sunucu/panel.js */
-import { KATEGORILER, OLAYLAR, PAKETLER, RENKLER, YERLER } from './esnaflar.js';
-import type { Esnaf, Olay, Yer } from './esnaflar.js';
+import { ALANLAR, KATEGORILER, OLAYLAR, RENKLER, dolu } from './esnaflar.js';
+import type { Alan, Esnaf, Olay } from './esnaflar.js';
 
 type Kayit = Esnaf & { acik: boolean; eklendi: string };
 type Sayi = Partial<Record<Olay, number>>;
@@ -12,7 +12,10 @@ interface Veri {
   sayilar: Record<string, Record<string, Sayi>>;
 }
 const $ = <T extends HTMLElement = HTMLElement>(s: string, k: ParentNode = document) => k.querySelector<T>(s)!;
-const OLAY: Record<Olay, string> = { sokak: 'Sokakta önünden geçildi', giris: 'Karşılama ekranında', acildi: 'Tam ekran açıldı', izlendi: 'Sonuna dek izlendi', tik: 'Düğmesine dokunuldu' };
+const ALAN = Object.entries(ALANLAR) as [Alan, (typeof ALANLAR)[Alan]][];
+const OLAY = { ...Object.fromEntries(ALAN.map(([k, a]) => [k, a.ad])), acildi: 'Tam ekran açıldı', izlendi: 'Tam ekran sonuna dek izlendi', tik: 'Düğmesine dokunuldu' } as Record<Olay, string>;
+/** Alanın görülmesi hangi olayla sayılır */
+const gorulme = (a: Alan): Olay => (a === 'tam' ? 'acildi' : a);
 const DURUM = { yayinda: 'Yayında', bekliyor: 'Başlamadı', bitti: 'Süresi bitti', kapali: 'Kapalı' };
 let veri: Veri;
 
@@ -62,6 +65,7 @@ function goster(v: Veri): void {
   $('#yerel').hidden = !v.yerel;
   $<HTMLInputElement>('#ayarF input').value = v.whatsapp ? `+${v.whatsapp}` : '';
   $('#ayarNot').textContent = v.whatsapp ? 'Boş reklam yerlerindeki “WhatsApp’tan yaz” düğmesi bu numaraya gider.' : 'Numara yazılmamış: boş reklam yerlerinde “WhatsApp’tan yaz” düğmesi çıkmaz.';
+  alanlariYaz();
   listele();
 }
 $('#girisF').onsubmit = async (e) => {
@@ -92,23 +96,39 @@ $('#ayarF').onsubmit = async (e) => {
 
 const secenek = (s: HTMLSelectElement, l: [string, string][]) => s.append(...l.map(([value, textContent]) => el('option', { value, textContent })));
 const KAT = Object.entries(KATEGORILER);
-const PAK = Object.entries(PAKETLER).map(([k, p]): [string, string] => [k, p.ad]);
-const [sKat, sPak, sDur] = ['#sKat', '#sPak', '#sDur'].map((i) => $<HTMLSelectElement>(i));
+const [sKat, sAlan, sDur] = ['#sKat', '#sAlan', '#sDur'].map((i) => $<HTMLSelectElement>(i));
 secenek(sKat, [['', 'Hepsi'], ...KAT]);
-secenek(sPak, [['', 'Hepsi'], ...PAK]);
+secenek(sAlan, [['', 'Hepsi'], ...ALAN.map(([k, a]): [string, string] => [k, a.ad])]);
 secenek(sDur, [['', 'Hepsi'], ...Object.entries(DURUM)]);
-for (const s of [sKat, sPak, sDur]) s.onchange = listele;
+for (const s of [sKat, sAlan, sDur]) s.onchange = listele;
 
-function sayiYazisi(id: string, yerler: Yer[]): string {
-  const t = toplam(id);
-  const l = [yerler.includes('sokak') && `sokakta ${sayi(t.sokak)}`, yerler.includes('giris') && `karşılamada ${sayi(t.giris)}`, yerler.includes('tam') && `tam ekran ${sayi(t.izlendi)}`, `dokunma ${sayi(t.tik)}`];
-  return `Son 30 gün: ${l.filter(Boolean).join(', ')}`;
+/** Hangi alanda kaç yer var, kaçı dolu, kim ne zaman çıkıyor */
+function alanlariYaz(): void {
+  const yayinda = veri.esnaflar.filter((e) => durum(e) === 'yayinda');
+  const bos = toplam('bos');
+  const doluluk = ALAN.map(([k, a]) => [k, a, yayinda.filter((e) => e.alanlar.includes(k))] as const);
+  const [yer, satilan] = [ALAN.reduce((t, [, a]) => t + a.adet, 0), doluluk.reduce((t, [, , l]) => t + l.length, 0)];
+  $('#ozet').textContent = `${yer} yerin ${satilan} tanesi dolu, ${yer - satilan} tanesi boş.`;
+  $('#alanlar').replaceChildren(...doluluk.map(([k, a, l]) => {
+    const n = [bos, ...l.map((e) => toplam(e.id))].reduce((t, s) => t + (s[gorulme(k)] ?? 0), 0);
+    return el('li', {},
+      el('img', { src: `/alan/${k}.webp?v=${__SURUM__}`, alt: `${a.ad}, oyunda`, loading: 'lazy' }),
+      el('div', { className: 'bilgi' },
+        el('p', { className: 'ad' }, el('b', { textContent: a.ad }), el('span', { className: l.length < a.adet ? 'yer' : 'yer tamam', textContent: l.length < a.adet ? `${a.adet} yerin ${l.length} tanesi dolu` : 'Hepsi dolu' })),
+        el('p', { textContent: a.nerede }),
+        el('p', { className: 'sayi', textContent: `Son 30 günde ${sayi(n)} kez göründü` }),
+        ...l.map((e) => el('p', { className: 'kim', textContent: `${e.ad}${e.son ? `, son gün ${tarih(e.son)}` : ''}` }))));
+  }));
+}
+function sayiYazisi(e: { id: string; alanlar: Alan[] }): string {
+  const t = toplam(e.id);
+  const l = e.alanlar.map((a) => `${ALANLAR[a].ad.toLocaleLowerCase('tr')} ${sayi(t[gorulme(a)])}`);
+  return `Son 30 gün: ${[...l, `dokunma ${sayi(t.tik)}`].join(', ')}`;
 }
 
 function listele(): void {
-  const l = veri.esnaflar.filter((e) => (!sKat.value || e.kategori === sKat.value) && (!sPak.value || e.paket === sPak.value) && (!sDur.value || durum(e) === sDur.value));
-  const sira = ['altin', 'gumus', 'bronz'];
-  l.sort((a, b) => sira.indexOf(a.paket) - sira.indexOf(b.paket) || a.ad.localeCompare(b.ad, 'tr'));
+  const l = veri.esnaflar.filter((e) => (!sKat.value || e.kategori === sKat.value) && (!sAlan.value || e.alanlar.includes(sAlan.value as Alan)) && (!sDur.value || durum(e) === sDur.value));
+  l.sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
   const satirlar = l.map((e) => {
     const k = el('div', { className: 'kucuk' }, e.gorsel ? el('img', { src: gorselYolu(e.gorsel), alt: '' }) : e.ad);
     [k.style.background, k.style.color] = RENKLER[e.renk];
@@ -118,14 +138,14 @@ function listele(): void {
     git.hidden = d !== 'yayinda';
     return el('li', {}, k,
       el('div', { className: 'bilgi' }, el('b', { textContent: e.ad }), el('span', { className: `durum ${d}`, textContent: DURUM[d] }),
-        el('p', { textContent: `${KATEGORILER[e.kategori]}, ${PAKETLER[e.paket].ad}${sure}` }), el('p', { className: 'sayi', textContent: sayiYazisi(e.id, PAKETLER[e.paket].yerler) })),
+        el('p', { textContent: `${KATEGORILER[e.kategori]}${sure}` }), el('p', { className: 'sayi', textContent: sayiYazisi(e) })),
       el('div', { className: 'isler' }, el('button', { textContent: 'Düzenle', onclick: () => formAc(e) }), git, el('button', { textContent: 'Rapor', onclick: () => raporAc(e.id, e.ad) }), el('button', { textContent: 'Sil', onclick: () => sil(e) })));
   });
   if (!satirlar.length) satirlar.push(el('li', { className: 'bos', textContent: veri.esnaflar.length ? 'Bu süzgeçte reklam yok.' : 'Henüz reklam yok. “Yeni reklam” ile ilkini ekle; o zamana kadar yerlerde “Reklamın burada” yazar.' }));
-  if (!sKat.value && !sPak.value && !sDur.value) {
+  if (!sKat.value && !sAlan.value && !sDur.value) {
     const k = el('div', { className: 'kucuk', textContent: 'Reklamın burada' });
     [k.style.background, k.style.color] = RENKLER[0];
-    satirlar.push(el('li', {}, k, el('div', { className: 'bilgi' }, el('b', { textContent: 'Boş yerler' }), el('p', { textContent: 'Satılmamış yerler kaç kez göründü' }), el('p', { className: 'sayi', textContent: sayiYazisi('bos', ['sokak', 'giris', 'tam']) })), el('div', { className: 'isler' }, el('button', { textContent: 'Rapor', onclick: () => raporAc('bos', 'Boş yerler') }))));
+    satirlar.push(el('li', {}, k, el('div', { className: 'bilgi' }, el('b', { textContent: 'Boş yerler' }), el('p', { textContent: 'Satılmamış yerler kaç kez göründü' }), el('p', { className: 'sayi', textContent: sayiYazisi({ id: 'bos', alanlar: ALAN.map(([k]) => k) }) })), el('div', { className: 'isler' }, el('button', { textContent: 'Rapor', onclick: () => raporAc('bos', 'Boş yerler') }))));
   }
   $('#liste').replaceChildren(...satirlar);
 }
@@ -137,17 +157,13 @@ async function sil(e: Kayit): Promise<void> {
     alert((h as Error).message);
   }
 }
-$('#paketler').append(
-  el('tr', {}, el('th'), ...Object.values(YERLER).map((t) => el('th', { textContent: t }))),
-  ...Object.values(PAKETLER).map((p) => el('tr', {}, el('td', { textContent: p.ad }), ...(Object.keys(YERLER) as Yer[]).map((y) => el('td', { textContent: p.yerler.includes(y) ? '✓' : '', ariaLabel: p.yerler.includes(y) ? 'Var' : 'Yok' })))),
-);
-
 // ---------------------------------------------------------------- Ekleme ve düzenleme
 
 const F = $<HTMLFormElement>('#esnafF');
 const alan = (ad: string) => F.elements.namedItem(ad) as HTMLInputElement;
 secenek(F.elements.namedItem('kategori') as HTMLSelectElement, KAT);
-secenek(F.elements.namedItem('paket') as HTMLSelectElement, Object.values(PAKETLER).map((p, i): [string, string] => [PAK[i][0], `${p.ad}: ${p.yerler.map((y) => ({ sokak: 'sokak', giris: 'karşılama', tam: 'tam ekran' })[y]).join(', ')}`]));
+$('#secim').append(...ALAN.map(([k, a]) => el('label', {}, el('input', { type: 'checkbox', name: 'alan', value: k }), el('span', {}, el('b', { textContent: a.ad }), el('small', { textContent: a.nerede }), el('em')))));
+const secili = (): Alan[] => new FormData(F).getAll('alan') as Alan[];
 $('#renkler').append(
   ...RENKLER.map(([z, y], i) => {
     const l = el('label', {}, el('input', { type: 'radio', name: 'renk', value: String(i), ariaLabel: `Renk ${i + 1}` }), 'A');
@@ -172,8 +188,18 @@ function onizle(): void {
   i.hidden = !k;
   if (yeniGorsel === undefined && acik?.gorsel) i.src = gorselYolu(acik.gorsel);
   $('#gorselSil').hidden = !k;
-  const n = veri.esnaflar.filter((e) => e.id !== acik?.id && e.kategori === alan('kategori').value && durum(e) === 'yayinda').map((e) => e.ad);
-  $('#rakip').textContent = n.length ? `Bu kategoride yayında: ${n.join(', ')}.` : '';
+  const [bas, son] = [alan('bas').value, alan('son').value];
+  for (const k of F.querySelectorAll<HTMLInputElement>('[name=alan]')) {
+    const a = k.value as Alan;
+    const kalan = ALANLAR[a].adet - dolu(veri.esnaflar, a, bas, son, acik?.id);
+    k.disabled = kalan <= 0;
+    if (k.disabled) k.checked = false;
+    $('em', k.parentElement!).textContent = kalan > 0 ? `${kalan} boş yer` : 'Bu günlerde dolu';
+  }
+  // Aynı işten iki esnaf aynı alanda yan yana düşebilir: satmadan önce bilinsin
+  const n = veri.esnaflar.filter((e) => e.id !== acik?.id && e.kategori === alan('kategori').value && durum(e) === 'yayinda')
+    .map((e) => [e.ad, e.alanlar.filter((a) => secili().includes(a)).map((a) => ALANLAR[a].ad)] as const).filter(([, l]) => l.length);
+  $('#rakip').textContent = n.length ? `Aynı alanda aynı işten reklam var: ${n.map(([ad, l]) => `${ad} (${l.join(', ')})`).join('; ')}.` : '';
 }
 function formAc(e: Kayit | null): void {
   acik = e;
@@ -183,7 +209,7 @@ function formAc(e: Kayit | null): void {
   $('.hata', F).textContent = '';
   for (const a of ['ad', 'aciklama', 'satir', 'telefon', 'adres', 'bas', 'son'] as const) alan(a).value = e?.[a] ?? '';
   alan('kategori').value = e?.kategori ?? 'yeme';
-  alan('paket').value = e?.paket ?? 'altin';
+  for (const k of F.querySelectorAll<HTMLInputElement>('[name=alan]')) k.checked = !!e?.alanlar.includes(k.value as Alan);
   alan('acik').checked = e?.acik ?? true;
   F.querySelector<HTMLInputElement>(`[name=renk][value="${e?.renk ?? 0}"]`)!.checked = true;
   onizle();
@@ -243,7 +269,7 @@ F.onsubmit = async (o) => {
   const b = $<HTMLButtonElement>('.son .ana', F);
   b.disabled = true;
   try {
-    goster(await iste({ is: 'kaydet', esnaf: { ...d, id: acik?.id, renk: Number(d.renk), acik: alan('acik').checked }, gorsel: yeniGorsel }));
+    goster(await iste({ is: 'kaydet', esnaf: { ...d, alanlar: secili(), id: acik?.id, renk: Number(d.renk), acik: alan('acik').checked }, gorsel: yeniGorsel }));
     $<HTMLDialogElement>('#esnafD').close();
   } catch (h) {
     $('.hata', F).textContent = (h as Error).message;
@@ -260,8 +286,9 @@ function raporAc(id: string, ad: string): void {
   $('h2', D).textContent = `${ad}, gün gün`;
   const gunler = Object.entries(veri.sayilar[id] ?? {}).sort((a, b) => b[0].localeCompare(a[0]));
   const t = toplam(id);
-  const satir = (b: string, s: Sayi) => el('tr', {}, el('td', { textContent: b }), ...OLAYLAR.map((o) => el('td', { textContent: sayi(s[o]) })));
-  $('table', D).replaceChildren(el('tr', {}, el('th'), ...OLAYLAR.map((o) => el('th', { textContent: OLAY[o] }))), satir('Son 30 gün', t), ...gunler.map(([g, s]) => satir(tarih(g), s)));
+  const olaylar = OLAYLAR.filter((o) => gunler.some(([, s]) => s[o]));
+  const satir = (b: string, s: Sayi) => el('tr', {}, el('td', { textContent: b }), ...olaylar.map((o) => el('td', { textContent: sayi(s[o]) })));
+  $('table', D).replaceChildren(...(olaylar.length ? [el('tr', {}, el('th'), ...olaylar.map((o) => el('th', { textContent: OLAY[o] }))), satir('Son 30 gün', t), ...gunler.map(([g, s]) => satir(tarih(g), s))] : [el('tr', {}, el('td', { textContent: 'Henüz gösterim yok.' }))]));
   const b = $<HTMLButtonElement>('#kopya');
   b.hidden = id === 'bos';
   b.textContent = 'Esnafa gönderilecek yazıyı kopyala';

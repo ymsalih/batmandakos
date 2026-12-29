@@ -11,10 +11,10 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 | Elma Sokağı | peynir tenekesi, işkembe leğeni | askıda bumbar ve işkembe | peynir bidonları, kelle paça masası, işkembe masası (hepsi küçük ve alçak) | yok |
 | Alo Tevşo Çarşısı | çuval, karpuz, sebze kasası | branda örtü | tablacı, yeşillikçi, meyve tablası (dört tekerlekli, mavi örtülü) | yok |
 | Gülistan | çiçeklik, boyacı sandığı | mağaza brandası | mısırcı, pamuk şekerci, çiçekçi, manken, havuz, ayaklı pano | yok |
-| Atatürk Bulvarı | alçak pano, saksı | askı pano | durak, büfe | dolmuş, otobüs |
-| Turgut Özal | ışıklı pano | ışıklı kemer | dev ekran, kestaneci | dolmuş, otobüs |
+| Atatürk Bulvarı | alçak pano | askı pano | otomobil | dolmuş, otobüs |
+| Turgut Özal | ışıklı pano | ışıklı kemer | dev ekran, otomobil | dolmuş, otobüs |
 | İstiklal Parkı | bank | flama | bisiklet durağı, baloncu, çardak, kitaplık | park sahnesi |
-| Batıraman Yolu | boru hattı | turuncu boru | varil, karpuzcu, petrol pompası | istiflenmiş borular |
+| Batıraman Yolu | boru hattı | turuncu boru | varil, karpuzcu, pamuk çuvalları | istiflenmiş borular |
 | Stadyum çevresi | turnike, gazoz kasası | Yarasalar pankartı | köfteci, gişe, formacı, bayrakçı | yok |
 | Saha | antrenman engeli, küçük kale | file | baraj, top kafesi, yedek kulübesi | yok |
 | Site | çalı çiti, tahterevalli | gül kemeri, çamaşır ipi | çay masası, kaydırak, posta kutuları | yok |
@@ -22,13 +22,13 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 | Malabadi | sandal | balık ağı | balıkçı, çaycı, ağ askısı | köprünün altında iskele |
 | Hasankeyf | çömlek, taş blok | kilim | hediyelik, dokuma tezgâhı, küp | mağaralı kaya basamak |
 
-- İkinci turdan başlayarak her yere bir yeni engel daha katılır, ilk turda çıkmaz: Elma tulum peyniri (atla), Çarşı baharat tezgâhı (kaç), Gülistan ayakkabı rafı (kaç), Atatürk ilan kulesi (kaç), Turgut Özal ışıklı ağaç (kaç), İstiklal satranç masası (atla), Batıraman kablo makarası (kaç), stadyum çevresi kupa (kaç), saha taktik tahtası (kaç), Site kum havuzu (atla), Kıra yayık (kaç), Malabadi kelek (atla), Hasankeyf bakırcı (kaç).
+- İkinci turdan başlayarak her yere bir yeni engel daha katılır, ilk turda çıkmaz: Elma tulum peyniri (atla), Çarşı baharat tezgâhı (kaç), Gülistan ayakkabı rafı (kaç), Atatürk ilan kulesi (kaç), Turgut Özal gelin arabası (kaç), İstiklal satranç masası (atla), Batıraman kablo makarası (kaç), stadyum çevresi kupa (kaç), saha taktik tahtası (kaç), Site kum havuzu (atla), Kıra yayık (kaç), Malabadi kelek (atla), Hasankeyf bakırcı (kaç).
 - **Toplanan, engelin önünü kapatmaz:** küçüktür (yaklaşık yarım metre), alçakta durur, atlanacak ya da eğilinecek engelin önüne dizilmez. Koşarken ekranın ortasında aynı anda tek yazı çıkar.
 - Ne yapılacağı bakınca anlaşılır: kırmızı-beyaz şerit atla, sarı-siyah kapı eğil, büyük şey kaç. Toplananı kırmızı olan yerde şerit mavi-beyazdır.
 - Engel canlı renklidir ve zeminden ayrılır; altına ışık konmaz. Üstünden geçilmiş görünen hiçbir şey yakmaz.
 - Ne olduğu anlaşılmayan şey yola konmaz (sahadaki mavi minder kalktı).
 - Toplanan mal engel olmaz. Toplananın çevresine yıldız konmaz.
-- Yolda çocuk gibi küçük engel ve tek başına duran insan yoktur. Bulvarlara duba, bariyer, midyeci, bahçıvan geri konmaz. Nazar boncuğu yoktur.
+- Yolda çocuk gibi küçük engel ve tek başına duran insan yoktur. **İki bulvarın yolunda araçtan ve reklam panosundan başka bir şey yoktur:** simitçi, midyeci, kestaneci, büfe, durak, saksı, duba, bariyer, bahçıvan geri konmaz; simitçi ile midyeci kaldırımdan da kalktı. Stadyum yolunda petrol pompası (at başı) şimdilik yoktur. Nazar boncuğu yoktur.
 
 ## Araçlar
 
@@ -36,6 +36,7 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 - Çarşı'da ve Gülistan'da yalnız ayakta satış yapan, dört tekerlekli arabalı seyyar satıcılar vardır; Gülistan'da bunlar mısırcı ve pamuk şekercidir. **Tablanın üstünde koşulmaz**, yanından geçilir.
 - **Elma Sokağı'nda seyyar satıcı da yoktur.** Her dükkânın önünde temizlenmiş işkembe, kelle ya da peynir bidonu durur; elmacı, kaynayan kazan, meyve olmaz. Engeller oradaki gerçek tezgâh boyundadır, büyütülmez.
 - Bulvarda araç sıktır, hepsi koşanla aynı yöne yürür, üstüne çıkılır. Karşıdan gelen, bir ileri bir geri giden yoktur.
+- **Araçlar birbirine yapışık gitmez:** arada en az 2, çoğu yerde 4,5 metreden çok boşluk vardır; üstünden koşan, birinden öbürüne zıplar. Art arda ikiden çok dolmuş gelmez. Otobüs sıktır (iki bulvarda koşu başına 8 kadar).
 - **Bulvarda rampa hiçbir araca bağlı değildir**, tek başına gider ve koşanı havaya fırlatır. O an önünden otobüs ya da dolmuş geçiyorsa üstünden aşılır, geçmiyorsa uçulup koşmaya devam edilir.
 - **Dolmuş ile otobüs birbirine benzemez.** Dolmuş küçük ve beyazdır, tepesinde beyaz MOBİL PETROLKENT ya da yeşil İPRAGAZ levhası vardır; otobüs uzun, siyah ve sarıdır. Dolmuşun hattı okunur. İPRAGAZ'ı oyunun sahibi istedi: durak adı gibi düz yazıdır, şirketin logosu ve renkleri kullanılmaz.
 
@@ -46,15 +47,23 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 - El heykeli Gülistan'ın iki başında da durur. Gülistan'da güvercin olmaz. Zeynel Bey Türbesi yalnız Hasankeyf'tedir.
 - Toplananlar: peynir ve işkembe, portakal, çay (Gülistan'da, ince belli bardakta), altın (iki bulvarda), mısır, kırmızı-beyaz 72 parası (atkının yerine; iki yüzünde de 72 yazar, kulüp adı ve arması yoktur), futbol topu, dondurma, gelincik, balık, incir.
 - **Her tur öncekinden farklıdır:** ikinci turdan başlayarak yeni engeller, turun kendi dizilişleri (üç şeritte birden zıpla-eğil, zikzak, koridor) ve sokaktan sokağa yeri değişen hızlı koşular gelir. Yeni turun ilk 50 metresi boştur.
+- **Hız dengelidir:** her metrede biraz artar, hiç durmaz; hep yavaş ya da hep hızlı değildir. Hızlı koşu ile soluklanma birbirini izler, hızlı koşu her turda biraz daha hızlıdır. İlk turda Elma ile Çarşı'da hızlı koşu yoktur.
 - Oyun ilk andan hızlı başlar, sağlı sollu engel vardır. Uçan kilim yalnız üstü açık yerlerde çıkar.
 
 ## Görünüş ve koşanlar
 
 - İnsanlar, giysiler ve sokak gerçekçi ve soluk renklidir. Kutu gibi, şematik görüntü olmaz.
-- Beş koşan: genç erkek, genç kız, topçu, şalvarlı dayı, teyze.
+- Beş koşan: topçu, genç erkek, genç kız, şalvarlı dayı, teyze. **Açılışta ilk görünen topçudur** (kırmızı-beyaz, 72 numara); oyuncu başkasını seçerse sonraki açılışta seçtiği çıkar.
 - Açılış ekranı yalnız resimdir, canlı model yoktur; seçilen koşanın boydan resmi durur. Bütün ekranlar telefonda da büyük ekranda da orantılı büyür.
+- Koşanın gölgesi her karede yeniden çizilmez, ayağının altında yumuşak bir leke durur.
+- Açılışta "Elma Sokağı'ndan başlar" yazar.
 - Koşu sırasında yükleme yapılmaz, her şey menüde hazırlanır.
 - Yakılınca reklam izleyip devam hakkı koşu başına bir kezdir.
+
+## Esnaf reklamı
+
+- **Reklam bölgeye göre değil, oyunda görünen panoya göre satılır.** Her pano türü ayrı bir reklam alanıdır (açılış, tam ekran, tavan, bina duvarı, ayaklı pano, dev ekran, otobüs arkası, dev tak, askılı pano, yol panosu, saha kenarı) ve hepsi panele bağlıdır. Yer sayısı bellidir, dolu alan bir daha satılmaz. Bronz, Gümüş, Altın paketi yoktur.
+- Oyuna yeni pano konursa ya bu alanlardan birine bağlanır ya da yeni alan olur; satılan pano şansa bırakılmaz, bulvarları koşan oyuncuların çoğu her esnafın reklamını görür (ölçülen en düşük oran yol panosunda dörtte üç).
 
 ## Ad, söz ve izin
 

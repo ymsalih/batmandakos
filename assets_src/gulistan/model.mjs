@@ -757,15 +757,6 @@ V.otobus = (m) => { // Koruklu belediye otobusu (referans/belediye_otobusu.jpg),
   m.b('ic_otobus', -0.8, -8.69, 2.12, 0.8, -8.6, 2.5); m.b('siyah_deri', -0.6, -8.7, 2.58, 0.6, -8.6, 2.84); m.b('koyu', -0.76, -8.7, 0.56, 0.76, -8.6, 1.02); for (let i = 0; i < 5; i++) m.b('sac_golge', -0.7, -8.715, 0.6 + i * 0.085, 0.7, -8.65, 0.63 + i * 0.085); m.b('oto_belsari', -0.99, -8.76, 0.32, 0.99, -8.55, 0.54, ' | bevel(sharp,0.05,2)'); m.b('beyaz_mat', -0.27, -8.775, 0.38, 0.27, -8.7, 0.49); m.b('ic_stop', -0.35, -8.7, 2.9, 0.35, -8.6, 2.93);
   for (const y of [-5.35 - 1.6, 0.3, 6.1]) jant(m, y, 0.93, 0.47, 8);
 };
-V.midyeci = (m) => { // Eski sarı arabanın üstüne kurulmuş midye tezgâhı
-  kes2(m, 'oto_sari2', [[-1.95, 0.4], [1.95, 0.36], [2.0, 0.62], [1.95, 0.86], [0.85, 0.95], [-1.95, 0.95], [-2.0, 0.7]], -0.82, 0.82, 0.04); kes2(m, 'cam_arac', [[-0.4, 0.94], [0.95, 0.93], [0.4, 1.36], [-0.35, 1.38]], -0.7, 0.7, 0.04); m.b('oto_sari2', -0.7, -0.38, 1.36, 0.7, 0.42, 1.42); teker(m, -1.25, 0.78, 0.3); teker(m, 1.25, 0.78, 0.3);
-  for (const s of [-1, 1]) { m.c('ic_stop', s * 0.6, -2.0, 0.72, 0.09, 0.04, 'y', 12); m.tube('metal', [[s * 0.78, -1.9, 0.95], [s * 0.78, -1.9, 2.1]], 0.02); }
-  m.b('ahsap', -0.88, -2.05, 0.95, 0.88, -0.45, 1.02); m.b('ic_celik', -0.8, -1.98, 1.02, 0.8, -0.95, 1.08);
-  for (let i = 0; i < 11; i++) for (let j = 0; j < 6; j++) m.s_(m.rnd() < 0.8 ? 'midye' : 'midye2', -0.7 + i * 0.14 + (j % 2) * 0.05, -1.88 + j * 0.16, 1.1 + (j % 2) * 0.03, 0.075, 0.045, 0.035, 6);
-  for (let i = 0; i < 6; i++) m.s_('limon', -0.62 + i * 0.25, -0.78, 1.12, 0.07, 0.055, 0.055, 7); m.b('beyaz_mat', 0.45, -0.7, 1.02, 0.7, -0.5, 1.3);
-  m.tube('metal', [[-0.78, -1.9, 2.1], [0.78, -1.9, 2.1]], 0.02); for (let i = 0; i < 7; i++) m.s_('ic_ampul', -0.72 + i * 0.24, -1.9, 2.03, 0.045, 0.045, 0.06, 7);
-  m.tube('galvaniz', [[0, -0.6, 1.0], [0, -0.6, 2.7]], 0.025); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, b = a + Math.PI / 4, P = (t, r, z) => pt([Math.cos(t) * r, Math.sin(t) * r - 0.9, z]); m.p(i % 2 ? 'beyaz_kumas' : 'tente_mavi', `sheet([[${P(a, 1.05, 2.3)},${P(b, 1.05, 2.3)}],[${P(a, 0.55, 2.58)},${P(b, 0.55, 2.58)}],[${P(a, 0.04, 2.7)},${P(b, 0.04, 2.7)}]],t=0.015)`); }
-};
 V.kalp = (m) => { // Atatürk Parkı: ışıklı kalp önünde BATMAN harfleri
   m.p('tas_kaplama', 'box(6.6,1.7,0.55) | bevel(vertical,0.08,1) | move(0,0.2,0.27)'); m.b('beton', -3.4, -0.75, 0.55, 3.4, 1.15, 0.64);
   const K = Array.from({ length: 31 }, (_, i) => { const t = 0.45 + (i * (Math.PI * 2 - 0.9)) / 30; return [0.178 * 16 * Math.sin(t) ** 3, 0.75, 4.1 + 0.178 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; }).filter((_, i) => i < 13 || i === 15 || i > 17); K.unshift([0, 0.75, 4.99]); K.push([0, 0.75, 4.99]);
@@ -1014,14 +1005,6 @@ A.refuj = (m) => { // 10 m'lik refüj: beyaz ve toprak sarısı boyalı bordür,
   for (const s of [-1, 1]) for (let i = 0; i < 10; i++) m.p(i % 2 ? 'boya_beyaz' : 'boya_okra', `extrude2d([(-0.15,0),(0.15,0),(0.12,0.36),(-0.12,0.36)],${-5 + i},${-4.02 + i}) | rot(90,0,0) | move(${s * 1.42},0,0)`);
   m.b('cim', -1.3, -5, 0.08, 1.3, 5, 0.24); m.b('toprak', 0.45, -4.6, 0.2, 1.12, 4.6, 0.27);
   for (const z of [0.34, 0.86]) m.b('demir_siyah', -1.17, -5, z, -1.13, 5, z + 0.04); for (let y = -4.9; y < 5; y += 0.28) m.b('demir_siyah', -1.16, y - 0.012, 0.24, -1.136, y + 0.012, 0.98); for (const y of [-4.95, -1.65, 1.65, 4.93]) m.b('demir_siyah', -1.19, y - 0.04, 0.2, -1.11, y + 0.04, 1.06);
-};
-A.simitaraba = (m) => { // Kırmızı simit arabası: camlı dolapta raf raf simit, çizgili tente
-  m.b('kirmizi_boya', -0.72, -0.85, 0.42, 0.72, 0.75, 0.98, ' | bevel(sharp,0.03,1)'); m.b('beyaz_mat', -0.735, -0.86, 0.62, 0.735, 0.76, 0.72); m.b('ahsap', -0.76, -0.9, 0.98, 0.76, 0.8, 1.03);
-  for (const s of [-1, 1]) { m.c('lastik', s * 0.77, 0.1, 0.36, 0.36, 0.06, 'x', 18); m.c('galvaniz', s * 0.78, 0.1, 0.36, 0.27, 0.07, 'x', 12); m.tube('galvaniz', [[s * 0.5, 0.75, 0.9], [s * 0.5, 1.15, 1.0]], 0.022); m.b('koyu', s * 0.5 - 0.03, -0.75, 0, s * 0.5 + 0.03, -0.69, 0.42); }
-  m.tube('galvaniz', [[-0.5, 1.15, 1.0], [0.5, 1.15, 1.0]], 0.022);
-  for (const x of [-0.7, 0.7]) for (const y of [-0.82, 0.7]) m.b('aluminyum', x - 0.02, y - 0.02, 1.03, x + 0.02, y + 0.02, 2.02);
-  for (const z of [1.05, 1.38, 1.7]) { m.b('ahsap', -0.7, -0.78, z, 0.7, 0.66, z + 0.02); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (const k of [0, 1]) if (k === 0 || (i + j) % 2) m.p(m.pick(['simit', 'simit', 'simit2']), `torus(0.13,0.036,segs=10,rings=5) | move(${f(-0.5 + i * 0.335)},${f(-0.62 + j * 0.36)},${f(z + 0.055 + k * 0.065)})`); }
-  for (let i = 0; i < 6; i++) { const x = -0.84 + i * 0.28; m.kes(i % 2 ? 'beyaz_kumas' : 'kirmizi_boya', [[-1.12, 1.98], [-0.05, 2.22], [0.95, 1.98], [0.95, 2.0], [-0.05, 2.25], [-1.12, 2.0]], x, x + 0.28); m.b(i % 2 ? 'beyaz_kumas' : 'kirmizi_boya', x, -1.125, 1.84, x + 0.28, -1.11, 2.0); }
 };
 A.cop = (m) => { m.c('boya_yesil', 0, 0, 0.62, 0.2, 0.55, 'z', 14); m.c('koyu', 0, 0, 0.9, 0.215, 0.05, 'z', 14); m.b('demir_siyah', -0.27, -0.03, 0, -0.21, 0.03, 1.05); m.b('demir_siyah', 0.21, -0.03, 0, 0.27, 0.03, 1.05); };
 

@@ -1,6 +1,6 @@
 /** Reklam paneli: giriş, reklam ekleme, düzenleme, silme, WhatsApp numarası ve sayılar. Sayfası yetistir/panel içindedir */
 import { createHash, randomBytes } from 'node:crypto';
-import { KATEGORILER, PAKETLER, RENKLER } from '../yetistir/src/esnaflar.js';
+import { ALANLAR, KATEGORILER, RENKLER, dolu } from '../yetistir/src/esnaflar.js';
 import { ayniSite, bugun, cevap, cikisCerezi, girili, girisCerezi, sifreDogru } from './depo.js';
 
 const hata = (yazi, status = 400) => cevap({ hata: yazi }, status);
@@ -24,7 +24,7 @@ function temizle(v) {
   const r = {
     ad: yazi(v.ad, 40),
     kategori: Object.hasOwn(KATEGORILER, v.kategori) ? v.kategori : 'diger',
-    paket: Object.hasOwn(PAKETLER, v.paket) ? v.paket : 'bronz',
+    alanlar: Object.keys(ALANLAR).filter((a) => Array.isArray(v.alanlar) && v.alanlar.includes(a)),
     aciklama: yazi(v.aciklama, 90),
     satir: yazi(v.satir, 80),
     telefon: yazi(v.telefon, 20).replace(/[^\d+ ()-]/g, ''),
@@ -35,6 +35,7 @@ function temizle(v) {
     acik: v.acik !== false,
   };
   if (!r.ad) return 'Dükkânın adını yaz.';
+  if (!r.alanlar.length) return 'En az bir reklam alanı seç.';
   if (r.adres && !(URL.canParse(r.adres) && new URL(r.adres).protocol === 'https:')) return 'Bağlantı https:// ile başlamalı.';
   if (r.bas && r.son && r.son < r.bas) return 'Bitiş günü başlangıçtan önce olamaz.';
   return r;
@@ -70,6 +71,8 @@ function islem(req, v, o) {
       const id = v.esnaf.id;
       const e = id ? depo.esnaf(String(id)) : null;
       if (id && !e) return hata('Bu reklam silinmiş.', 404);
+      const yersiz = r.acik ? r.alanlar.filter((a) => dolu(depo.esnaflar(), a, r.bas, r.son, id) >= ALANLAR[a].adet) : [];
+      if (yersiz.length) return hata(`Bu günlerde boş yer yok: ${yersiz.map((a) => ALANLAR[a].ad).join(', ')}.`);
       r.id = e?.id ?? `${sade(r.ad) || 'esnaf'}-${randomBytes(3).toString('hex')}`;
       r.eklendi = e?.eklendi ?? bugun();
       // gorsel: yazılmamışsa eskisi kalır, boşsa kalkar, doluysa yenisi yüklenir

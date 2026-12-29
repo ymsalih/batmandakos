@@ -3,7 +3,7 @@ import { YURUR, AYAR, BAS, DONGU, GEZI, SOKAKLAR, STAT, Sim, cikilir, rampaMi, s
 import type { Ev, Guc, Kind, Mal } from './sim.ts';
 import { SURUM } from './hazir.ts';
 import { KOSANLAR } from './kosanlar.ts';
-import { DEVAM_ENAZ, DEVAM_HAKKI, REKLAM_SN, bosMu, boslukSay, esnaflariAl, gorselYolu, reklamSec, resimleriIndir, say, sokaktakiler, waAdres, waNumara } from './esnaf.ts';
+import { DEVAM_ENAZ, DEVAM_HAKKI, REKLAM_SN, bosMu, esnaflariAl, gecilenSay, gorselYolu, reklamSec, resimleriIndir, say, sokaktakiler, waAdres, waNumara } from './esnaf.ts';
 import { KATEGORILER, RENKLER } from './esnaflar.js';
 import type { Esnaf } from './esnaflar.js';
 import type { View } from './view.ts';
@@ -23,7 +23,7 @@ const SOZ: Record<Kind, [string, string[]]> = {
   boyaci: ['Boyacı', ['Boyalar döküldü lo!', 'Sandığımı devirdin lo!']],
   kitaplik: ['Öğretmen', ['Kitaplar yere saçıldı lo!']],
   sahne: ['Müzisyen', ['Sahneye çarpma lo, üstüne çık!']],
-  pompa: ['Petrolcü', ['At başını durdurdun lo!']],
+  pamuk: ['Çiftçi', ['Pamuklar uçtu lo!', 'Balyayı yeni sarmıştım lo!']],
   borular: ['Petrolcü', ['Borulara çarpma lo, üstüne çık!']],
   gazoz: ['Bakkal', ['Gazozlar kırıldı lo!', 'Üstünden atlasaydın ya lo!']],
   bayrakci: ['Bayrakçı', ['Bayrakları yere düşürdün lo!']],
@@ -78,13 +78,9 @@ const SOZ: Record<Kind, [string, string[]]> = {
   cicek: ['Çiçekçi', ['Çiçekleri ezdin lo!']],
   cicekci: ['Çiçekçi', ['Kovaları devirdin lo!', 'Çiçekler yere serildi lo!']],
   manken: ['Butikçi', ['Mankeni devirdin lo!', 'Elbiseler kirlendi lo!']],
-  saksi: ['Bahçıvan', ['Saksıyı kırdın lo!']],
-  durak: ['Dolmuşçu', ['Durağa girdin lo!', 'Bineceksen sırada bekle lo!']],
-  bufe: ['Büfeci', ['Gazeteler uçtu lo!', 'Büfeyi yıkacaktın lo!']],
   isikpano: ['Elektrikçi', ['Işıkları söndürdün lo!']],
   isikkemer: ['Elektrikçi', ['Ampulleri yeni taktım lo!', 'Eğilseydin ya lo!']],
   ledpano: ['Reklamcı', ['Ekranı çatlattın lo!']],
-  kestane: ['Kestaneci', ['Kestaneler gitti lo!', 'Mangal sıcak, dikkat et lo!']],
   bank: ['Amca', ['Bankta oturuyordum lo!']],
   pamukcu: ['Şekerci', ['Pamuk şekerler yere yapıştı lo!']],
   bisiklet: ['Bisikletçi', ['Bisikletleri devirdin lo!']],
@@ -114,7 +110,7 @@ const SOZ: Record<Kind, [string, string[]]> = {
   baharat: ['Baharatçı', ['İsotla kimyon birbirine karıştı lo!']],
   ayakkabi: ['Ayakkabıcı', ['Çiftleri karıştırdın lo!']],
   ilankule: ['Reklamcı', ['Afişleri yeni yapıştırdım lo!']],
-  isikagac: ['Elektrikçi', ['Ağacın ışıkları söndü lo!']],
+  gelin: ['Damadın kardeşi', ['Gelin arabasını çizdin lo!', 'Düğüne geç kaldık lo!']],
   satranc: ['Amca', ['Tam mat ediyordum lo!', 'Taşlar yere saçıldı lo!']],
   makara: ['Petrolcü', ['Kablo çözüldü lo!']],
   kupa: ['Taraftar', ['Kupaya dikkat lo!']],
@@ -174,7 +170,7 @@ const DEMET: Record<Mal, string> = {
 const SACI_RENK = [0x35d6cf, 0xfff0c4, 0x12b3b0];
 const MALLAR = Object.keys(DEMET) as Mal[];
 
-const LS = { best: 'bk2_rekor', uzak: 'bk2_uzak', ipucu: 'bk2_ipucu', kosan: 'bk2_kosan' };
+const LS = { best: 'bk2_rekor', uzak: 'bk2_uzak', ipucu: 'bk2_ipucu', kosan: 'bk3_kosan' };
 
 /** Adresteki ?sokak= ve ?tur= (yerlere bakmak için); yoksa Elma Sokağı, ilk tur */
 const ADRES_SOKAK = Math.max(0, SOKAKLAR.findIndex((s) => s.id === new URLSearchParams(location.search).get('sokak'))) + SOKAKLAR.length * Math.max(0, Number(new URLSearchParams(location.search).get('tur') ?? 1) - 1 || 0);
@@ -232,14 +228,19 @@ class Game {
     this.kaydirSec();
     this.gununuYaz();
     void esnaflariAl().then(() => {
-      say(this.gununuYaz(), 'giris');
+      say([this.gununuYaz(), 'giris']);
       this.listeGeldi = true;
     });
     $('izle').onclick = () => this.reklamAc();
     $('surdur').onclick = () => this.surdur();
     $('bitir').onclick = $('vazgec').onclick = () => this.finish();
-    for (const a of [$('rAra'), $('rGit')]) a.onclick = () => this.ilan && say(this.ilan, 'tik');
-    document.addEventListener('visibilitychange', () => document.hidden && this.pause(true));
+    for (const a of [$('rAra'), $('rGit')]) a.onclick = () => this.ilan && say([this.ilan, 'tik']);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      this.pause(true);
+      // Telefonda oyun çoğu kez böyle kapanır, görülen reklamlar kaybolmasın
+      this.gorulenSay();
+    });
     this.bindInput();
     addEventListener('resize', () => this.sigdir());
   }
@@ -261,18 +262,18 @@ class Game {
     g.querySelector('small')!.textContent = bos ? 'REKLAM' : 'GÜNÜN ESNAFI';
     ad.textContent = bos ? 'Buraya reklam ver' : e.ad;
     yazi.textContent = bos ? adres && 'WhatsApp’tan yaz' : e.aciklama || e.satir;
-    if (adres) Object.assign(g, { href: adres, target: '_blank', rel: 'noopener sponsored', onclick: () => say(e, 'tik') });
+    if (adres) Object.assign(g, { href: adres, target: '_blank', rel: 'noopener sponsored', onclick: () => say([e, 'tik']) });
     else g.removeAttribute('href');
     return e;
   }
 
-  /** Sokakta hangi gözde kimin reklamı asılı; bu koşuda önünden geçilenler koşu bitince birer kez sayılır */
+  /** Sokakta hangi gözde kimin reklamı asılı; bu koşuda önünden geçilenler koşu bitince ya da oyun arkaya atılınca birer kez sayılır */
   private asili = new Map<string, Esnaf>();
   private gorulen = new Set<string>();
+  private sayilan = new Set<string>();
   private gorulenSay(): void {
-    const l = new Set([...this.gorulen].map((g) => this.asili.get(g)));
+    gecilenSay(this.gorulen, this.asili, this.sayilan);
     this.gorulen.clear();
-    for (const e of l) e ? say(e, 'sokak') : boslukSay('sokak');
   }
 
   /** BAŞLA'ya basıldı ama yol daha hazır değil: menü kullanılmaya devam eder, oyun hazır olunca kendiliğinden başlar */
@@ -374,9 +375,12 @@ class Game {
   /** Koşanı seçer ve akılda tutar */
   private sec(i: number): void {
     const k = KOSANLAR[(i + KOSANLAR.length) % KOSANLAR.length];
-    if (k !== this.kosan) this.sfx.whoosh();
+    // Yalnız oyuncunun seçtiği akılda kalır; seçmeyene hep ilk sıradaki çıkar
+    if (k !== this.kosan) {
+      this.sfx.whoosh();
+      localStorage.setItem(LS.kosan, k.id);
+    }
     this.kosan = k;
-    localStorage.setItem(LS.kosan, k.id);
     this.view?.kosanSec(k.id);
     boydan(k.id);
     $('kAd').textContent = k.ad;
@@ -404,6 +408,7 @@ class Game {
     this.state = 'oyun';
     this.devamN = 0;
     this.gorulen.clear();
+    this.sayilan.clear();
     this.eskiRekor = this.best;
     for (const i of ['acilis', 'giris', 'son', 'ara']) $(i).classList.add('gizli');
     $('hud').classList.remove('gizli');
@@ -744,7 +749,7 @@ class Game {
     $('rResim').classList.toggle('gizli', !r.gorsel);
     if (r.gorsel) $<HTMLImageElement>('rResim').src = gorselYolu(r);
     $<HTMLButtonElement>('surdur').disabled = true;
-    say(r, 'acildi');
+    say([r, 'acildi']);
     this.reklamAkis(0);
   }
 
@@ -759,7 +764,7 @@ class Game {
     if ($('rYazi').textContent !== yazi) $('rYazi').textContent = yazi;
     if (kaldi > 0) return;
     b.disabled = false;
-    say(this.ilan!, 'izlendi');
+    say([this.ilan!, 'izlendi']);
   }
 
   private surdur(): void {
@@ -831,7 +836,7 @@ class Game {
     if (this.state === 'oyun' && !this.yolBekle) {
       const once = this.sim.s;
       this.sim.step(dt);
-      for (const g of this.view.gecilen(once, this.sim.s)) this.gorulen.add(g);
+      this.view.gecilen(this.sim, once, this.gorulen);
       for (const e of this.sim.events) this.on(e);
       this.sim.events.length = 0;
       this.hud();

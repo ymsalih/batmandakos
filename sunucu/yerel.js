@@ -7,10 +7,11 @@ import { depoAc } from './depo.js';
 export function yerelDepo(dosya) {
   if (dosya !== ':memory:') mkdirSync(dirname(dosya), { recursive: true });
   const db = new DatabaseSync(dosya);
-  return depoAc({
+  const depo = depoAc({
     exec(s, ...a) {
       const l = db.prepare(s).all(...a);
       return { toArray: () => l };
     },
-  });
+  }, () => setImmediate(() => depo.bosalt()));
+  return depo;
 }

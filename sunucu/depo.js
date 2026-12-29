@@ -8,12 +8,17 @@ const TABLOLAR = [
   'CREATE TABLE IF NOT EXISTS sayi (id TEXT, gun TEXT, olay TEXT, kez INTEGER NOT NULL, PRIMARY KEY (id, gun, olay)) WITHOUT ROWID',
 ];
 
-/** sql: Cloudflare'in ctx.storage.sql'i ya da bilgisayardaki karşılığı (yerel.js) */
-export function depoAc(sql) {
+/**
+ * sql: Cloudflare'in ctx.storage.sql'i ya da bilgisayardaki karşılığı (yerel.js).
+ * Sayılar önce bellekte birikir, `bosalt` depoya yazar: günlük yazma sınırı oyuncu sayısına değil süreye bağlı kalır.
+ * bekle: ilk sayı birikince çağrılır, bir süre sonra bosalt'ı çağırması beklenir
+ */
+export function depoAc(sql, bekle) {
+  const biriken = new Map();
   const al = (s, ...a) => sql.exec(s, ...a).toArray();
   for (const t of TABLOLAR) al(t);
   return {
-    esnaflar: () => al('SELECT veri FROM esnaf ORDER BY rowid').map((q) => JSON.parse(q.veri)),
+    esnaflar: () => al('SELECT veri FROM esnaf ORDER BY rowid').map((q) => ({ alanlar: [], ...JSON.parse(q.veri) })),
     esnaf: (id) => al('SELECT veri FROM esnaf WHERE id = ?', id).map((q) => JSON.parse(q.veri))[0],
     esnafYaz: (e) => al('INSERT INTO esnaf VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET veri = excluded.veri', e.id, JSON.stringify(e)),
     esnafSil: (id) => al('DELETE FROM esnaf WHERE id = ?', id),
@@ -22,9 +27,20 @@ export function depoAc(sql) {
     gorsel: (k) => al('SELECT veri FROM gorsel WHERE k = ?', k)[0]?.veri,
     gorselYaz: (k, veri) => al('INSERT INTO gorsel VALUES (?, ?) ON CONFLICT (k) DO NOTHING', k, veri),
     gorselSil: (k) => al('DELETE FROM gorsel WHERE k = ?', k),
-    say: (id, gun, olay) => al('INSERT INTO sayi VALUES (?, ?, ?, 1) ON CONFLICT (id, gun, olay) DO UPDATE SET kez = kez + 1', id, gun, olay),
+    say(id, gun, olay) {
+      const k = `${id}|${gun}|${olay}`;
+      if (!biriken.size) bekle();
+      biriken.set(k, (biriken.get(k) ?? 0) + 1);
+    },
+    bosalt() {
+      for (const [k, n] of biriken) al('INSERT INTO sayi VALUES (?, ?, ?, ?) ON CONFLICT (id, gun, olay) DO UPDATE SET kez = kez + excluded.kez', ...k.split('|'), n);
+      biriken.clear();
+    },
     /** O günden bugüne: [{ id, gun, olay, kez }] */
-    sayilar: (gunden) => al('SELECT id, gun, olay, kez FROM sayi WHERE gun >= ?', gunden),
+    sayilar(gunden) {
+      this.bosalt();
+      return al('SELECT id, gun, olay, kez FROM sayi WHERE gun >= ?', gunden);
+    },
   };
 }
 

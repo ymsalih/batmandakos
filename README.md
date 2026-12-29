@@ -66,12 +66,28 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 
 ## Esnaf reklamları ve sayaç
 
-- Reklamlar panelden girilir: oyunun adresinin sonuna `/panel`. Her reklamın adı, açıklaması, görseli, kategorisi, görünürlüğü, rengi, bağlantısı ve yayın günleri vardır. Görsel tarayıcıda 4:3 kırpılıp küçültülür.
-- Görünürlük: Bronz yalnız sokak panoları ve duvarlar; Gümüş buna ek karşılama ekranındaki "Günün esnafı"; Altın buna ek yakalanınca çıkan 6 saniyelik tam ekran reklam. Kategoriler, paketler ve renkler `yetistir/src/esnaflar.js` dosyasındadır.
-- Birden çok reklam varsa eşit döner, aynı kategoriden ikisi mümkünse art arda gelmez. Sokakta aynı anda en çok 4 reklam asılıdır, her açılışta karışık seçilir. Satılmamış yerde "Buraya reklam vermek için WhatsApp'tan iletişime geçin" yazar; düğmesi panelde yazılan numaraya gider.
+- Reklamlar panelden girilir: oyunun adresinin sonuna `/panel`. Her reklamın adı, açıklaması, görseli, kategorisi, reklam alanları, rengi, bağlantısı ve yayın günleri vardır. Görsel tarayıcıda 4:3 kırpılıp küçültülür.
+- Oyundaki her görünen pano türü ayrı satılan bir **reklam alanıdır**. Bir esnaf bir ya da birkaç alan alır; alanın yer sayısı kadar esnaf aynı günlerde reklam verebilir, dolunca panel kaydetmez.
+
+| Alan | Yer | Nerede |
+|---|---|---|
+| Günün esnafı | 4 | Açılış ekranı, sırayla |
+| Tam ekran reklam | 4 | Yakalanan devam etmek isteyince 6 saniye, sırayla |
+| Tavan panosu | 2 | Elma Sokağı ve Çarşı |
+| Bina duvarı | 4 | Gülistan ve Turgut Özal |
+| Ayaklı pano | 4 | Gülistan, iki bulvarda kaldırım ve duraklar |
+| Dev ekran | 2 | Gülistan ve iki bulvar |
+| Otobüs arkası | 2 | İki bulvar |
+| Dev tak | 2 | Atatürk Bulvarı; her geçişte çıkar (`sim.ts` `TAK_YER`) |
+| Askılı pano | 2 | Atatürk Bulvarı |
+| Yol panosu | 3 | Atatürk Bulvarı |
+| Saha kenarı | 6 | Stadyum |
+
+- Alanlar, yer sayıları, kategoriler ve renkler `yetistir/src/esnaflar.js` dosyasındadır; panoların resimdeki yeri `yetistir/src/esnafpano.ts` `GOZLER`'dedir. Paneldeki alan resimleri `npm run alan` ile oyundan çekilir (`yetistir/public/alan`); panoların görünüşü değişince yenilenir.
+- Açılışta ve tam ekranda reklamlar eşit döner, aynı kategoriden ikisi mümkünse art arda gelmez. Yoldaki panolarda her esnafın kendi yüzü vardır. Satılmamış tam ekranda "Buraya reklam vermek için WhatsApp'tan iletişime geçin" yazar; düğmesi panelde yazılan numaraya gider.
 - Esnafa göstermek için adresin sonuna `?esnaf=ornek` yazılır, uydurma bir reklam görünür. Örnek reklam sayılmaz.
 - Yakalanan, reklamdan sonra kaldığı yerden sürer; bir koşuda yalnız 1 kez, ilk 150 metreden sonra (`src/esnaf.ts`). Önündeki kısa yol boşalır, ilk 2,5 saniye çarpan yakalanmaz (`sim.ts` `devamEt`).
-- Sayaç: `sunucu/esnaf.js` gösterimleri günlük sayar, panelde gün gün görünür ve esnafa gönderilecek yazı olarak kopyalanır. Oyuncuya ait bilgi saklanmaz. Sayılan şey gösterimdir, kişi değildir; sokak panosu bir koşuda reklam başına bir kez sayılır.
+- Sayaç: `sunucu/esnaf.js` gösterimleri günlük sayar, panelde gün gün görünür ve esnafa gönderilecek yazı olarak kopyalanır. Oyuncuya ait bilgi saklanmaz. Sayılan şey gösterimdir, kişi değildir; yoldaki her alan ayrı sayılır, bir koşuda reklam başına bir kez. Bir koşunun sayıları tek istekte gider; sunucuda birikip en geç 30 saniyede depoya yazılır.
 - Reklamlar, görseller ve sayılar Cloudflare'de, `Depo` nesnesinin (`sunucu/index.js`) içindeki SQLite'ta durur; ayrıca depo kurulmaz. Panel şifresi yalnız Cloudflare'dedir (`PANEL_SIFRE`), kodda yazmaz. Şifre konmamışken oyun etkilenmez, yalnız panel açılmaz.
 - Bilgisayarda (`npm run dev`) `http://localhost:5173/panel/` deneme panelidir, şifresi `batman-deneme`. Verisi `.yerel/` klasöründe durur, yayındaki reklamlara dokunmaz. Reklamı oyunda görmek için adrese `?esnaf=<reklam adı>` (paneldeki "Oyunda gör"), uydurma örnek için `?esnaf=ornek`, reklamsız açmak için `?esnaf=yok`.
 - Dosya, adres ve kutu (id) adlarında "reklam", "sponsor", "sayac" kullanılmaz: reklam engelleyiciler bu adları keser, sayfa bozulur ya da reklam ekranı görünmez olur.

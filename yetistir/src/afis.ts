@@ -180,51 +180,79 @@ function cayBardagi(c: C, x: number, y: number, s: number): void {
   c.restore();
 }
 
-/** Satılacak büyük yüzeyler, 2×2 göz, her göz 2:1 */
+/** Satılacak büyük yüzeyler, 2048×2048: bina duvarı 4, dev ekran 2, tavan panosu 2, otobüs arkası 2 yüz; hepsi 2:1 */
+const buyuk = (x: number, y: number, w: number): [number, number, number, number] => [x / 2048, 1 - (y + w / 2) / 2048, (x + w) / 2048, 1 - y / 2048];
+export const DUVAR_UV = [0, 1, 2, 3].map((i) => buyuk((i % 2) * 1024, (i >> 1) * 512, 1024));
+export const EKRAN_UV = [0, 1].map((i) => buyuk(i * 1024, 1024, 1024));
+export const TAVAN_UV = [0, 1].map((i) => buyuk(i * 768, 1536, 768));
+export const OTOBUS_UV = [0, 1].map((i) => buyuk(1536, 1536 + i * 256, 512));
 export function reklamDokusu(aniso: number): THREE.CanvasTexture {
-  return doku('reklam', 2048, 1024, (c) => {
-    zemin(c, 0, 0, 1024, 512, '#fbf7ec', '#efe6d0');
-    c.fillStyle = '#c4261b';
-    c.fillRect(0, 0, 1024, 26);
-    c.fillRect(0, 486, 1024, 26);
-    yaz(c, 'REKLAMIN', 512, 172, 900, 190, SANS, 900);
-    c.fillStyle = '#1d2b36';
-    yaz(c, 'BURADA', 512, 344, 900, 190, SANS, 900);
-    zemin(c, 1024, 0, 1024, 512, '#7d160f', '#3c0805');
-    cayBardagi(c, 1810, 262, 1.85);
-    c.fillStyle = '#ffe2a6';
-    yaz(c, 'Demli Çay', 1370, 190, 600, 150, SERIF, 700);
-    c.fillStyle = '#ffffff';
-    yaz(c, 'çarşının tadı', 1370, 320, 560, 74, SERIF, 400);
-    zemin(c, 0, 512, 1024, 512, '#f1c9c4', '#d98f94');
-    c.fillStyle = 'rgba(255,255,255,.35)';
-    c.beginPath();
-    c.arc(820, 770, 230, 0, 7);
-    c.fill();
-    c.fillStyle = '#5b1730';
-    yaz(c, 'YENİ SEZON', 420, 700, 720, 128, SERIF, 700);
-    yaz(c, 'Lâl Butik’te', 420, 840, 640, 84, SERIF, 400);
-    // Elbise
-    c.fillStyle = '#8c1f45';
-    c.beginPath();
-    c.moveTo(785, 610);
-    c.quadraticCurveTo(820, 640, 855, 610);
-    c.lineTo(880, 650);
-    c.quadraticCurveTo(850, 720, 858, 760);
-    c.quadraticCurveTo(900, 880, 950, 960);
-    c.lineTo(690, 960);
-    c.quadraticCurveTo(740, 880, 782, 760);
-    c.quadraticCurveTo(790, 720, 760, 650);
-    c.fill();
-    zemin(c, 1024, 512, 1024, 512, '#12324a', '#0a1f30');
-    c.fillStyle = '#ffc93c';
-    yaz(c, 'BU KÖŞE', 1536, 680, 900, 180, SANS, 900);
-    c.fillStyle = '#ffffff';
-    yaz(c, 'SENİN OLSUN', 1536, 850, 900, 140, SANS, 900);
-    for (let i = 0; i < 4; i++) eskit(c, (i % 2) * 1024, (i >> 1) * 512, 1024, 512, 0.7);
+  return doku('reklam', 2048, 2048, (c) => {
+    // Afişler 1024×512 çizilir, yüzün boyuna küçülür
+    const bos = (a: string, b: string) => () => {
+      zemin(c, 0, 0, 1024, 512, '#fbf7ec', '#efe6d0');
+      c.fillStyle = '#c4261b';
+      c.fillRect(0, 0, 1024, 26);
+      c.fillRect(0, 486, 1024, 26);
+      yaz(c, a, 512, 172, 900, 190, SANS, 900);
+      c.fillStyle = '#1d2b36';
+      yaz(c, b, 512, 344, 900, 190, SANS, 900);
+    };
+    const mavi = (a: string, b: string) => () => {
+      zemin(c, 0, 0, 1024, 512, '#12324a', '#0a1f30');
+      c.fillStyle = '#ffc93c';
+      yaz(c, a, 512, 168, 900, 180, SANS, 900);
+      c.fillStyle = '#ffffff';
+      yaz(c, b, 512, 338, 900, 140, SANS, 900);
+    };
+    const cay = () => {
+      zemin(c, 0, 0, 1024, 512, '#7d160f', '#3c0805');
+      cayBardagi(c, 786, 262, 1.85);
+      c.fillStyle = '#ffe2a6';
+      yaz(c, 'Demli Çay', 346, 190, 600, 150, SERIF, 700);
+      c.fillStyle = '#ffffff';
+      yaz(c, 'çarşının tadı', 346, 320, 560, 74, SERIF, 400);
+    };
+    const butik = () => {
+      zemin(c, 0, 0, 1024, 512, '#f1c9c4', '#d98f94');
+      c.fillStyle = 'rgba(255,255,255,.35)';
+      c.beginPath();
+      c.arc(820, 258, 230, 0, 7);
+      c.fill();
+      c.fillStyle = '#5b1730';
+      yaz(c, 'YENİ SEZON', 420, 188, 720, 128, SERIF, 700);
+      yaz(c, 'Lâl Butik’te', 420, 328, 640, 84, SERIF, 400);
+      // Elbise
+      c.fillStyle = '#8c1f45';
+      c.beginPath();
+      c.moveTo(785, 98);
+      c.quadraticCurveTo(820, 128, 855, 98);
+      c.lineTo(880, 138);
+      c.quadraticCurveTo(850, 208, 858, 248);
+      c.quadraticCurveTo(900, 368, 950, 448);
+      c.lineTo(690, 448);
+      c.quadraticCurveTo(740, 368, 782, 248);
+      c.quadraticCurveTo(790, 208, 760, 138);
+      c.fill();
+    };
+    const basla = (l: [number, number, number, number][], ciz: (() => void)[]) =>
+      l.forEach((u, i) => {
+        c.save();
+        c.beginPath();
+        c.rect(u[0] * 2048, (1 - u[3]) * 2048, (u[2] - u[0]) * 2048, (u[3] - u[1]) * 2048);
+        c.clip();
+        c.translate(u[0] * 2048, (1 - u[3]) * 2048);
+        c.scale((u[2] - u[0]) * 2, (u[2] - u[0]) * 2);
+        ciz[i]();
+        eskit(c, 0, 0, 1024, 512, 0.7);
+        c.restore();
+      });
+    basla(DUVAR_UV, [bos('REKLAMIN', 'BURADA'), cay, butik, mavi('BU KÖŞE', 'SENİN OLSUN')]);
+    basla(EKRAN_UV, [mavi('BU EKRAN', 'SENİN OLSUN'), butik]);
+    basla(TAVAN_UV, [cay, bos('REKLAMIN', 'BURADA')]);
+    basla(OTOBUS_UV, [bos('REKLAMIN', 'BURADA'), cay]);
   }, aniso);
 }
-export const reklamUV = (i: number): [number, number, number, number] => [(i % 2) * 0.5, i < 2 ? 0.5 : 0, (i % 2) * 0.5 + 0.5, i < 2 ? 1 : 0.5];
 
 /** Ayaklı reklam panosu afişleri (dikey, 1:1.6): yan yana 4 göz. Koşanın tam karşısında durduğu için en okunan yer */
 export function panoDokusu(aniso: number): THREE.CanvasTexture {

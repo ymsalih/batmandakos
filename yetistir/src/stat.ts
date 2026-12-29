@@ -149,6 +149,11 @@ const virajda = (sira: number) => sira * 100 < PIST + 230;
 
 // ------------------------------------------------------------------ Dokular
 const px = (x: number, y: number, w: number, h: number): UV => [x / 2048, 1 - (y + h) / 1024, (x + w) / 2048, 1 - y / 1024];
+/** Koşu yolunun kenarında, koşana dönük duran reklam panoları [q, taraf, yüz]: dik telefonda da okunur. Her yüz bir pistte, bir sahada çıkar */
+export const SAHA_PANO: [number, -1 | 1, number][] = [
+  ...[404, 436, 462, 488, 514, 540].map((q, i): [number, -1, number] => [q, -1, i]),
+  ...[606, 636, 666, 696, 726, 756].map((q, i): [number, -1 | 1, number] => [q, i % 2 ? 1 : -1, i]),
+];
 export const YAZI = {
   ad: px(0, 0, 2048, 168), yol: px(0, 172, 1022, 126), saha: px(1026, 172, 1022, 126), duvar: px(0, 302, 1022, 156), duvar2: px(1026, 302, 1022, 156),
   pano: [0, 1, 2, 3, 4, 5].map((i) => px((i % 2) * 1026, 462 + (i >> 1) * 126, 1022, 122)),
@@ -920,9 +925,6 @@ export function statParca(id: 'batiraman' | 'stadyum', sira: number, k: Koy, ekl
       ekle(yaziYuz([0, 0, 1, 1], 9.6, 2.4, 0, 7.5, 150), st.levha);
       duz.push(silindir(6.4, 0, 150.2, 0.16, 0.2, 8.6, 0x9aa0a2, 10), kutu(-5, 8, 150.05, 6.5, 8.16, 150.2, 0x9aa0a2), kutu(-5, 6.9, 150.05, 6.5, 7.04, 150.2, 0x9aa0a2), kutu(-4.84, 6.26, 150.02, 4.84, 8.74, 150.06, 0x7d8386));
     }
-    // Batıraman'ın petrolü: tarlada at başı pompa
-    k('v_pompa', 21, -0.05, 82, 0, 6, 1.15, [-99, 300]);
-    if (icinde(82)) duz.push(kutu(14, -0.1, 76, 28, 0.02, 90, 0x9a8a70));
     // Kaba inşaatı süren yerleşke ve vinci, uzakta mahalleler
     if (sira === 1)
       for (const [x, q, w, h, d] of [[126, 150, 26, 17, 18], [156, 146, 24, 21, 16], [132, 178, 30, 14, 20], [168, 176, 22, 18, 22], [150, 205, 34, 15, 14]]) {
@@ -1081,6 +1083,13 @@ export function statParca(id: 'batiraman' | 'stadyum', sira: number, k: Koy, ekl
         if (icinde(q)) {
           pano(i, S.sol + 3.1, q, Math.PI / 2);
           if (q > PIST) pano(i + 3, S.sag - 3.1, q, -Math.PI / 2);
+        }
+      for (const [q, y, i] of SAHA_PANO)
+        if (icinde(q)) {
+          const [x, ry, en] = [y * 7.9, -y * 0.5, 6.6];
+          yazi.push(yaziYuz(YAZI.pano[i], en, en / 8.4, x + Math.sin(ry) * 0.06, 0.72, q - Math.cos(ry) * 0.06, ry));
+          duz.push(kutu(-en / 2 - 0.07, 0.65 - en / 16.8, -0.04, en / 2 + 0.07, 0.79 + en / 16.8, 0.04, 0x2b2d30).rotateY(ry).translate(x, 0, -q));
+          for (const s of [-1, 1]) duz.push(kutu(x + s * 2.6 - 0.05, 0, q - s * y * 1.42 - 0.05, x + s * 2.6 + 0.05, 0.4, q - s * y * 1.42 + 0.05, 0x2b2d30));
         }
       if (sira === SON_P) for (let i = 0; i < 2; i++) for (const y of [-1, 1]) pano(i * 2 + (y > 0 ? 1 : 0), y * (TU.en + 4.9 + i * 8.6), STAT.ic1 - 3.2, 0);
       if (sira === SON_P) for (let i = 2; i < 4; i++) pano(i, TU.en + 4.9 + i * 8.6, STAT.ic1 - 3.2, 0);

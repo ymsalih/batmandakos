@@ -132,12 +132,12 @@ export const yerYazi = (i: number): G => yuz(1.9, 3.4, 0, 0, 0, i ? T.dolmus : T
 
 const rx = (x: number, y: number, w: number, h: number): UV => [x / 2048, 1 - (y + h) / 1024, (x + w) / 2048, 1 - y / 1024];
 /** Alçak panolar 6, askılılar 4, yolu geçen taklar 2 ayrı reklam gösterir. Her göz ayrı satılabilir */
-const R = {
+export const YOL_UV = {
   alcakpano: [0, 1, 2, 3, 4, 5].map((i) => rx((i % 3) * 682, 512 + (i > 2 ? 256 : 0), 680, 244)),
   askipano: [0, 1, 2, 3].map((i) => rx(1280 + (i % 2) * 384, (i >> 1) * 256, 384, 226)),
   takpano: [0, 1].map((i) => rx(0, i * 256, 1280, 254)),
 };
-/** Adlar uydurmadır; işletme gelince yalnız burası değişir */
+/** Satılmamış yüzlerin uydurma reklamları; satılanın resmi üstüne basılır (esnafpano.ts) */
 export const reklamYol = (aniso: number): THREE.CanvasTexture =>
   doku('reklam_yol', 2048, 1024, (c) => {
     const goz = (uv: UV, z0: string, z1: string, l: [string, number, number, number, string, string?][]) => {
@@ -155,18 +155,18 @@ export const reklamYol = (aniso: number): THREE.CanvasTexture =>
     };
     const SERIF = "Georgia, 'Times New Roman', serif";
     const [krem, kum, koyu, kirmizi, sari] = ['#fbf7ec', '#ece2cb', '#1d2b36', '#b5231a', '#ffc93c'];
-    goz(R.takpano[0], krem, kum, [['REKLAMIN BURADA', 0.5, 0.4, 142, kirmizi], ['Bütün Batman altından geçsin', 0.5, 0.8, 58, koyu]]);
-    goz(R.takpano[1], '#7d160f', '#430a06', [['Demli Çay', 0.3, 0.52, 108, '#ffe2a6', SERIF], ['çarşının tadı', 0.77, 0.55, 58, '#ffffff', SERIF]]);
-    goz(R.askipano[0], krem, kum, [['REKLAMIN', 0.5, 0.33, 74, kirmizi], ['BURADA', 0.5, 0.69, 82, koyu]]);
-    goz(R.askipano[1], '#ecc6c4', '#cf8d93', [['YENİ SEZON', 0.5, 0.36, 62, '#5b1730', SERIF], ['Lâl Butik’te', 0.5, 0.7, 48, '#5b1730', SERIF]]);
-    goz(R.askipano[2], '#e3b021', '#c99312', [['ADIM AYAKKABI', 0.5, 0.26, 44, '#191919'], ['%50 İNDİRİM', 0.5, 0.64, 66, '#191919']]);
-    goz(R.askipano[3], '#12324a', '#0a1f30', [['BU PANO', 0.5, 0.34, 74, sari], ['SENİN OLSUN', 0.5, 0.7, 56, '#ffffff']]);
-    goz(R.alcakpano[0], '#e3b021', '#c99312', [['ADIM AYAKKABI', 0.5, 0.33, 76, '#191919'], ['%50 indirim', 0.5, 0.74, 60, '#191919']]);
-    goz(R.alcakpano[1], krem, kum, [['REKLAMIN BURADA', 0.5, 0.52, 74, kirmizi]]);
-    goz(R.alcakpano[2], '#7d160f', '#430a06', [['Demli Çay', 0.5, 0.53, 116, '#ffe2a6', SERIF]]);
-    goz(R.alcakpano[3], '#6b2340', '#45142a', [['LÂL BUTİK', 0.5, 0.53, 108, '#f4e4dc', SERIF]]);
-    goz(R.alcakpano[4], '#c9540f', '#96390a', [['MAHALLE MARKET', 0.5, 0.52, 78, '#ffffff']]);
-    goz(R.alcakpano[5], '#12324a', '#0a1f30', [['BU YER', 0.27, 0.52, 86, sari], ['SENİN', 0.73, 0.52, 86, '#ffffff']]);
+    goz(YOL_UV.takpano[0], krem, kum, [['REKLAMIN BURADA', 0.5, 0.4, 142, kirmizi], ['Bütün Batman altından geçsin', 0.5, 0.8, 58, koyu]]);
+    goz(YOL_UV.takpano[1], '#7d160f', '#430a06', [['Demli Çay', 0.3, 0.52, 108, '#ffe2a6', SERIF], ['çarşının tadı', 0.77, 0.55, 58, '#ffffff', SERIF]]);
+    goz(YOL_UV.askipano[0], krem, kum, [['REKLAMIN', 0.5, 0.33, 74, kirmizi], ['BURADA', 0.5, 0.69, 82, koyu]]);
+    goz(YOL_UV.askipano[1], '#ecc6c4', '#cf8d93', [['YENİ SEZON', 0.5, 0.36, 62, '#5b1730', SERIF], ['Lâl Butik’te', 0.5, 0.7, 48, '#5b1730', SERIF]]);
+    goz(YOL_UV.askipano[2], '#e3b021', '#c99312', [['ADIM AYAKKABI', 0.5, 0.26, 44, '#191919'], ['%50 İNDİRİM', 0.5, 0.64, 66, '#191919']]);
+    goz(YOL_UV.askipano[3], '#12324a', '#0a1f30', [['BU PANO', 0.5, 0.34, 74, sari], ['SENİN OLSUN', 0.5, 0.7, 56, '#ffffff']]);
+    goz(YOL_UV.alcakpano[0], '#e3b021', '#c99312', [['ADIM AYAKKABI', 0.5, 0.33, 76, '#191919'], ['%50 indirim', 0.5, 0.74, 60, '#191919']]);
+    goz(YOL_UV.alcakpano[1], krem, kum, [['REKLAMIN BURADA', 0.5, 0.52, 74, kirmizi]]);
+    goz(YOL_UV.alcakpano[2], '#7d160f', '#430a06', [['Demli Çay', 0.5, 0.53, 116, '#ffe2a6', SERIF]]);
+    goz(YOL_UV.alcakpano[3], '#6b2340', '#45142a', [['LÂL BUTİK', 0.5, 0.53, 108, '#f4e4dc', SERIF]]);
+    goz(YOL_UV.alcakpano[4], '#c9540f', '#96390a', [['MAHALLE MARKET', 0.5, 0.52, 78, '#ffffff']]);
+    goz(YOL_UV.alcakpano[5], '#12324a', '#0a1f30', [['BU YER', 0.27, 0.52, 86, sari], ['SENİN', 0.73, 0.52, 86, '#ffffff']]);
     // Güneş ve yağmur solukluğu
     for (let i = 0; i < 1500; i++) {
       c.fillStyle = `rgba(${i % 2 ? '255,250,240' : '40,34,28'},.035)`;
@@ -174,11 +174,11 @@ export const reklamYol = (aniso: number): THREE.CanvasTexture =>
     }
   }, aniso);
 
-export type YolPano = keyof typeof R;
+export type YolPano = keyof typeof YOL_UV;
 const METAL = 0x5d6266;
 /** Panonun iskeleti ve reklam yüzü (iki yüzlü). Alçağın üstünden atlanır, ötekilerin altından kayılır */
 export function yolPano(tur: YolPano, i: number): { iskelet: G; yuz: G } {
-  const uv = R[tur][i % R[tur].length];
+  const uv = YOL_UV[tur][i % YOL_UV[tur].length];
   const iki = (w: number, h: number, y: number, d: number) => mergeGeometries([yuz(w, h, 0, y, d, uv), yuz(w, h, 0, y, -d, uv, true)])!;
   if (tur === 'alcakpano') {
     const l = [kutu(1.96, 0.74, 0.09, 0, 0.46, 0, 0x34383b), cizgili(2.0, 0.15, 0.13, 0, 0.88, 0, 11, KIRMIZI, BEYAZ)];

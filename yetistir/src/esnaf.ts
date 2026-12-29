@@ -2,8 +2,8 @@
  * Dosya, kutu ve adres adlarında "reklam", "sponsor", "sayac" geçmez: reklam engelleyiciler bu adları keser, oyun hiç açılmaz.
  * Esnaf reklamlarının inmesi, seçilmesi ve sayılması. Reklamlar panelden (/panel) girilir, sunucu/liste.js oyuna verir.
  */
-import { PAKETLER } from './esnaflar.js';
-import type { Esnaf, Olay, Yer } from './esnaflar.js';
+import { ALANLAR } from './esnaflar.js';
+import type { Alan, Esnaf, Olay, SokakAlan } from './esnaflar.js';
 
 /** Yanınca çıkan reklam bu kadar sürer (sn) */
 export const REKLAM_SN = 6;
@@ -13,9 +13,9 @@ export const DEVAM_HAKKI = 1;
 export const DEVAM_ENAZ = 150;
 
 const SAKLI = 'bk2_esnaf';
-const BOS: Esnaf = { id: 'bos', ad: 'Reklamın burada', kategori: '', paket: 'altin', aciklama: 'Buraya reklam vermek için WhatsApp’tan iletişime geçin', satir: '', telefon: '', adres: '', renk: 0, gorsel: '', bas: '', son: '' };
+const BOS: Esnaf = { id: 'bos', ad: 'Reklamın burada', kategori: '', alanlar: Object.keys(ALANLAR) as Alan[], aciklama: 'Buraya reklam vermek için WhatsApp’tan iletişime geçin', satir: '', telefon: '', adres: '', renk: 0, gorsel: '', bas: '', son: '' };
 const ORNEK: Esnaf = { ...BOS, id: 'ornek', ad: 'Örnek Kebap', kategori: 'yeme', aciklama: 'Oyundan gelene ayran bizden!', satir: 'Örnek Caddesi No 1, 11.00–23.00', telefon: '0000 000 00 00', adres: 'https://example.com', renk: 1 };
-/** Adresteki ?esnaf=: bir reklamın adı yazılırsa her yerde o görünür (panelin "Oyunda gör" düğmesi); ornek: uydurma reklam; yok: hiçbiri. Hiçbiri sayılmaz */
+/** Adresteki ?esnaf=: bir reklamın adı yazılırsa aldığı alanların hepsinde o görünür (panelin "Oyunda gör" düğmesi); ornek: uydurma reklam; yok: hiçbiri. Hiçbiri sayılmaz */
 const ISTENEN = new URLSearchParams(location.search).get('esnaf');
 
 let whatsapp = '';
@@ -39,16 +39,16 @@ export async function esnaflariAl(): Promise<void> {
   } catch {}
 }
 
-const yayinda = (yer: Yer): Esnaf[] => {
-  if (ISTENEN) return ISTENEN === 'ornek' ? [ORNEK] : liste.filter((e) => e.id === ISTENEN);
+const yayinda = (alan: Alan): Esnaf[] => {
+  if (ISTENEN) return ISTENEN === 'ornek' ? [ORNEK] : liste.filter((e) => e.id === ISTENEN && e.alanlar.includes(alan));
   const g = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  return liste.filter((e) => PAKETLER[e.paket].yerler.includes(yer) && (!e.bas || e.bas <= g) && (!e.son || g <= e.son));
+  return liste.filter((e) => e.alanlar.includes(alan) && (!e.bas || e.bas <= g) && (!e.son || g <= e.son));
 };
 
 const kez = new Map<string, number>();
 let sonKategori = '';
 /** En az görünen sıradadır; aynı kategoriden iki reklam mümkünse art arda gelmez. Satılmış reklam yoksa boş yer ilanı gelir */
-export const reklamSec = (yer: Yer): Esnaf => {
+export const reklamSec = (yer: 'giris' | 'tam'): Esnaf => {
   const l = yayinda(yer);
   if (!l.length) return BOS;
   const say = (e: Esnaf) => kez.get(yer + e.id) ?? 0;
@@ -58,9 +58,10 @@ export const reklamSec = (yer: Yer): Esnaf => {
   sonKategori = e.kategori;
   return e;
 };
-/** Sokaktaki gözlere asılacaklar */
-export const sokaktakiler = (n: number): Esnaf[] => {
-  const l = yayinda('sokak');
+/** Yoldaki bir alanın yüzlerine asılacaklar */
+export const sokaktakiler = (alan: SokakAlan): Esnaf[] => {
+  const n = ALANLAR[alan].adet;
+  const l = yayinda(alan);
   return ISTENEN && l.length ? Array(n).fill(l[0]) : l.slice(0, n);
 };
 export const bosMu = (e: Esnaf): boolean => e === BOS;
@@ -77,7 +78,18 @@ export const resimleriIndir = (): void => {
 };
 
 /** Yalnız reklamın adı ve olay gider; oyuncuya ait hiçbir bilgi gitmez */
-export const say = (e: Esnaf, olay: Olay): void => {
-  if (!ISTENEN) navigator.sendBeacon('/api/esnaf', JSON.stringify({ id: e.id, olay }));
+export const say = (...l: [Esnaf, Olay][]): void => {
+  if (!ISTENEN && l.length) navigator.sendBeacon('/api/esnaf', JSON.stringify(l.map(([e, olay]) => [e.id, olay])));
 };
-export const boslukSay = (olay: Olay): void => say(BOS, olay);
+/** Bir koşuda önünden geçilen yüzler (alan ve sırası, "duvar2"): her reklam alan başına bir kez, hepsi tek istekte sayılır. sayilan: bu koşuda daha önce sayılanlar */
+export const gecilenSay = (gozler: Iterable<string>, asili: Map<string, Esnaf>, sayilan: Set<string>): void => {
+  const l: [Esnaf, Olay][] = [];
+  for (const g of gozler) {
+    const e = asili.get(g) ?? BOS;
+    const alan = g.slice(0, -1) as SokakAlan;
+    const k = `${e.id}|${alan}`;
+    if (!sayilan.has(k)) l.push([e, alan]);
+    sayilan.add(k);
+  }
+  say(...l);
+};

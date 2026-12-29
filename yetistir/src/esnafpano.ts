@@ -1,8 +1,29 @@
 /** Panelden gelen reklamları sokaktaki pano ve duvar gözlerine çizer. Gözlerin eski resmi (uydurma dükkânlar) altta kalır */
 import * as THREE from 'three';
+import { DUVAR_UV, EKRAN_UV, OTOBUS_UV, TAVAN_UV, panoUV } from './afis.ts';
 import { gorselYolu } from './esnaf.ts';
 import { RENKLER } from './esnaflar.js';
-import type { Esnaf } from './esnaflar.js';
+import type { Esnaf, SokakAlan } from './esnaflar.js';
+import type { Kind } from './sim.ts';
+import { YAZI as STAT_YAZI } from './stat.ts';
+import { YOL_UV } from './yol.ts';
+
+type UV = [number, number, number, number];
+/** Her alanın yüzleri hangi resmin neresinde ve hangi sırayla dolar (en göz önündeki önce) */
+export const GOZLER: Record<SokakAlan, { resim: 'reklam' | 'pano' | 'yol' | 'stat'; uv: UV[]; sira: number[] }> = {
+  tavan: { resim: 'reklam', uv: TAVAN_UV, sira: [0, 1] },
+  duvar: { resim: 'reklam', uv: DUVAR_UV, sira: [0, 1, 2, 3] },
+  ayakli: { resim: 'pano', uv: [0, 1, 2, 3].map(panoUV), sira: [1, 0, 3, 2] },
+  ekran: { resim: 'reklam', uv: EKRAN_UV, sira: [0, 1] },
+  otobus: { resim: 'reklam', uv: OTOBUS_UV, sira: [0, 1] },
+  tak: { resim: 'yol', uv: YOL_UV.takpano, sira: [0, 1] },
+  aski: { resim: 'yol', uv: YOL_UV.askipano, sira: [0, 1, 2, 3] },
+  atla: { resim: 'yol', uv: YOL_UV.alcakpano, sira: [0, 1, 2, 3, 4, 5] },
+  saha: { resim: 'stat', uv: STAT_YAZI.pano, sira: [2, 0, 1, 3, 4, 5] },
+};
+/** Üstünde reklam olan engeller; yüzleri koşu boyunca sırayla değişir (Ob.kac) */
+export const PANOLU: Partial<Record<Kind, SokakAlan>> = { alcakpano: 'atla', askipano: 'aski', takpano: 'tak', otobus: 'otobus', ledpano: 'ekran' };
+export const panoluGoz = (alan: SokakAlan, kac: number): number => kac % GOZLER[alan].uv.length;
 
 type C = CanvasRenderingContext2D;
 const YAZI = "'Segoe UI', Arial, sans-serif";
@@ -43,7 +64,24 @@ function ciz(c: C, e: Esnaf, g: ImageBitmap | null, x: number, y: number, w: num
   c.fillStyle = f;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  if (w > h) {
+  if (w > h * 4) {
+    // Dev tak (5:1) ve saha kenarı (8:1): görsel solda, ad ortada, söz sağda
+    const gw = g ? h * 1.5 : 0;
+    if (g) kapla(c, g, x, y, gw, h);
+    const bosluk = h * 0.2;
+    const en = w - gw - bosluk * (e.aciklama ? 3 : 2);
+    const aw = e.aciklama ? en * 0.55 : en;
+    const orta = (t: string, ox: number, ow: number, oh: number, enCok: number, kalin: number) => {
+      // Satır sayısı değişir, yazı yüzün ortasında kalsın
+      c.save();
+      c.globalAlpha = 0;
+      const boy = sigdir(c, t, ox, y, ow, oh, enCok, kalin, 2);
+      c.restore();
+      sigdir(c, t, ox, y + (h - boy) / 2, ow, oh, enCok, kalin, 2);
+    };
+    orta(e.ad, x + gw + bosluk + aw / 2, aw, h * 0.8, h * 0.6, 800);
+    if (e.aciklama) orta(e.aciklama, x + w - bosluk - (en - aw) / 2, en - aw, h * 0.72, h * 0.3, 600);
+  } else if (w > h) {
     // Duvar (2:1): görsel solda, yazı sağda
     const gw = g ? w * 0.46 : 0;
     if (g) kapla(c, g, x, y, gw, h);
@@ -79,8 +117,8 @@ export const gorselAl = async (e: Esnaf): Promise<ImageBitmap | null> => {
   }
 };
 
-/** Dokunun gözlerine basar: [göz sırası, reklam, görseli]; doku sutun×satir göze bölünüdür */
-export function gozlereBas(t: THREE.Texture, sutun: number, satir: number, l: [number, Esnaf, ImageBitmap | null][]): void {
+/** Reklamları resimdeki yerlerine basar */
+export function gozlereBas(t: THREE.Texture, l: { uv: UV; e: Esnaf; g: ImageBitmap | null }[]): void {
   const eski = t.image as HTMLCanvasElement | ImageBitmap;
   const cv = document.createElement('canvas');
   const [W, H] = ([cv.width, cv.height] = [eski.width, eski.height]);
@@ -88,8 +126,7 @@ export function gozlereBas(t: THREE.Texture, sutun: number, satir: number, l: [n
   c.drawImage(eski, 0, 0);
   // Telefonun hazır resimleri baş aşağı durur
   if (!t.flipY) c.setTransform(1, 0, 0, -1, 0, H);
-  const [w, h] = [W / sutun, H / satir];
-  for (const [i, e, g] of l) ciz(c, e, g, (i % sutun) * w, Math.floor(i / sutun) * h, w, h);
+  for (const { uv, e, g } of l) ciz(c, e, g, uv[0] * W, (1 - uv[3]) * H, (uv[2] - uv[0]) * W, (uv[3] - uv[1]) * H);
   t.image = cv;
   t.needsUpdate = true;
 }

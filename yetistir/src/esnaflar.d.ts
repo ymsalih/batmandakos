@@ -1,12 +1,14 @@
-export type Yer = 'sokak' | 'giris' | 'tam';
-export type Paket = 'bronz' | 'gumus' | 'altin';
-export type Olay = 'sokak' | 'giris' | 'acildi' | 'izlendi' | 'tik';
+/** Yolda duran, her esnafın kendi yüzü olan alanlar */
+export type SokakAlan = 'tavan' | 'duvar' | 'ayakli' | 'ekran' | 'otobus' | 'tak' | 'aski' | 'atla' | 'saha';
+export type Alan = SokakAlan | 'giris' | 'tam';
+export type Olay = SokakAlan | 'giris' | 'acildi' | 'izlendi' | 'tik';
 /** Oyuna giden reklam */
 export interface Esnaf {
   id: string;
   ad: string;
   kategori: string;
-  paket: Paket;
+  /** Satın aldığı reklam alanları */
+  alanlar: Alan[];
   /** Reklamın sözü */
   aciklama: string;
   /** Adresi, saatleri */
@@ -21,7 +23,8 @@ export interface Esnaf {
   son: string;
 }
 export const KATEGORILER: Record<string, string>;
-export const YERLER: Record<Yer, string>;
-export const PAKETLER: Record<Paket, { ad: string; yerler: Yer[] }>;
+export const ALANLAR: Record<Alan, { ad: string; nerede: string; adet: number; sokak?: boolean }>;
+export const SOKAK_ALAN: SokakAlan[];
+export function dolu(liste: (Esnaf & { acik: boolean })[], alan: Alan, bas?: string, son?: string, haric?: string): number;
 export const RENKLER: [string, string][];
 export const OLAYLAR: Olay[];

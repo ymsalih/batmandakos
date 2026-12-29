@@ -26,8 +26,8 @@ const dilim = (r: number, x: number, y: number, z: number): G[] => [[r, 0x2f7a34
 
 // ------------------------------------------------------------------ Tabelalar
 const YAZI: [string, string, string][] = [
-  ['İŞKEMBE', '#1c5fae', '#ffffff'], ['KELLE PAÇA', '#a81f1c', '#fff3d8'], ['ÇİÇEK', '#2f6b45', '#fff6e0'], ['BÜFE', '#d8271e', '#ffffff'],
-  ['DURAK', '#1650a4', '#ffffff'], ['KESTANE', '#4a2412', '#ffcf6a'], ['KARPUZ', '#1f6b35', '#ffffff'], ['GİŞE', '#b5141d', '#ffffff'],
+  ['İŞKEMBE', '#1c5fae', '#ffffff'], ['KELLE PAÇA', '#a81f1c', '#fff3d8'], ['ÇİÇEK', '#2f6b45', '#fff6e0'], ['PAMUK', '#1f6b35', '#ffffff'],
+  ['EVLENİYORUZ', '#ffffff', '#c8141f'], ['MUTLUYUZ', '#ffffff', '#c8141f'], ['KARPUZ', '#1f6b35', '#ffffff'], ['GİŞE', '#b5141d', '#ffffff'],
   ['YARASALAR', '#121214', '#ff3b30'], ['FORMA 72', '#fbf8f0', '#c8141f'], ['ÇAY', '#8f1f1a', '#ffe9b8'], ['PAMUK ŞEKER', '#e85f9c', '#ffffff'],
   ['BAL', '#f2b705', '#3a2410'], ['PEYNİR', '#1c5fae', '#ffffff'], ['BATMAN', '#1c0d22', '#ffd76a'], ['İYİ AKŞAMLAR', '#101a3c', '#7fe3ff'],
   ['KİTAPLIK', '#24523a', '#fff3d8'], ['BAYRAK', '#b5141d', '#ffffff'], ['POSTA', '#f2b705', '#1c2a4a'], ['TESTİ', '#7a3a1c', '#ffe9c8'],
@@ -53,11 +53,11 @@ const SATIR = YAZI.length / 2;
 export const LEVHA: Partial<Record<Kind, [number, number, number, number, number, number][]>> = {
   iskembeci: [[0, 1.0, 0.25, 0, 0.36, 0.385]], kelleci: [[1, 1.0, 0.25, 0, 0.36, 0.385]], kitaplik: [[16, 1.2, 0.26, 0, 1.76, 0.335]], bayrakci: [[17, 1.4, 0.34, 0, 0.62, 0.42]], posta: [[18, 1.1, 0.26, 0, 1.92, 0.3]], kup: [[19, 0.8, 0.22, 0, 0.2, 0.5]],
   baharat: [[20, 1.4, 0.32, 0, 1.96, 0.06]], ayakkabi: [[21, 1.5, 0.3, 0, 1.98, 0.1]], kupa: [[22, 1.2, 0.3, 0, 0.42, 0.476]], bakirci: [[23, 1.4, 0.3, 0, 2.05, 0.0]],
-  cicekci: [[2, 1.5, 0.34, 0, 2.05, 0.5]], bufe: [[3, 1.72, 0.4, 0, 2.2, 0.76]], durak: [[4, 1.84, 0.3, 0, 2.28, 0.63]],
-  kestane: [[5, 1.5, 0.34, 0, 2.08, 0.5]], karpuzcu: [[6, 1.7, 0.38, 0, 2.05, 0.72]], gise: [[7, 1.6, 0.4, 0, 2.14, 0.66]],
+  cicekci: [[2, 1.5, 0.34, 0, 2.05, 0.5]], pamuk: [[3, 1.2, 0.3, 0, 0.86, 0.4]], gelin: [[4, 0.62, 0.155, 0, 0.56, 2.24]],
+  karpuzcu: [[6, 1.7, 0.38, 0, 2.05, 0.72]], gise: [[7, 1.6, 0.4, 0, 2.14, 0.66]],
   pankart: [[8, 1.94, 0.86, 0, 2.05, 0.06]], formaci: [[9, 1.6, 0.36, 0, 2.18, 0.42]], cayci: [[10, 1.3, 0.34, 0, 0.6, 0.47]],
   pamukcu: [[11, 1.5, 0.32, 0, 0.72, 0.46]], kovan: [[12, 0.62, 0.22, -0.46, 0.42, 0.5], [12, 0.62, 0.22, 0.46, 1.16, 0.5]],
-  isikkemer: [[14, 1.94, 0.56, 0, 1.78, 0.1]], ledpano: [[14, 1.68, 0.62, 0, 1.72, 0.16], [15, 1.68, 0.42, 0, 1.12, 0.16]],
+  isikkemer: [[14, 1.94, 0.56, 0, 1.78, 0.1]], ledpano: [[15, 1.68, 0.42, 0, 1.12, 0.16]],
 };
 export function levhaYuz(k: Kind, l = LEVHA[k]!): G {
   return kat(l.map(([i, w, h, x, y, z]) => {
@@ -232,39 +232,9 @@ export const YERLI: Partial<Record<Kind, () => G>> = {
     return kat(l);
   },
   // ---- Atatürk Bulvarı (gündüz)
-  saksi: () => kat([...iki(0.5, (x) => [L([[0, 0], [0.34, 0], [0.46, 0.36], [0.46, 0.44], [0.38, 0.44], [0.36, 0.38], [0, 0.38]], 0xd3cbbb, 22).translate(x, 0, 0), ...gulluk(0.3, 26, x > 0 ? 81 : 82, x > 0 ? [0xff8a3a, 0xffd23a] : [0xe85f9c, 0xffb8d6]).map((g) => g.scale(1.1, 0.95, 1.1).translate(x, 0.36, 0))]).flat()]),
-  durak: () => {
-    // Şehir içi durağı: cam arkalık, bank, yanda ışıklı pano
-    const l: G[] = [Y(1.96, 0.12, 1.3, 0, 2.18, 0, 0x1650a4), K(1.9, 0.1, 1.24, 0, 0.05, 0, 0xb9b4a8)];
-    for (const x of [-0.92, 0.92]) for (const z of [-0.55, 0.55]) l.push(C(0.04, 0.04, 2.1, x, 1.1, z, 0x3b4650, 8));
-    l.push(K(1.76, 1.5, 0.03, 0, 1.25, -0.55, 0x9fc6d8), K(1.8, 0.05, 0.05, 0, 0.5, -0.54, 0x3b4650), K(1.8, 0.05, 0.05, 0, 2.0, -0.54, 0x3b4650), ...sira(3, (i) => K(1.5, 0.045, 0.1, 0, 0.52, -0.38 + i * 0.12, AHSAP[2])), ...iki(0.6, (x) => K(0.05, 0.5, 0.32, x, 0.27, -0.26, 0x3b4650)));
-    l.push(K(0.06, 1.5, 0.9, 0.92, 1.15, 0, 0x22303c), K(0.07, 1.32, 0.76, 0.9, 1.15, 0, 0xf2b705), K(0.075, 0.5, 0.6, 0.895, 1.3, 0, 0xd8271e), K(1.96, 0.34, 0.05, 0, 2.28, 0.6, 0x12418a));
-    return kat(l);
-  },
-  bufe: () => {
-    // Köşe büfesi: camekânda çikolata, gofret, içecek; önünde gazetelik
-    const l: G[] = [Y(1.84, 0.84, 1.3, 0, 0.42, 0, 0xd8271e), K(1.86, 0.08, 1.34, 0, 0.86, 0, 0xf0ede4), Y(1.84, 0.42, 1.3, 0, 2.2, 0, 0xa81a14), ...iki(0.88, (x) => K(0.08, 1.2, 1.28, x, 1.45, 0, 0xf0ede4)), K(1.7, 1.12, 0.05, 0, 1.45, -0.5, 0x5a4636)];
-    const R = [0xf2b705, 0x1c5fae, 0xd01f1c, 0x2f8f4a, 0x7a3fa0, 0xf08a24, 0xe6e0d0];
-    for (let k = 0; k < 3; k++) {
-      l.push(K(1.68, 0.03, 0.5, 0, 0.96 + k * 0.33, -0.1 - k * 0.1, 0xd8d3c8));
-      for (let i = 0; i < 9; i++) l.push(k === 1 ? C(0.055, 0.055, 0.22, -0.7 + i * 0.175, 1.08 + k * 0.33, 0.05 - k * 0.1, R[(i * 3 + k) % 7], 9) : K(0.14, 0.2, 0.14, -0.7 + i * 0.175, 1.07 + k * 0.33, 0.05 - k * 0.1, R[(i + k * 2) % 7]));
-    }
-    // Öne eğik çizgili gölgelik, gazeteler
-    for (let i = 0; i < 9; i++) l.push(boya(new THREE.BoxGeometry(0.206, 0.03, 0.5).rotateX(0.55).translate(-0.824 + i * 0.206, 1.9, 0.82), i % 2 ? BEYAZ : KIRMIZI));
-    for (let i = 0; i < 4; i++) l.push(K(0.36, 0.48, 0.03, -0.63 + i * 0.42, 0.46, 0.67, 0xf4f1e8), K(0.32, 0.08, 0.034, -0.63 + i * 0.42, 0.62, 0.67, R[(i * 2) % 7]), K(0.3, 0.16, 0.034, -0.63 + i * 0.42, 0.44, 0.67, 0x8d9aa4));
-    return kat(l);
-  },
   // ---- Turgut Özal Bulvarı (akşam): her şey ışıklı
   isikpano: () => kat([Y(1.92, 0.56, 0.24, 0, 0.32, -0.04, 0x191a24), ...iki(0.8, (x) => K(0.14, 0.1, 0.6, x, 0.05, 0, 0x33363a))]),
   isikkemer: () => kat([kapiGeo().clone(), K(2.0, 0.64, 0.12, 0, 1.78, 0, 0x191020), ...sira(5, (i) => T([[-0.98 + i * 0.4, 2.66, 0], [-0.78 + i * 0.4, 2.42, 0.04], [-0.58 + i * 0.4, 2.66, 0]], 0.01, 0x2a2623))]),
-  kestane: () => {
-    // Kestane mangalı: kor, delikli tava, külahlar, fener
-    const l: G[] = [Y(1.6, 0.5, 0.86, 0, 0.66, 0, 0x6e2a18), K(1.68, 0.06, 0.94, 0, 0.94, 0, 0xc9a24a), ...teker(-0.84, 0.05, 0.36), ...teker(0.84, 0.05, 0.36), C(0.48, 0.42, 0.16, -0.24, 1.04, 0, 0x2b2c2e, 20)];
-    for (let i = 0; i < 26; i++) l.push(N(0.06, -0.24 + Math.cos(i * 2.4) * 0.078 * Math.sqrt(i), 1.15 + (i < 8 ? 0.06 : 0), Math.sin(i * 2.4) * 0.078 * Math.sqrt(i), i % 5 === 1 ? 0xe8c88a : 0x6b3216, 1, 0.8, 1));
-    for (let i = 0; i < 6; i++) l.push(boya(new THREE.ConeGeometry(0.085, 0.26, 9).rotateX(Math.PI).translate(0.4 + (i % 3) * 0.16, 1.1, -0.18 + Math.floor(i / 3) * 0.3), 0xf0e6cc), N(0.05, 0.4 + (i % 3) * 0.16, 1.24, -0.18 + Math.floor(i / 3) * 0.3, 0x6b3216));
-    l.push(...iki(0.76, (x) => direk(x, -0.38, 2.2, 0xc9a24a)), K(1.6, 0.42, 0.05, 0, 2.08, 0.46, 0x33180c), ...iki(0.76, (x) => K(0.05, 0.05, 0.86, x, 2.2, 0.04, 0xc9a24a)));
-    return kat([...l, ...tente(1.76, 1.04, 2.26, 0x8a2f1c, 0xe8c25a)]);
-  },
   ledpano: () => kat([Y(1.9, 1.86, 0.26, 0, 1.42, 0, 0x14151c), Y(1.7, 0.46, 0.5, 0, 0.23, 0, 0x3a3d44), K(1.72, 0.05, 0.54, 0, 0.47, 0, 0xf2b705)]),
   // ---- İstiklal Parkı
   bank: () => {
@@ -365,14 +335,19 @@ export const YERLI: Partial<Record<Kind, () => G>> = {
     l.push(cali(1.96, 0.18, 1.5, 9, 2.18), K(1.76, 0.44, 0.04, 0, 2.05, 0.69, 0x17502a));
     return kat(l);
   },
-  pompa: () => {
-    // Küçük at başı: kirişi, at kafası, dönen ağırlığı
-    const l: G[] = [K(1.8, 0.14, 1.1, 0, 0.07, 0, 0x9aa0a2), ...[-1, 1].flatMap((z) => [-0.36, 0.36].map((x) => T([[x - 0.05, 0.14, z * 0.4], [-0.05, 1.86, z * 0.08]], 0.05, 0x1c5fae, 1))), K(0.62, 0.07, 0.7, -0.05, 0.9, 0, 0x1c5fae)];
-    l.push(boya(new THREE.BoxGeometry(1.5, 0.17, 0.2).rotateZ(0.16).translate(0.02, 1.93, 0), SARI));
-    l.push(boya(new THREE.CylinderGeometry(0.52, 0.52, 0.22, 14, 1, false, 0, 1.5).rotateX(Math.PI / 2).rotateZ(Math.PI * 0.62).translate(-0.5, 1.84, 0), 0xd8271e), boya(new THREE.BoxGeometry(0.34, 0.62, 0.22).rotateZ(0.16).translate(-0.72, 1.82, 0), 0xd8271e));
-    l.push(K(0.035, 1.3, 0.035, -0.8, 0.95, 0, 0xc9d0d3), C(0.1, 0.13, 0.42, -0.8, 0.35, 0, 0x3a3c3e, 12), X(0.05, 0.4, -0.72, 0.42, 0.12, 0xd8271e));
-    for (const z of [-0.2, 0.2]) l.push(boya(new THREE.CylinderGeometry(0.38, 0.38, 0.1, 20).rotateX(Math.PI / 2).translate(0.56, 0.72, z), 0x2b2c2e), boya(new THREE.CylinderGeometry(0.2, 0.2, 0.11, 16).rotateX(Math.PI / 2).translate(0.56, 0.72, z), SARI), T([[0.62, 0.92, z * 1.3], [0.7, 2.02, z * 0.5]], 0.028, 0xc9d0d3, 1));
-    l.push(Y(0.5, 0.42, 0.62, 0.5, 0.35, 0, 0x2f8f5a));
+  pamuk: () => {
+    // Ova pamuğu: ağzı açık iki büyük çuval, önünde ve üstünde kabarmış pamuk
+    const l: G[] = [K(1.86, 0.1, 1.3, 0, 0.05, 0, AHSAP[1]), K(1.86, 0.05, 1.36, 0, 0.12, 0, AHSAP[2])];
+    const kabarik: F = (x, y, z) => 0.9 + 0.1 * Math.sin(x * 31 + y * 17) * Math.sin(z * 29 + y * 23);
+    const pof = (r: number, x: number, y: number, z: number) => l.push(boya(new THREE.IcosahedronGeometry(r, 1).scale(1.1, 0.86, 1).translate(x, y, z), 0xfbfaf5, kabarik));
+    for (const x of [-0.47, 0.47]) {
+      l.push(L([[0, 0], [0.36, 0], [0.45, 0.12], [0.46, 0.5], [0.43, 0.95], [0.46, 1.3], [0.4, 1.34], [0, 1.3]], 0xc9ad7c, 20, (p, q) => 0.86 + 0.12 * Math.sin(q * 9 + p * 5)).translate(x, 0.14, -0.1));
+      for (const y of [0.42, 1.12]) l.push(boya(new THREE.TorusGeometry(0.452, 0.016, 5, 24).rotateX(Math.PI / 2).translate(x, y + 0.14, -0.1), 0x7a5a34));
+      for (let i = 0; i < 9; i++) pof(0.17 + (i % 3) * 0.03, x + Math.cos(i * 0.7) * 0.27, 1.55 + (i % 2) * 0.1, -0.1 + Math.sin(i * 0.7) * 0.27);
+      for (let i = 0; i < 4; i++) pof(0.2, x + Math.cos(i * 1.57) * 0.13, 1.8 + (i % 2) * 0.08, -0.1 + Math.sin(i * 1.57) * 0.13);
+    }
+    // Yere dökülenler
+    for (let i = 0; i < 11; i++) pof(0.11 + (i % 3) * 0.035, -0.8 + i * 0.16, 0.22 + (i % 2) * 0.06, 0.48 + (i % 3) * 0.07);
     return kat(l);
   },
   borular: () => {
@@ -732,11 +707,6 @@ Object.assign(YERLI, {
     });
     return kat(l);
   },
-  isikagac: () => kat([C(0.66, 0.54, 0.44, 0, 0.22, 0, 0xe4e0d8, 18), C(0.6, 0.6, 0.04, 0, 0.44, 0, 0x3a2c20, 18), C(0.07, 0.11, 1.0, 0, 0.9, 0, 0xf0ece4, 8), ...sira(9, (i) => {
-    // Turgut Özal: beyaz gövdeli, yuvarlak taçlı ışıklı ağaç
-    const [a, y] = [i * 2.4, 1.6 + (i % 3) * 0.3];
-    return T([[0, 1.3, 0], [Math.cos(a) * 0.28, y - 0.12, Math.sin(a) * 0.28], [Math.cos(a) * 0.6, y, Math.sin(a) * 0.6]], 0.026, 0xf0ece4, 4);
-  })]),
   satranc: () => {
     // İstiklal Parkı: taş satranç masası ve iki tabure
     const l: G[] = [K(1.1, 0.09, 0.8, 0, 0.64, 0, 0xd8d2c4), C(0.2, 0.3, 0.6, 0, 0.3, 0, 0xbdb6a6, 12), ...iki(0.76, (x) => [C(0.19, 0.19, 0.07, x, 0.46, 0, 0xc23a2e, 14), C(0.1, 0.15, 0.44, x, 0.22, 0, 0xbdb6a6, 10)]).flat()];
@@ -818,16 +788,19 @@ Object.assign(YERLI, {
     return kat(l);
   },
 } satisfies Partial<Record<Kind, () => G>>);
+/** Gelin arabasının süsü (bulvar.glb'deki beyaz otomobilin üstüne): kırmızı kurdeleler, bagajda fiyonk, tavanda çiçekler */
+export const gelinSus = (): G => {
+  const [AL, PEMBE] = [0xd01f2a, 0xff9ac0];
+  const l: G[] = [];
+  for (const s of [-1, 1]) l.push(T([[s * 0.5, 1.47, 0.2], [s * 0.42, 1.46, 0.95], [s * 0.3, 1.08, 1.78], [0, 1.1, 1.95]], 0.03, AL, 5));
+  for (const s of [-1, 1]) l.push(boya(new THREE.TorusGeometry(0.2, 0.062, 7, 16).scale(1.25, 0.8, 1).rotateZ(s * 0.35).translate(s * 0.25, 1.24, 2.02), AL), T([[s * 0.04, 1.18, 2.08], [s * 0.18, 0.95, 2.2], [s * 0.24, 0.74, 2.24]], 0.04, AL, 5));
+  l.push(S(0.09, 0, 1.2, 2.06, 0xffffff));
+  for (let i = 0; i < 15; i++) l.push(N(0.085, -0.5 + (i % 5) * 0.25, 1.53 + (i % 2) * 0.04, 0.05 + Math.floor(i / 5) * 0.2, [0xffffff, PEMBE, AL][i % 3]));
+  return kat(l);
+};
 /** Kendi ışığıyla yanan parçalar: ampuller, ışıklı şeritler, kor */
 export const YERLI_ISIK: Partial<Record<Kind, () => G>> = {
-  isikagac: () => kat([...sira(110, (i) => {
-    // Taç: kürenin üstüne eşit dağılmış pembe-beyaz ışıklar
-    const y = 1 - (i + 0.5) / 55;
-    const [a, r] = [i * 2.4, Math.sqrt(1 - y * y)];
-    return boya(new THREE.IcosahedronGeometry(0.062, 0).translate(Math.cos(a) * r * 0.74, 1.86 + y * 0.66, Math.sin(a) * r * 0.74), [0xff8ac0, 0xffd6ea, 0xff5fa2, 0xffffff][i % 4]);
-  }), ...sira(12, (i) => boya(new THREE.IcosahedronGeometry(0.035, 0).translate(Math.cos(i * 0.524) * 0.64, 0.36, Math.sin(i * 0.524) * 0.64), 0x57d8ff))]),
   isikpano: () => kat([K(1.84, 0.05, 0.02, 0, 0.12, 0.09, 0xffc65a), K(1.84, 0.05, 0.02, 0, 0.52, 0.09, 0xffc65a), ...sira(9, (i) => boya(new THREE.CircleGeometry(0.085, 12).translate(-0.8 + i * 0.2, 0.32, 0.085), i % 2 ? 0xff5a3a : 0x57d8ff))]),
   isikkemer: () => kat([...sira(25, (i) => N(0.045, -0.98 + i * 0.0817, 2.66 - 0.24 * Math.abs(Math.sin((i / 24) * Math.PI * 5)), 0.05, [0xffd76a, 0xff6a4a, 0x6ae0ff, 0x8aff9a][i % 4])), K(1.98, 0.03, 0.02, 0, 2.09, 0.08, 0xffd76a), K(1.98, 0.03, 0.02, 0, 1.47, 0.08, 0xffd76a)]),
-  kestane: () => kat([C(0.4, 0.4, 0.01, -0.24, 1.125, 0, 0xff6a1c, 20), ...iki(0.7, (x) => S(0.09, x, 1.86, 0.3, 0xffd98a)), K(1.5, 0.03, 0.02, 0, 0.5, 0.45, 0xffb84a)]),
   ledpano: () => kat([K(1.76, 0.03, 0.02, 0, 2.28, 0.135, 0x57d8ff), K(1.76, 0.03, 0.02, 0, 0.58, 0.135, 0x57d8ff), ...iki(0.88, (x) => K(0.03, 1.72, 0.02, x, 1.43, 0.135, 0x57d8ff)), ...sira(9, (i) => K(0.12, 0.06 + 0.16 * Math.abs(Math.sin(i * 1.3)), 0.02, -0.72 + i * 0.18, 0.66 + 0.08 * Math.abs(Math.sin(i * 1.3)), 0.14, i % 2 ? 0xff5ab0 : 0xffd76a))]),
 };

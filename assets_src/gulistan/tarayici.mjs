@@ -1,4 +1,4 @@
-// Oyunu görünmez bir tarayıcıda açar (doku.mjs ve kabartma.mjs kullanır). TARAYICI ortam değişkeniyle başka tarayıcı seçilir
+// Oyunu görünmez bir tarayıcıda açar (doku.mjs ve kabartma.mjs ve alan.mjs kullanır). TARAYICI ortam değişkeniyle başka tarayıcı seçilir
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,16 +35,18 @@ export const ev = async (x) => {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
   return r.result.value;
 };
-export const ac = async (telefon) => {
+export const ac = async (telefon, esnaf = 'yok') => {
   await cmd('Emulation.setDeviceMetricsOverride', { width: telefon ? 750 : 1280, height: telefon ? 1000 : 720, deviceScaleFactor: 1, mobile: telefon });
   await cmd('Emulation.setTouchEmulationEnabled', { enabled: telefon });
-  await cmd('Page.navigate', { url: 'http://localhost:5199/?debug&esnaf=yok' });
+  await cmd('Page.navigate', { url: `http://localhost:5199/?debug&esnaf=${esnaf}` });
   for (let i = 0; i < 400; i++) {
     await bekle(150);
     if (await ev('!!(window.game && game.view.hazir)').catch(() => false)) break;
   }
   await ev('window.DUR = true; while (!game.view.tam) { game.view.calis(50); await new Promise((r) => setTimeout(r)); } 0');
 };
+/** Ekranın bir köşesini (x, y, en, boy) webp olarak dosyaya yazar; olcek: küçültme */
+export const cek = async (f, [x, y, width, height], olcek) => writeFileSync(f, Buffer.from((await cmd('Page.captureScreenshot', { format: 'webp', quality: 78, clip: { x, y, width, height, scale: olcek } })).result.data, 'base64'));
 export const yaz = (f, veri) => writeFileSync(f, Buffer.from(veri.split(',')[1], 'base64'));
 await cmd('Page.enable');
 await cmd('Runtime.enable');
