@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 
 const K = import.meta.dirname;
 /** Yayındaki adres: linkin önizlemesi tam adres ister. Alan adı alınınca yalnız burası değişir */
-const SITE = 'https://batmandakos.salihatic.workers.dev';
+const SITE = 'https://batmandakos.aticyazilim.workers.dev';
 /** Doku çizen dosyalar: biri değişince public/m/t eskir */
 export const DOKU_KODU = ['afis', 'ata', 'bulvar', 'dortyol', 'esya', 'gezi', 'geziesya', 'kulliye', 'site', 'stat', 'yerlesya', 'yol'];
 export const dokuOzeti = () => {
