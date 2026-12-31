@@ -33,7 +33,7 @@ const px = (x: number, y: number, w: number, h: number): UV => [x / 1024, 1 - (y
 const T = {
   mobil: px(2, 2, 508, 188), carsi: px(514, 2, 508, 188),
   led: px(0, 192, 768, 128), ledArka: px(768, 192, 256, 128),
-  belediye: px(0, 320, 768, 96), engelsiz: px(768, 320, 96, 96),
+  sehirici: px(0, 320, 768, 96), engelsiz: px(768, 320, 96, 96),
   kaput: px(0, 416, 384, 128), plaka: px(384, 416, 384, 80),
   camBeyaz: px(0, 544, 384, 192), camYesil: px(384, 544, 384, 192),
   otobus: px(0, 768, 512, 256), dolmus: px(512, 768, 512, 256),
@@ -50,12 +50,13 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
       c.fillStyle = renk;
       c.fillRect(x, y, w, h);
     };
-    // Tepe levhaları: beyazı Mobil - Petrolkent, yeşili İpragaz dolmuşu (durak adı, düz yazı)
-    zemin(0, 0, 512, 192, '#f3f2ec');
-    yaz('MOBİL', 256, 40, 470, 60, '#1b1c20', SANS, 900);
-    yaz('PETROLKENT', 256, 126, 492, 122, '#1b1c20', SANS, 900);
-    zemin(512, 0, 512, 192, '#17713a');
-    yaz('İPRAGAZ', 768, 102, 480, 128, '#ffffff', SANS, 900);
+    // Tepe levhaları boştur, yalnız ince çerçeve: hat camdaki ışıklı yazıdan okunur
+    for (const [x, renk, cerceve] of [[0, '#f3f2ec', '#1b1c20'], [512, '#17713a', '#ffffff']] as const) {
+      zemin(x, 0, 512, 192, renk);
+      c.strokeStyle = cerceve;
+      c.lineWidth = 8;
+      c.strokeRect(x + 18, 18, 476, 156);
+    }
     // Otobüsün ışıklı yazısı
     zemin(0, 192, 1024, 128, '#0c0906');
     yaz('B3 PETROLKENT', 384, 260, 720, 92, '#ff8a1c', "'Consolas', 'Courier New', monospace", 700);
@@ -63,7 +64,13 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
     c.fillStyle = 'rgba(12,9,6,.5)';
     for (let x = 0; x < 1024; x += 6) c.fillRect(x, 192, 2, 128);
     for (let y = 192; y < 320; y += 6) c.fillRect(0, y, 1024, 2);
-    yaz('BATMAN BELEDİYESİ', 384, 370, 730, 78, '#f4f4f2');
+    // Koyu kenar: beyaz yazı otobüsün sarısında da okunsun
+    c.font = `800 74px ${SANS}`;
+    c.strokeStyle = '#14161a';
+    c.lineWidth = 14;
+    c.lineJoin = 'round';
+    c.strokeText('BELEDİYE OTOBÜSÜ', 384, 370, 730);
+    yaz('BELEDİYE OTOBÜSÜ', 384, 370, 730, 74, '#f4f4f2');
     c.fillStyle = '#2a56b8';
     c.beginPath();
     c.arc(816, 368, 44, 0, 7);
@@ -83,12 +90,12 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
     c.beginPath();
     c.arc(812, 380, 17, 0.35, 4.3);
     c.stroke();
-    yaz('İPRAGAZ', 192, 482, 370, 96, '#2a1c16', "Georgia, 'Times New Roman', serif", 700);
+    yaz('GÜLTEPE', 192, 482, 370, 96, '#2a1c16', "Georgia, 'Times New Roman', serif", 700);
     zemin(384, 416, 384, 80, '#f2f2ee');
     zemin(384, 416, 44, 80, '#1f4fae');
     yaz('72 BK 072', 600, 459, 310, 70, '#17181a');
     // Ön camın içindeki yeşil ışıklı yer adları
-    for (const [x, l] of [[0, ['MOBİL', 'PETROLKENT']], [384, ['İPRAGAZ', 'ÇARŞI']]] as const) {
+    for (const [x, l] of [[0, ['MOBİL', 'PETROLKENT']], [384, ['GÜLTEPE', 'ÇARŞI']]] as const) {
       zemin(x, 544, 384, 192, '#07140d');
       l.forEach((t, i) => yaz(t, x + 192, 596 + i * 90, 350, 70, '#8dffb0'));
     }
@@ -105,13 +112,13 @@ export const tasitDokusu = (aniso: number): THREE.CanvasTexture =>
 export type Yazili = { geo: G; mat: 'isikli' | 'duz' | 'boya' };
 /** Dolmuşun gövdesi modelden küçüktür: 5,7 m boy, 1,85 m en, 2,45 m tavan. Otobüsün üçte biri kadardır */
 export const DOLMUS_OLC = [0.93, 0.9, 0.86] as const;
-/** Aracın üstüne takılan yazılar. Dolmuşta tur 0 beyaz levha (Mobil - Petrolkent), 1 yeşil levha (İpragaz) */
+/** Aracın üstüne takılan yazılar. Dolmuşta tur 0 beyaz levha (Mobil - Petrolkent), 1 yeşil levha (Gültepe) */
 export function aracYazi(arac: 'dolmus' | 'otobus', tur = 0): Yazili[] {
   if (arac === 'otobus')
     return [
       { geo: mergeGeometries([yuz(1.7, 0.3, 0, 2.68, -8.69, T.led, true), yuz(0.6, 0.24, 0, 2.71, 8.72, T.ledArka)])!, mat: 'isikli' },
-      { geo: mergeGeometries([yuz(1.2, 0.17, 0, 0.92, -8.7, T.belediye, true), yuz(1.3, 0.16, 0, 1.13, 8.71, T.belediye), yuz(0.18, 0.18, 0.36, 1.15, -8.69, T.engelsiz, true), yuz(0.5, 0.1, 0, 0.555, -8.75, T.plaka, true), yuz(0.5, 0.1, 0, 0.435, 8.79, T.plaka),
-        ...[-1, 1].map((s) => yuz(3.2, 0.36, 0, 0, 0, T.belediye).rotateY((s * Math.PI) / 2).translate(s * 1.05, 2.72, -4.2))])!, mat: 'duz' },
+      { geo: mergeGeometries([yuz(1.2, 0.17, 0, 0.92, -8.7, T.sehirici, true), yuz(1.3, 0.16, 0, 1.13, 8.71, T.sehirici), yuz(0.18, 0.18, 0.36, 1.15, -8.69, T.engelsiz, true), yuz(0.5, 0.1, 0, 0.555, -8.75, T.plaka, true), yuz(0.5, 0.1, 0, 0.435, 8.79, T.plaka),
+        ...[-1, 1].map((s) => yuz(3.2, 0.36, 0, 0, 0, T.sehirici).rotateY((s * Math.PI) / 2).translate(s * 1.05, 2.72, -4.2))])!, mat: 'duz' },
     ];
   const yazi = tur ? T.carsi : T.mobil;
   const z = -1.6;

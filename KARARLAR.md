@@ -38,7 +38,7 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 - Bulvarda araç sıktır, hepsi koşanla aynı yöne yürür, üstüne çıkılır. Karşıdan gelen, bir ileri bir geri giden yoktur.
 - **Araçlar birbirine yapışık gitmez:** arada en az 2, çoğu yerde 4,5 metreden çok boşluk vardır; üstünden koşan, birinden öbürüne zıplar. Art arda ikiden çok dolmuş gelmez. Otobüs sıktır (iki bulvarda koşu başına 8 kadar).
 - **Bulvarda rampa hiçbir araca bağlı değildir**, tek başına gider ve koşanı havaya fırlatır. O an önünden otobüs ya da dolmuş geçiyorsa üstünden aşılır, geçmiyorsa uçulup koşmaya devam edilir.
-- **Dolmuş ile otobüs birbirine benzemez.** Dolmuş küçük ve beyazdır, tepesinde beyaz MOBİL PETROLKENT ya da yeşil İPRAGAZ levhası vardır; otobüs uzun, siyah ve sarıdır. Dolmuşun hattı okunur. İPRAGAZ'ı oyunun sahibi istedi: durak adı gibi düz yazıdır, şirketin logosu ve renkleri kullanılmaz.
+- **Dolmuş ile otobüs birbirine benzemez.** Dolmuş küçük ve beyazdır, tepesinde beyaz ya da yeşil, **yazısız** levha vardır, hattı camındaki ışıklı yazıdan okunur; otobüs uzun, siyah ve sarıdır. Otobüste BELEDİYE OTOBÜSÜ yazar. İPRAGAZ ve BATMAN BELEDİYESİ izinsiz geri konmaz.
 
 ## Yol
 

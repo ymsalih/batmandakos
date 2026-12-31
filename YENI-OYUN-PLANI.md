@@ -29,10 +29,10 @@
 - **İki bulvarın yolu ve trafiği (24.12.2026, kullanıcının 6 fotoğrafına göre):**
   - Yol iki yönlüdür. Koşulan tarafta iki ana şerit ve sağda, ayraçla ayrılmış **yan yol** vardır. Otomobil ve taksi ana şeritte, **dolmuş ve belediye otobüsü yan yolda** gider; karşı yönde de aynıdır.
   - Araçlar akar ve **üstlerine çıkılır**: arabaya zıplanır, oradan yan yoldaki dolmuşun ya da otobüsün tavanına geçilir. Altınların çoğu tavanlardadır. Araca arkadan yetişen koşan çarpmaz, üstüne sıçrar (kurallar `sim.ts`: `UST`, `bulvarDuzen`).
-  - Dolmuş beyazdır; tepe levhası beyazsa **MOBİL / PETROLKENT**, yeşilse **İPRAGAZ** yazar (27.12.2026, kullanıcı). Belediye otobüsü sarı siyah ve körüklüdür. Marka ve belediye amblemi yoktur.
+  - Dolmuş beyazdır; tepe levhası beyaz ya da yeşildir, üstünde yazı yoktur (31.12.2026, kullanıcı). Belediye otobüsü sarı siyah ve körüklüdür. Marka ve belediye amblemi yoktur.
   - Engeller **reklam panosudur**: alçak pano (üstünden atla), ayaklı pano ve bütün yolu kaplayan tak (altından kay). 12 ayrı reklam yüzü vardır, hepsi uydurma adlı (`yol.ts`: `reklamYol`). Bir de kurye ve yolcu çıkar.
   - Atatürk ile Turgut Özal'ın arasında **ışıklı fıskiyeli dörtyol** vardır (`dortyol.ts`); trafik adanın çevresinden dolanır, yaklaşınca su sesi duyulur.
-  - Yayından önce otobüsteki "BATMAN BELEDİYESİ" yazısı için belediyeden izin alınmalı.
+  - Otobüste "BELEDİYE OTOBÜSÜ" yazar; belediyenin adı ancak yazılı izinle konur.
 
 ## Atatürk ve Turgut Özal bulvarları: bugünkü hâli (araştırma, 24.12.2026)
 

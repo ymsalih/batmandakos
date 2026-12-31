@@ -2188,7 +2188,7 @@ export class View {
     // Bulvarların araçları bulvar.glb'dedir (v_)
     const on = UST[o.kind] ? 'v_' : 'e_';
     const model = o.kind === 'oto' ? OTOLAR[o.id % OTOLAR.length] : o.kind === 'gelin' ? 'oto0' : o.kind;
-    // Beş dolmuştan ikisi yeşil levhalı (İpragaz), üçü beyaz (Mobil - Petrolkent)
+    // Beş dolmuştan ikisi yeşil levhalı (Gültepe), üçü beyaz (Mobil - Petrolkent)
     const tur = o.kind === 'otobus' ? panoluGoz('otobus', o.kac) : o.kind === 'dolmus' && o.id % 5 < 2 ? 1 : 0;
     const ad2 = `${model}${tur}`;
     let q = this.obGeo.get(ad2);
