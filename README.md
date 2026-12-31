@@ -84,7 +84,7 @@ Koşanlar ve sokaktaki insanlar `assets_src/gulistan/kisi.py` ile üretilir: gö
 | Saha kenarı | 6 | Stadyum |
 
 - Alanlar, yer sayıları, kategoriler ve renkler `yetistir/src/esnaflar.js` dosyasındadır; panoların resimdeki yeri `yetistir/src/esnafpano.ts` `GOZLER`'dedir. Paneldeki alan resimleri `npm run alan` ile oyundan çekilir (`yetistir/public/alan`); panoların görünüşü değişince yenilenir.
-- Açılışta ve tam ekranda reklamlar eşit döner, aynı kategoriden ikisi mümkünse art arda gelmez. Yoldaki panolarda her esnafın kendi yüzü vardır. Satılmamış tam ekranda "Buraya reklam vermek için WhatsApp'tan iletişime geçin" yazar; düğmesi panelde yazılan numaraya gider.
+- Açılışta ve tam ekranda reklamlar eşit döner, aynı kategoriden ikisi mümkünse art arda gelmez. Yoldaki panolarda her esnafın kendi yüzü vardır. Satılmamış tam ekranda "Reklamın burada" yazar; düğmesi panelde yazılan Instagram sayfasına gider.
 - Esnafa göstermek için adresin sonuna `?esnaf=ornek` yazılır, uydurma bir reklam görünür. Örnek reklam sayılmaz.
 - Yakalanan, reklamdan sonra kaldığı yerden sürer; bir koşuda yalnız 1 kez, ilk 150 metreden sonra (`src/esnaf.ts`). Önündeki kısa yol boşalır, ilk 2,5 saniye çarpan yakalanmaz (`sim.ts` `devamEt`).
 - Sayaç: `sunucu/esnaf.js` gösterimleri günlük sayar, panelde gün gün görünür ve esnafa gönderilecek yazı olarak kopyalanır. Oyuncuya ait bilgi saklanmaz. Sayılan şey gösterimdir, kişi değildir; yoldaki her alan ayrı sayılır, bir koşuda reklam başına bir kez. Bir koşunun sayıları tek istekte gider; sunucuda birikip en geç 30 saniyede depoya yazılır.
@@ -100,7 +100,7 @@ Ayarı `wrangler.jsonc` içindedir. Bir kez yapılır, sonra GitHub'daki `main` 
 1. Cloudflare'de **Workers & Pages → Create application → GitHub**, depo olarak `batmandakos` seçilir.
 2. Ad `batmandakos` (`wrangler.jsonc`'deki adla aynı olmalı), Build command `npm run build`, Deploy command `npx wrangler deploy`, dal `main`. **Save and Deploy**.
 3. Yayından sonra **Settings → Variables and Secrets → Add**: tür Secret, ad `PANEL_SIFRE`, değer en az 10 harflik panel şifresi. **Deploy**.
-4. Sitenin adresinin sonuna `/panel` yazıp girilir, WhatsApp numarası eklenir.
+4. Sitenin adresinin sonuna `/panel` yazıp girilir, reklamlar eklenir (boş yerlerdeki Instagram adı `batmandakos`tur, panelden değiştirilir).
 
 Vercel'deki eski sitede panel ve reklam yoktur; Cloudflare'deki çalışınca kapatılır ve `vercel.json` silinir.
 

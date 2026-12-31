@@ -7,7 +7,7 @@ type Sayi = Partial<Record<Olay, number>>;
 interface Veri {
   bugun: string;
   yerel: boolean;
-  whatsapp: string;
+  instagram: string;
   esnaflar: Kayit[];
   sayilar: Record<string, Record<string, Sayi>>;
 }
@@ -63,8 +63,8 @@ function goster(v: Veri): void {
   $('#girisF').hidden = true;
   $('#panel').hidden = false;
   $('#yerel').hidden = !v.yerel;
-  $<HTMLInputElement>('#ayarF input').value = v.whatsapp ? `+${v.whatsapp}` : '';
-  $('#ayarNot').textContent = v.whatsapp ? 'Boş reklam yerlerindeki “WhatsApp’tan yaz” düğmesi bu numaraya gider.' : 'Numara yazılmamış: boş reklam yerlerinde “WhatsApp’tan yaz” düğmesi çıkmaz.';
+  $<HTMLInputElement>('#ayarF input').value = v.instagram ? `@${v.instagram}` : '';
+  $('#ayarNot').textContent = v.instagram ? 'Boş reklam yerlerindeki “Instagram’dan yaz” düğmesi bu sayfaya gider.' : 'Instagram adı yazılmamış: boş reklam yerlerinde “Instagram’dan yaz” düğmesi çıkmaz.';
   alanlariYaz();
   listele();
 }
@@ -85,7 +85,7 @@ $('#cikis').onclick = async () => {
 $('#ayarF').onsubmit = async (e) => {
   e.preventDefault();
   try {
-    goster(await iste({ is: 'ayar', whatsapp: $<HTMLInputElement>('#ayarF input').value }));
+    goster(await iste({ is: 'ayar', instagram: $<HTMLInputElement>('#ayarF input').value }));
     $('#ayarNot').textContent = `Kaydedildi. ${$('#ayarNot').textContent}`;
   } catch (h) {
     $('#ayarNot').textContent = (h as Error).message;

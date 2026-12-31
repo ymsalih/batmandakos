@@ -19,7 +19,7 @@ const p = async (v: unknown, bas = {}) => {
 const oyunda = async () => (await git(new Request(`${SITE}/api/liste`))).json();
 
 // Şifre konmamışken oyun çalışır, panel açılmaz
-assert.deepEqual(await oyunda(), { whatsapp: '', esnaflar: [] });
+assert.deepEqual(await oyunda(), { instagram: 'batmandakos', esnaflar: [] });
 assert.equal((await say('bos', 'izlendi')).status, 204);
 assert.equal((await p({ is: 'giris', sifre: '' })).d, 503, 'boş şifreyle girilemez');
 o0.sifre = 'kisa';
@@ -86,10 +86,13 @@ const d1 = (await p({ is: 'liste' })).v.esnaflar.find((q: { ad: string }) => q.a
 assert.equal((await p({ is: 'kaydet', esnaf: { ...d1, aciklama: 'yeni' } })).d, 200, 'dolu alandaki reklam düzenlenebilir');
 for (const q of (await p({ is: 'liste' })).v.esnaflar) if (q.id !== id) await p({ is: 'sil', id: q.id });
 
-// WhatsApp
-assert.equal((await p({ is: 'ayar', whatsapp: '123' })).d, 400);
-await p({ is: 'ayar', whatsapp: '0500 000 00 00' });
-assert.equal((await oyunda()).whatsapp, '905000000000');
+// Instagram
+assert.equal((await p({ is: 'ayar', instagram: 'batman koş' })).d, 400);
+for (const ad of ['Batmanda_Kos', '@batmanda_kos', 'https://www.instagram.com/batmanda_kos/?hl=tr']) {
+  await p({ is: 'ayar', instagram: '' });
+  await p({ is: 'ayar', instagram: ad });
+  assert.equal((await oyunda()).instagram, 'batmanda_kos');
+}
 
 // Sayaç
 for (let i = 0; i < 3; i++) assert.equal((await say(id, 'izlendi')).status, 204);

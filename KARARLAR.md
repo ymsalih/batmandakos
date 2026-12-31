@@ -63,12 +63,13 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 
 ## Esnaf reklamı
 
+- **Reklam vermek isteyen Instagram'dan yazar.** Oyunda telefon numarası görünmez; hesap `batmandakos`tur, panelden değiştirilir.
 - **Reklam bölgeye göre değil, oyunda görünen panoya göre satılır.** Her pano türü ayrı bir reklam alanıdır (açılış, tam ekran, tavan, bina duvarı, ayaklı pano, dev ekran, otobüs arkası, dev tak, askılı pano, yol panosu, saha kenarı) ve hepsi panele bağlıdır. Yer sayısı bellidir, dolu alan bir daha satılmaz. Bronz, Gümüş, Altın paketi yoktur.
 - Oyuna yeni pano konursa ya bu alanlardan birine bağlanır ya da yeni alan olur; satılan pano şansa bırakılmaz, bulvarları koşan oyuncuların çoğu her esnafın reklamını görür (ölçülen en düşük oran yol panosunda dörtte üç).
 
 ## Ad, söz ve izin
 
-- Oyunun hakları Atic Yazılım'ındır: açılışta küçük harfle "© 2027 Atic Yazılım. Tüm hakları saklıdır." yazar. Simge at başı petrol pompasıdır: arkasında güneş, zeminde kırmızı-beyaz forma çizgileri (kulüp adı ve arması yoktur); link paylaşılınca topçulu resim çıkar.
+- Oyunun hakları Atic Yazılım'ındır: açılışta küçük harfle yalnız "© 2027 Tüm hakları saklıdır." yazar, şirket adı yazmaz. Simge at başı petrol pompasıdır: arkasında güneş, zeminde kırmızı-beyaz forma çizgileri (kulüp adı ve arması yoktur); link paylaşılınca topçulu resim çıkar.
 - Gerçek marka, işletme, AVM adı ve logosu yazılmaz. Kulüp adı ve arması ile belediye yazısı için yazılı izin gerekir.
 - Batman ağzı ölçülü kullanılır: erkeğe "lo", kadına "le"; "ma" azdır; "kurban olayım" denir.
 - **Ses de Batman'a özgü olur:** her yerin kendi ritmi, çalgısı ve sokak sesi vardır; her şehirde duyulabilecek düz müzik konmaz. Çarşıda davulla bağlama ve zurna, Gülistan'da erbane ve çay kaşığı, bulvarda düğün konvoyu ve elektro bağlama, Batıraman'da petrol pompası, Kıra'da bılur ve keklik, Malabadi ile Hasankeyf'te mey; sevinçte zılgıt. İnsan sözü bilgisayara söyletilmez, kayıtla gelir.

@@ -13,15 +13,15 @@ export const DEVAM_HAKKI = 1;
 export const DEVAM_ENAZ = 150;
 
 const SAKLI = 'bk2_esnaf';
-const BOS: Esnaf = { id: 'bos', ad: 'Reklamın burada', kategori: '', alanlar: Object.keys(ALANLAR) as Alan[], aciklama: 'Buraya reklam vermek için WhatsApp’tan iletişime geçin', satir: '', telefon: '', adres: '', renk: 0, gorsel: '', bas: '', son: '' };
+const BOS: Esnaf = { id: 'bos', ad: 'Reklamın burada', kategori: '', alanlar: Object.keys(ALANLAR) as Alan[], aciklama: 'Dükkânını burada bütün Batman’a tanıt', satir: '', telefon: '', adres: '', renk: 0, gorsel: '', bas: '', son: '' };
 const ORNEK: Esnaf = { ...BOS, id: 'ornek', ad: 'Örnek Kebap', kategori: 'yeme', aciklama: 'Oyundan gelene ayran bizden!', satir: 'Örnek Caddesi No 1, 11.00–23.00', telefon: '0000 000 00 00', adres: 'https://example.com', renk: 1 };
 /** Adresteki ?esnaf=: bir reklamın adı yazılırsa aldığı alanların hepsinde o görünür (panelin "Oyunda gör" düğmesi); ornek: uydurma reklam; yok: hiçbiri. Hiçbiri sayılmaz */
 const ISTENEN = new URLSearchParams(location.search).get('esnaf');
 
-let whatsapp = '';
+let instagram = '';
 let liste: Esnaf[] = [];
-const al = (v: { whatsapp?: string; esnaflar?: Esnaf[] }): void => {
-  whatsapp = v.whatsapp ?? '';
+const al = (v: { instagram?: string; esnaflar?: Esnaf[] }): void => {
+  instagram = v.instagram ?? '';
   liste = (v.esnaflar ?? []).map((e) => ({ e, r: Math.random() })).sort((a, b) => a.r - b.r).map((q) => q.e);
 };
 // Açılışta son bilinen liste görünür, yenisi arkadan gelir: oyun onu beklemez
@@ -66,10 +66,9 @@ export const sokaktakiler = (alan: SokakAlan): Esnaf[] => {
 };
 export const bosMu = (e: Esnaf): boolean => e === BOS;
 
-/** Boş yerdeki WhatsApp bağlantısı; numara panelden girilmemişse boştur */
-export const waAdres = (): string => (whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Merhaba, Batman’da Koş oyununa reklam vermek istiyorum.')}` : '');
-/** Numaranın okunur hali: 0532 000 00 00 */
-export const waNumara = (): string => whatsapp.replace(/^90(\d{3})(\d{3})(\d\d)(\d\d)$/, '0$1 $2 $3 $4');
+/** Boş yerden reklam vermek için gidilen Instagram sayfası ve adı; panelden girilmemişse boştur */
+export const igAdres = (): string => (instagram ? `https://www.instagram.com/${instagram}/` : '');
+export const igAd = (): string => (instagram ? `Reklam vermek için: @${instagram}` : '');
 
 export const gorselYolu = (e: Esnaf): string => (e.gorsel ? `/api/gorsel?k=${e.gorsel}` : '');
 /** Tam ekran reklamların görselleri menüdeyken iner, yanınca beklenmez */

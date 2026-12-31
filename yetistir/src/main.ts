@@ -3,7 +3,7 @@ import { YURUR, AYAR, BAS, DONGU, GEZI, SOKAKLAR, STAT, Sim, cikilir, rampaMi, s
 import type { Ev, Guc, Kind, Mal } from './sim.ts';
 import { SURUM } from './hazir.ts';
 import { KOSANLAR } from './kosanlar.ts';
-import { DEVAM_ENAZ, DEVAM_HAKKI, REKLAM_SN, bosMu, esnaflariAl, gecilenSay, gorselYolu, reklamSec, resimleriIndir, say, sokaktakiler, waAdres, waNumara } from './esnaf.ts';
+import { DEVAM_ENAZ, DEVAM_HAKKI, REKLAM_SN, bosMu, esnaflariAl, gecilenSay, gorselYolu, igAd, igAdres, reklamSec, resimleriIndir, say, sokaktakiler } from './esnaf.ts';
 import { KATEGORILER, RENKLER } from './esnaflar.js';
 import type { Esnaf } from './esnaflar.js';
 import type { View } from './view.ts';
@@ -252,16 +252,16 @@ class Game {
     if (this.view?.hazir) this.render();
   }
 
-  /** Karşılama ekranındaki "Günün esnafı"; satılmamışsa WhatsApp'a çağırır */
+  /** Karşılama ekranındaki "Günün esnafı"; satılmamışsa Instagram'a çağırır */
   private gununuYaz(): Esnaf {
     const e = reklamSec('giris');
     const bos = bosMu(e);
-    const adres = bos ? waAdres() : e.adres;
+    const adres = bos ? igAdres() : e.adres;
     const g = $<HTMLAnchorElement>('gunun');
     const [ad, yazi] = g.querySelectorAll<HTMLElement>('b, span');
     g.querySelector('small')!.textContent = bos ? 'REKLAM' : 'GÜNÜN ESNAFI';
     ad.textContent = bos ? 'Buraya reklam ver' : e.ad;
-    yazi.textContent = bos ? adres && 'WhatsApp’tan yaz' : e.aciklama || e.satir;
+    yazi.textContent = bos ? adres && 'Instagram’dan yaz' : e.aciklama || e.satir;
     if (adres) Object.assign(g, { href: adres, target: '_blank', rel: 'noopener sponsored', onclick: () => say([e, 'tik']) });
     else g.removeAttribute('href');
     return e;
@@ -741,11 +741,11 @@ class Game {
     $('rKat').textContent = bos ? 'REKLAM' : `REKLAM: ${KATEGORILER[r.kategori] ?? ''}`;
     $('rAd').textContent = r.ad;
     $('rSoz').textContent = r.aciklama;
-    $('rSatir').textContent = bosMu(r) ? waNumara() : r.satir;
+    $('rSatir').textContent = bos ? igAd() : r.satir;
     const bag = (id: string, href?: string) => (href ? $(id).setAttribute('href', href) : $(id).removeAttribute('href'));
     bag('rAra', r.telefon && `tel:${r.telefon.replace(/[^\d+]/g, '')}`);
-    bag('rGit', bos ? waAdres() : r.adres);
-    $('rGit').textContent = bos ? 'WhatsApp’tan yaz' : 'Yol tarifi / sayfa';
+    bag('rGit', bos ? igAdres() : r.adres);
+    $('rGit').textContent = bos ? 'Instagram’dan yaz' : 'Yol tarifi / sayfa';
     $('rResim').classList.toggle('gizli', !r.gorsel);
     if (r.gorsel) $<HTMLImageElement>('rResim').src = gorselYolu(r);
     $<HTMLButtonElement>('surdur').disabled = true;

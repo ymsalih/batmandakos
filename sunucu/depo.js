@@ -1,4 +1,4 @@
-/** Reklamların, WhatsApp numarasının, görsellerin ve sayıların deposu (SQLite) ile panel girişinin imzası */
+/** Reklamların, Instagram adının, görsellerin ve sayıların deposu (SQLite) ile panel girişinin imzası */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 const TABLOLAR = [
@@ -22,8 +22,9 @@ export function depoAc(sql, bekle) {
     esnaf: (id) => al('SELECT veri FROM esnaf WHERE id = ?', id).map((q) => JSON.parse(q.veri))[0],
     esnafYaz: (e) => al('INSERT INTO esnaf VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET veri = excluded.veri', e.id, JSON.stringify(e)),
     esnafSil: (id) => al('DELETE FROM esnaf WHERE id = ?', id),
-    whatsapp: () => al("SELECT deger FROM ayar WHERE ad = 'whatsapp'")[0]?.deger ?? '',
-    whatsappYaz: (n) => al("INSERT INTO ayar VALUES ('whatsapp', ?) ON CONFLICT (ad) DO UPDATE SET deger = excluded.deger", n),
+    /** Panelden değiştirilmedikçe oyunun kendi hesabı */
+    instagram: () => al("SELECT deger FROM ayar WHERE ad = 'instagram'")[0]?.deger ?? 'batmandakos',
+    instagramYaz: (n) => al("INSERT INTO ayar VALUES ('instagram', ?) ON CONFLICT (ad) DO UPDATE SET deger = excluded.deger", n),
     gorsel: (k) => al('SELECT veri FROM gorsel WHERE k = ?', k)[0]?.veri,
     gorselYaz: (k, veri) => al('INSERT INTO gorsel VALUES (?, ?) ON CONFLICT (k) DO NOTHING', k, veri),
     gorselSil: (k) => al('DELETE FROM gorsel WHERE k = ?', k),

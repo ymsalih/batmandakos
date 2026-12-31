@@ -1,4 +1,4 @@
-/** Reklam paneli: giriş, reklam ekleme, düzenleme, silme, WhatsApp numarası ve sayılar. Sayfası yetistir/panel içindedir */
+/** Reklam paneli: giriş, reklam ekleme, düzenleme, silme, Instagram adı ve sayılar. Sayfası yetistir/panel içindedir */
 import { createHash, randomBytes } from 'node:crypto';
 import { ALANLAR, KATEGORILER, RENKLER, dolu } from '../yetistir/src/esnaflar.js';
 import { ayniSite, bugun, cevap, cikisCerezi, girili, girisCerezi, sifreDogru } from './depo.js';
@@ -14,11 +14,8 @@ let deneme = { dakika: 0, kez: 0 };
 const yazi = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const gun = (v) => (/^\d{4}-\d\d-\d\d$/.test(v ?? '') ? v : '');
 
-/** 0532 … ve 532 … biçimindeki numaraları WhatsApp'ın istediği 90532… yapar */
-export const numara = (v) => {
-  const r = String(v ?? '').replace(/\D/g, '').replace(/^00/, '');
-  return /^0?5\d{9}$/.test(r) ? `90${r.slice(-10)}` : r;
-};
+/** @ad, ad ya da profilin bağlantısı yazılabilir; yalnız kullanıcı adı kalır */
+const instagramAdi = (v) => yazi(v, 200).replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0].toLowerCase();
 
 function temizle(v) {
   const r = {
@@ -49,7 +46,7 @@ function hepsi({ depo, yerel }) {
   const [y, a] = bugun().split('-').map(Number);
   const sayilar = {};
   for (const q of depo.sayilar(new Date(Date.UTC(y, a - 3, 1)).toISOString().slice(0, 10))) ((sayilar[q.id] ??= {})[q.gun] ??= {})[q.olay] = q.kez;
-  return { bugun: bugun(), yerel: !!yerel, whatsapp: depo.whatsapp(), esnaflar: depo.esnaflar(), sayilar };
+  return { bugun: bugun(), yerel: !!yerel, instagram: depo.instagram(), esnaflar: depo.esnaflar(), sayilar };
 }
 
 function islem(req, v, o) {
@@ -60,9 +57,9 @@ function islem(req, v, o) {
     case 'cikis':
       return cevap({}, 200, { 'set-cookie': cikisCerezi(req) });
     case 'ayar': {
-      const n = numara(v.whatsapp);
-      if (n && !/^\d{10,15}$/.test(n)) return hata('Numara eksik görünüyor. Örneğin 0532 000 00 00 gibi yaz.');
-      depo.whatsappYaz(n);
+      const n = instagramAdi(v.instagram);
+      if (n && !/^[a-z0-9._]{1,30}$/.test(n)) return hata('Instagram adında yalnız İngilizce harf, rakam, nokta ve alt çizgi olur. Örneğin batmandakos gibi yaz.');
+      depo.instagramYaz(n);
       return cevap(hepsi(o));
     }
     case 'kaydet': {
