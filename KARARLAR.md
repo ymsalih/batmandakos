@@ -68,7 +68,7 @@ Oyunun sahibinin verdiği ve hâlâ geçerli olan kararlar. **Her yeni işten ö
 
 ## Ad, söz ve izin
 
-- Oyunun hakları Atic Yazılım'ındır: açılışta küçük harfle "© 2027 Atic Yazılım" yazar. Simge at başı petrol pompasıdır: arkasında güneş, zeminde kırmızı-beyaz forma çizgileri (kulüp adı ve arması yoktur); link paylaşılınca topçulu resim çıkar.
+- Oyunun hakları Atic Yazılım'ındır: açılışta küçük harfle "© 2027 Atic Yazılım. Tüm hakları saklıdır." yazar. Simge at başı petrol pompasıdır: arkasında güneş, zeminde kırmızı-beyaz forma çizgileri (kulüp adı ve arması yoktur); link paylaşılınca topçulu resim çıkar.
 - Gerçek marka, işletme, AVM adı ve logosu yazılmaz. Kulüp adı ve arması ile belediye yazısı için yazılı izin gerekir.
 - Batman ağzı ölçülü kullanılır: erkeğe "lo", kadına "le"; "ma" azdır; "kurban olayım" denir.
 - **Ses de Batman'a özgü olur:** her yerin kendi ritmi, çalgısı ve sokak sesi vardır; her şehirde duyulabilecek düz müzik konmaz. Çarşıda davulla bağlama ve zurna, Gülistan'da erbane ve çay kaşığı, bulvarda düğün konvoyu ve elektro bağlama, Batıraman'da petrol pompası, Kıra'da bılur ve keklik, Malabadi ile Hasankeyf'te mey; sevinçte zılgıt. İnsan sözü bilgisayara söyletilmez, kayıtla gelir.
